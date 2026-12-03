@@ -180,7 +180,7 @@ class TeamRegistrationForm extends Component
             'contact_name' => 'nama penanggung jawab',
             'contact_phone' => 'nomor kontak',
             'contact_email' => 'email kontak',
-            'players' => 'roster',
+            'players' => 'daftar pemain',
             'consent' => 'persetujuan privasi',
         ];
 
@@ -210,8 +210,8 @@ class TeamRegistrationForm extends Component
             'players.*.jersey_number.distinct' => 'Nomor punggung tidak boleh sama dengan pemain lain.',
             'players.*.jersey_number.between' => 'Nomor punggung harus antara 0 dan 99.',
             'players.*.position.in' => 'Pilih posisi dari daftar.',
-            'players.min' => 'Roster minimal :min pemain.',
-            'players.max' => 'Roster maksimal :max pemain.',
+            'players.min' => 'Daftar pemain minimal :min pemain.',
+            'players.max' => 'Daftar pemain maksimal :max pemain.',
             'consent.accepted' => 'Setujui pemberitahuan privasi untuk melanjutkan.',
         ];
     }

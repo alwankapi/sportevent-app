@@ -82,5 +82,12 @@ class RolePermissionSeeder extends Seeder
                 'registrations.view', 'registrations.review', 'rosters.view', 'rosters.manage',
             ])->pluck('id')
         );
+
+        Role::where('code', 'match_operator')->firstOrFail()->permissions()->syncWithoutDetaching(
+            Permission::whereIn('code', [
+                'match_lineups.view', 'match_lineups.manage', 'match_lineups.export_pdf',
+                'matches.score.update', 'matches.result.confirm',
+            ])->pluck('id')
+        );
     }
 }

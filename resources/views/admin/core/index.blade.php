@@ -1,47 +1,107 @@
 @extends('layouts.admin')
 @section('content')
-<div class="flex flex-wrap items-center justify-between gap-4">
-    <h1 id="content" tabindex="-1" class="text-3xl font-bold">{{ $title }}</h1>
+<div class="space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="label">{{ $resource === 'events' ? 'Manajemen Event' : 'Data Master Global' }}</p>
+      <h1 id="content" tabindex="-1" class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
+      <p class="mt-2 text-sm text-muted">
+        {{ $resource === 'events' ? 'Hanya event dalam cakupan akses Anda ditampilkan.' : 'Data master global. Bukan pendaftaran atau daftar pemain kompetisi.' }}
+      </p>
+    </div>
     @if(\App\Support\CoreAccess::allows(auth()->user(), $resource, 'create'))
-        <a class="inline-flex min-h-12 items-center rounded-full bg-lime px-5 font-semibold text-midnight hover:bg-lime-hover" href="{{ route('internal.masters.create', $resource) }}">Tambah {{ $title }}</a>
+      <x-ui.button href="{{ route('internal.masters.create', $resource) }}" class="min-h-11 px-5 text-sm">
+        + Tambah {{ $title }}
+      </x-ui.button>
     @endif
-</div>
-<p class="mt-3 text-muted">{{ $resource === 'events' ? 'Hanya event dalam cakupan akses Anda ditampilkan.' : 'Data master global. Bukan pendaftaran atau roster kompetisi.' }}</p>
-@if(session('status'))<p role="status" class="mt-6 border border-line bg-white p-4">{{ session('status') }}</p>@endif
-@if($errors->any())<div data-form-errors tabindex="-1" role="alert" class="mt-6 border border-midnight p-4">{{ $errors->first() }}</div>@endif
-@if($records->isEmpty())
-    <p class="mt-8 border-y border-line py-8">Belum ada data yang dapat Anda akses.</p>
-@else
-<div class="mt-8 overflow-x-auto border border-line bg-white" role="region" aria-label="Daftar {{ $title }}" tabindex="0">
-<table class="w-full text-left">
-    <caption class="p-4 text-left text-sm text-muted">{{ $records->total() }} data dalam cakupan akses Anda. Geser tabel bila diperlukan.</caption>
-    <thead class="border-y border-line"><tr><th scope="col" class="p-4">Nama</th><th scope="col" class="p-4">Status</th><th scope="col" class="p-4">Tindakan</th></tr></thead>
-    <tbody>
-    @foreach($records as $item)
-        <tr class="border-b border-line align-top">
-            <th scope="row" class="p-4 font-medium break-words">{{ $item->name ?? $item->full_name }}</th>
-            <td class="p-4">{{ $resource === 'sports' ? ($item->is_active ? 'Aktif' : 'Nonaktif') : (['active' => 'Aktif', 'inactive' => 'Nonaktif', 'draft' => 'Draft', 'published' => 'Dipublikasikan', 'ongoing' => 'Berlangsung', 'completed' => 'Selesai', 'archived' => 'Diarsipkan'][$item->status]) }}</td>
-            <td class="p-4">
-                @can('update', $item)<a class="inline-flex min-h-12 items-center underline" href="{{ route('internal.masters.edit', [$resource, $item->id]) }}">Ubah <span class="visually-hidden">{{ $item->name ?? $item->full_name }}</span></a>@endcan
-                @can('archive', $item)
-                    @if($resource === 'sports' ? $item->is_active : $item->status !== 'archived')
-                    <details class="mt-2">
-                        <summary class="min-h-12 cursor-pointer py-3 underline">{{ $resource === 'sports' ? 'Nonaktifkan' : 'Arsipkan' }}</summary>
-                        <form method="POST" action="{{ route('internal.masters.archive', [$resource, $item->id]) }}" class="space-y-3 border-l-2 border-midnight pl-4">
-                            @csrf
-                            <p>Arsipkan {{ $item->name ?? $item->full_name }}? Data tidak dihapus; riwayat tetap tersimpan.</p>
-                            <label class="flex min-h-12 items-center gap-3"><input type="checkbox" name="confirm_archive" value="1" required> Saya mengonfirmasi pengarsipan.</label>
-                            <button class="min-h-12 rounded-lg border border-midnight px-4 text-midnight" type="submit">Konfirmasi arsip</button>
-                        </form>
-                    </details>
+  </div>
+
+  @if(session('status'))
+    <p role="status" class="rounded-card border border-success/30 bg-success/10 p-4 text-sm font-semibold text-success">{{ session('status') }}</p>
+  @endif
+
+  @if($errors->any())
+    <div data-form-errors tabindex="-1" role="alert" class="rounded-card border border-danger/30 bg-danger/10 p-4 text-sm font-semibold text-danger">
+      {{ $errors->first() }}
+    </div>
+  @endif
+
+  @if($records->isEmpty())
+    <x-ui.empty-state title="Belum ada data yang dapat Anda akses" text="Tambahkan data baru sesuai izin Anda untuk mulai mengelola {{ strtolower($title) }}." />
+  @else
+    <div class="overflow-x-auto rounded-card border border-line bg-white" role="region" aria-label="Daftar {{ $title }}" tabindex="0">
+      <table class="w-full text-left text-sm">
+        <caption class="border-b border-line-subtle px-5 py-3 text-left text-xs text-muted">
+          {{ $records->total() }} data dalam cakupan akses Anda.
+        </caption>
+        <thead class="border-b border-line text-xs uppercase tracking-wider text-muted">
+          <tr>
+            <th scope="col" class="p-4">Nama</th>
+            <th scope="col" class="p-4">Status</th>
+            <th scope="col" class="p-4">Tindakan</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-line-subtle">
+          @foreach($records as $item)
+            @php
+              $statusText = $resource === 'sports'
+                  ? ($item->is_active ? 'Aktif' : 'Nonaktif')
+                  : (['active' => 'Aktif', 'inactive' => 'Nonaktif', 'draft' => 'Draft', 'published' => 'Dipublikasikan', 'ongoing' => 'Berlangsung', 'completed' => 'Selesai', 'archived' => 'Diarsipkan'][$item->status] ?? $item->status);
+              $isPositive = $resource === 'sports'
+                  ? (bool) $item->is_active
+                  : in_array($item->status, ['active', 'published', 'ongoing'], true);
+            @endphp
+            <tr class="align-top">
+              <th scope="row" class="p-4 font-semibold text-midnight break-words">{{ $item->name ?? $item->full_name }}</th>
+              <td class="p-4">
+                <span @class([
+                  'inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold',
+                  'bg-success/10 text-success' => $isPositive,
+                  'bg-line-subtle text-muted' => ! $isPositive,
+                ])>
+                  {{ $statusText }}
+                </span>
+              </td>
+              <td class="p-4">
+                <div class="flex flex-wrap items-center gap-3">
+                  @can('update', $item)
+                    <a class="inline-flex min-h-11 items-center font-semibold text-midnight underline hover:text-muted" href="{{ route('internal.masters.edit', [$resource, $item->id]) }}">
+                      Ubah <span class="visually-hidden">{{ $item->name ?? $item->full_name }}</span>
+                    </a>
+                    @if($resource === 'events')
+                      <a class="inline-flex min-h-11 items-center font-semibold text-midnight underline hover:text-muted" href="{{ route('internal.events.settings.index', $item->id) }}">
+                        Pengaturan <span class="visually-hidden">{{ $item->name }}</span>
+                      </a>
                     @endif
+                  @endcan
+                </div>
+                @can('archive', $item)
+                  @if($resource === 'sports' ? $item->is_active : $item->status !== 'archived')
+                    <details class="mt-2">
+                      <summary class="inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-danger underline">
+                        {{ $resource === 'sports' ? 'Nonaktifkan' : 'Arsipkan' }}
+                      </summary>
+                      <form method="POST" action="{{ route('internal.masters.archive', [$resource, $item->id]) }}" class="mt-2 space-y-3 rounded-xl border border-danger/30 bg-danger/5 p-4">
+                        @csrf
+                        <p class="text-xs text-midnight">Arsipkan {{ $item->name ?? $item->full_name }}? Data tidak dihapus; riwayat tetap tersimpan.</p>
+                        <label class="flex min-h-11 items-center gap-3 text-xs font-medium text-midnight">
+                          <input type="checkbox" name="confirm_archive" value="1" required class="size-4">
+                          Saya mengonfirmasi pengarsipan.
+                        </label>
+                        <button class="min-h-11 rounded-full border border-danger px-4 text-xs font-semibold text-danger hover:bg-danger/10" type="submit">
+                          Konfirmasi arsip
+                        </button>
+                      </form>
+                    </details>
+                  @endif
                 @endcan
-            </td>
-        </tr>
-    @endforeach
-    </tbody>
-</table>
+              </td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
+    <div>{{ $records->links() }}</div>
+  @endif
 </div>
-<div class="mt-6">{{ $records->links() }}</div>
-@endif
 @endsection

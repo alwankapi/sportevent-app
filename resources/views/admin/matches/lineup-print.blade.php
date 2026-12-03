@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ $title }}</title>
 @vite(['resources/css/app.css'])
-<style>@media print { .actions { display: none; } body { margin: 0; } }</style>
+<style>@media print { .actions { display: none; } body { margin: 0; } thead { display: table-header-group; } tr { break-inside: avoid; } }</style>
 </head>
 <body class="bg-white p-6 font-sans text-midnight">
 <div class="actions mb-5">

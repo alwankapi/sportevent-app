@@ -12,46 +12,110 @@
 </head>
 <body class="min-h-screen bg-page font-sans text-midnight lg:grid lg:grid-cols-[16rem_1fr]">
     <a href="#content" class="skip-link visually-hidden">Lewati ke konten utama</a>
-    <aside data-admin-nav class="admin-aside on-dark bg-midnight text-white p-4 lg:p-6">
+    @php
+        $user = auth()->user();
+        $canRegistrations = $user->hasPermission('registrations.view')
+            || \App\Models\EventUserAssignment::query()
+                ->where('user_id', $user->id)
+                ->where('status', 'active')
+                ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
+                ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+                ->whereHas('role', fn ($r) => $r->where('scope', 'event')->whereHas('permissions', fn ($p) => $p->where('code', 'registrations.view')))
+                ->exists();
+        $canCompetitions = $user->hasPermission('competitions.view')
+            || \App\Models\EventUserAssignment::query()
+                ->where('user_id', $user->id)
+                ->where('status', 'active')
+                ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
+                ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+                ->whereHas('role', fn ($r) => $r->where('scope', 'event')->whereHas('permissions', fn ($p) => $p->where('code', 'competitions.view')))
+                ->exists();
+        $canOperator = \App\Support\AdminEventContext::hasOperatorAccess($user);
+    @endphp
+    <aside data-admin-nav class="admin-aside on-dark bg-midnight text-on-dark-muted p-4 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:p-6">
         <div class="flex items-center justify-between gap-3 lg:block">
             <div class="min-w-0">
                 <a href="{{ route('public.home') }}" class="inline-flex min-h-11 items-center gap-2 font-bold tracking-tight text-white hover:text-lime transition-colors">
-                    <img src="{{ asset('media/logo-bananusportevent.svg') }}" alt="" class="w-8 h-8 shrink-0" aria-hidden="true">
-                    <span class="break-all">BANANUSPORTEVENT</span>
+                    <img src="{{ asset('media/logo-bananusportevent.svg') }}?v=2" alt="" class="w-8 h-8 shrink-0" aria-hidden="true">
+                    <span class="break-all">BANANU<span class="text-lime">SPORT</span>EVENT</span>
                 </a>
                 <p class="text-xs text-on-dark-muted lg:mt-3 lg:uppercase lg:tracking-widest">
-                    Area pengelola<span class="lg:hidden"> · {{ auth()->user()->name }}</span>
+                    Area pengelola<span class="lg:hidden"> · {{ $user->name }}</span>
                 </p>
-                <p class="hidden text-sm lg:mt-2 lg:block text-white">{{ auth()->user()->name }}</p>
+                <p class="hidden text-sm lg:mt-1 lg:block font-medium text-white">{{ $user->name }}</p>
             </div>
-            <nav aria-label="Pengelola" class="shrink-0 lg:mt-8">
-                <button type="button" data-admin-menu-btn class="admin-menu-btn inline-flex min-h-11 items-center rounded-lg border border-white/20 px-4 text-sm font-semibold text-white hover:bg-graphite transition-colors" popovertarget="admin-menu" popovertargetaction="toggle" aria-controls="admin-menu" aria-expanded="false">Menu</button>
-                <ul id="admin-menu" data-admin-menu popover="auto" class="admin-menu space-y-1 lg:space-y-2">
+            <nav aria-label="Pengelola" class="shrink-0 lg:mt-7">
+                <button type="button" data-admin-menu-btn class="admin-menu-btn inline-flex min-h-11 items-center rounded-full border border-white/25 px-4 text-sm font-semibold text-white hover:bg-graphite transition-colors" popovertarget="admin-menu" popovertargetaction="toggle" aria-controls="admin-menu" aria-expanded="false">Menu</button>
+                <ul id="admin-menu" data-admin-menu popover="auto" class="admin-menu space-y-1 text-sm">
                     @can('platform.dashboard.view')
-                    <li><a class="inline-flex min-h-11 items-center text-white hover:text-lime transition-colors" href="{{ route('internal.dashboard') }}">Dashboard</a></li>
+                        <li>
+                            <x-admin.sidebar-link href="{{ route('internal.dashboard') }}" :active="request()->routeIs('internal.dashboard')">
+                                Dashboard
+                            </x-admin.sidebar-link>
+                        </li>
                     @endcan
                     @foreach(\App\Http\Controllers\CoreMasterPageController::LABELS as $key => $label)
-                        @if(\App\Support\CoreAccess::allows(auth()->user(), $key, 'view'))
-                            <li><a class="inline-flex min-h-11 items-center text-white hover:text-lime transition-colors" href="{{ route('internal.masters.index', $key) }}" @if(request()->route('resource') === $key) aria-current="page" @endif>{{ $label }}</a></li>
+                        @if(\App\Support\CoreAccess::allows($user, $key, 'view'))
+                            <li>
+                                <x-admin.sidebar-link href="{{ route('internal.masters.index', $key) }}" :active="request()->route('resource') === $key">
+                                    {{ $label }}
+                                </x-admin.sidebar-link>
+                            </li>
                         @endif
                     @endforeach
-                    <li><a class="inline-flex min-h-11 items-center text-white hover:text-lime transition-colors" href="{{ route('internal.registration-submissions.index') }}" @if(request()->routeIs('internal.registration-submissions.*')) aria-current="page" @endif>Pendaftaran Tim</a></li>
-                    <li><a class="inline-flex min-h-11 items-center text-white hover:text-lime transition-colors" href="{{ route('internal.competitions.index') }}" @if(request()->routeIs('internal.competitions.*')) aria-current="page" @endif>Kelola Kompetisi</a></li>
-                    <li>
+                    @if($canRegistrations)
+                        <li>
+                            <x-admin.sidebar-link href="{{ route('internal.registration-submissions.index') }}" :active="request()->routeIs('internal.registration-submissions.*')">
+                                Pendaftaran Tim
+                            </x-admin.sidebar-link>
+                        </li>
+                    @endif
+                    @if($canCompetitions)
+                        <li>
+                            <x-admin.sidebar-link href="{{ route('internal.competitions.index') }}" :active="request()->routeIs('internal.competitions.*')">
+                                Kelola Kompetisi
+                            </x-admin.sidebar-link>
+                        </li>
+                    @endif
+                    @if($canOperator)
+                        <li>
+                            <x-admin.sidebar-link href="{{ route('internal.operator.home') }}" :active="request()->routeIs('internal.operator.home')">
+                                Konsol Operator
+                            </x-admin.sidebar-link>
+                        </li>
+                    @endif
+                    @if($user->hasPermission('users.view'))
+                        <li>
+                            <x-admin.sidebar-link href="{{ route('internal.users.index') }}" :active="request()->routeIs('internal.users.*')">
+                                Akun Internal
+                            </x-admin.sidebar-link>
+                        </li>
+                        <li>
+                            <x-admin.sidebar-link href="{{ route('internal.event-assignments.index') }}" :active="request()->routeIs('internal.event-assignments.*')">
+                                Penugasan Event
+                            </x-admin.sidebar-link>
+                        </li>
+                    @endif
+                    <li class="pt-3 border-t border-white/10 mt-3">
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
-                            <button type="submit" class="inline-flex min-h-11 items-center text-white hover:text-lime transition-colors">Logout</button>
+                            <button type="submit" class="inline-flex min-h-11 w-full items-center rounded-full px-4 py-2.5 text-left text-white hover:bg-graphite hover:text-lime transition-colors">
+                                Logout
+                            </button>
                         </form>
                     </li>
                 </ul>
             </nav>
         </div>
     </aside>
-    <div class="min-w-0">
-        <header class="border-b border-line bg-white px-4 py-3 sm:px-8 lg:py-6">
-            <p class="text-sm text-muted">Data master · Akses mengikuti izin dan penugasan Anda.</p>
+    <div class="min-w-0 flex flex-col">
+        <header class="sticky top-0 z-20 border-b border-line bg-white px-4 py-3 sm:px-8 lg:py-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="text-sm text-muted">Akses mengikuti izin dan penugasan Anda.</p>
+                <livewire:admin.event-switcher />
+            </div>
         </header>
-        <main id="content" class="p-4 sm:p-8">@yield('content')</main>
+        <main id="content" class="flex-1 p-4 sm:p-8">@yield('content')</main>
     </div>
 </body>
 </html>

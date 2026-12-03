@@ -6,7 +6,7 @@
       <h1 class="display mt-5 text-[clamp(64px,9.5vw,136px)]">Satu platform<br><span class="text-lime">semua kompetisi</span></h1>
       <p class="mt-6 max-w-120 text-[17px] leading-relaxed text-on-dark-muted">#From Concept to Champion Event.</p>
       <div class="mt-8 flex flex-wrap gap-3">
-        <x-ui.button href="{{ route('public.event') }}">Jelajahi Event →</x-ui.button>
+        <x-ui.button href="{{ route('public.event') }}" wire:navigate>Jelajahi Event →</x-ui.button>
         @if($openRegistrations->isNotEmpty())
           <div x-data="{ open: false }" class="relative">
             <x-ui.button variant="ghost" @click="open = !open" x-bind:aria-expanded="open">

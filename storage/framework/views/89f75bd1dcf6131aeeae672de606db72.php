@@ -454,7 +454,7 @@ Lihat event lain <?php echo $__env->renderComponent(); ?>
       </fieldset>
 
       <fieldset class="space-y-4 rounded-card bg-white p-6">
-        <legend class="display float-left mb-2 w-full text-2xl text-midnight">3 · Roster awal</legend>
+        <legend class="display float-left mb-2 w-full text-2xl text-midnight">3 · Daftar pemain awal</legend>
         <p class="num clear-both text-sm text-muted" aria-live="polite"><?php echo e(count($players)); ?> pemain · minimal <?php echo e($min); ?>, maksimal <?php echo e($max); ?>. Nomor punggung tidak boleh sama.</p>
         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php $__errorArgs = ['players'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');

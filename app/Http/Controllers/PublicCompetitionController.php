@@ -28,6 +28,16 @@ class PublicCompetitionController extends Controller
         return view('public.event', ['title' => 'Event', 'events' => $events]);
     }
 
+    public function eventPoster(Event $event): StreamedResponse
+    {
+        abort_unless($event->status === 'published' && $event->poster_path && Storage::disk('local')->exists($event->poster_path), 404);
+
+        return Storage::disk('local')->response($event->poster_path, null, [
+            'Cache-Control' => 'public, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function matches(): View
     {
         $matches = MatchGame::with(['competition.event', 'competition.sport', 'homeTeam.team', 'awayTeam.team', 'venue.venue'])

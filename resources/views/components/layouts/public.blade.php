@@ -13,41 +13,48 @@
 <a href="#content" class="skip-link visually-hidden">Lewati ke konten utama</a>
 @php
   $nav = [
-    ['Beranda', 'public.home'], ['Event', 'public.event'], ['Pertandingan', 'public.pertandingan'],
-    ['Live', 'public.live'], ['Klasemen', 'public.klasemen'], ['Bracket', 'public.bracket'],
-    ['Statistik', 'public.statistik'], ['Tentang', 'public.tentang'],
+    ['Beranda', 'public.home', ['public.home']],
+    ['Event', 'public.event', ['public.event*']],
+    ['Pertandingan', 'public.pertandingan', ['public.pertandingan*', 'public.matches.show']],
+    ['Live', 'public.live', ['public.live*']],
+    ['Klasemen', 'public.klasemen', ['public.klasemen*']],
+    ['Bracket', 'public.bracket', ['public.bracket*']],
+    ['Statistik', 'public.statistik', ['public.statistik*']],
+    ['Tentang', 'public.tentang', ['public.tentang*']],
   ];
 @endphp
 <header class="on-dark bg-midnight text-white" x-data="{ mobileMenuOpen: false }">
-  <div class="mx-auto flex max-w-300 flex-wrap items-center justify-between gap-3 px-5 py-5">
-    <a href="{{ route('public.home') }}" class="flex items-center gap-2 text-[17px] font-bold transition hover:text-lime" @if(request()->routeIs('public.home')) aria-current="page" @endif>
+  <div class="mx-auto flex max-w-300 items-center justify-between gap-4 px-5 py-5">
+    <a href="{{ route('public.home') }}" wire:navigate class="flex shrink-0 items-center gap-2 text-[17px] font-bold whitespace-nowrap transition hover:text-lime" @if(request()->routeIs('public.home')) aria-current="page" @endif>
       <img src="{{ asset('media/logo-bananusportevent.svg') }}?v=2" alt="" class="h-9 w-auto shrink-0" aria-hidden="true">
       <span>BANANU<span class="text-lime">SPORT</span>EVENT</span>
     </a>
-    <nav aria-label="Utama" class="hidden gap-6 rounded-full bg-graphite px-7 py-3 text-sm md:flex">
-      @foreach ($nav as [$label, $route])
+    <nav aria-label="Utama" class="hidden items-center gap-5 rounded-full bg-graphite px-6 py-3 text-sm lg:flex xl:gap-6">
+      @foreach ($nav as [$label, $route, $patterns])
         @if (Route::has($route))
-          <a href="{{ route($route) }}" @class(['hover:text-lime', 'text-lime' => request()->routeIs($route.'*')]) @if(request()->routeIs($route.'*')) aria-current="page" @endif>{{ $label }}</a>
+          @php($isActive = request()->routeIs(...$patterns))
+          <a href="{{ route($route) }}" wire:navigate @class(['whitespace-nowrap transition hover:text-lime', 'text-lime font-semibold' => $isActive]) @if($isActive) aria-current="page" @endif>{{ $label }}</a>
         @endif
       @endforeach
     </nav>
-    <div class="flex items-center gap-2">
-      <x-ui.button variant="ghost" class="hidden md:inline-flex" href="{{ Route::has('login') ? route('login') : '#' }}">Masuk</x-ui.button>
-      <button type="button" class="inline-flex size-12 items-center justify-center rounded-full border border-white/25 md:hidden" aria-label="Menu" aria-controls="public-mobile-menu" x-bind:aria-expanded="mobileMenuOpen" x-on:click="mobileMenuOpen = !mobileMenuOpen">
+    <div class="flex shrink-0 items-center gap-2">
+      <x-ui.button variant="ghost" class="hidden whitespace-nowrap lg:inline-flex" href="{{ Route::has('login') ? route('login') : '#' }}" wire:navigate>Masuk</x-ui.button>
+      <button type="button" class="inline-flex size-12 items-center justify-center rounded-full border border-white/25 lg:hidden" aria-label="Menu" aria-controls="public-mobile-menu" x-bind:aria-expanded="mobileMenuOpen" x-on:click="mobileMenuOpen = !mobileMenuOpen">
         <svg x-show="!mobileMenuOpen" class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         <svg x-show="mobileMenuOpen" x-cloak class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
       </button>
       {{ $headerCta ?? '' }}
     </div>
   </div>
-  <nav id="public-mobile-menu" aria-label="Navigasi utama mobile" x-show="mobileMenuOpen" x-cloak x-on:keydown.escape.window="mobileMenuOpen = false" class="border-t border-white/10 px-5 py-4 md:hidden">
+  <nav id="public-mobile-menu" aria-label="Navigasi utama mobile" x-show="mobileMenuOpen" x-cloak x-on:keydown.escape.window="mobileMenuOpen = false" class="border-t border-white/10 px-5 py-4 lg:hidden">
     <div class="mx-auto grid max-w-300 gap-1">
-      @foreach ($nav as [$label, $route])
+      @foreach ($nav as [$label, $route, $patterns])
         @if (Route::has($route))
-          <a href="{{ route($route) }}" x-on:click="mobileMenuOpen = false" @class(['rounded-lg px-4 py-3 text-sm font-semibold', 'bg-graphite text-lime' => request()->routeIs($route.'*'), 'hover:bg-graphite' => !request()->routeIs($route.'*')]) @if(request()->routeIs($route.'*')) aria-current="page" @endif>{{ $label }}</a>
+          @php($isActive = request()->routeIs(...$patterns))
+          <a href="{{ route($route) }}" wire:navigate x-on:click="mobileMenuOpen = false" @class(['rounded-lg px-4 py-3 text-sm font-semibold transition', 'bg-graphite text-lime' => $isActive, 'hover:bg-graphite' => !$isActive]) @if($isActive) aria-current="page" @endif>{{ $label }}</a>
         @endif
       @endforeach
-      <x-ui.button variant="ghost" class="mt-2 w-full justify-center" href="{{ Route::has('login') ? route('login') : '#' }}">Masuk</x-ui.button>
+      <x-ui.button variant="ghost" class="mt-2 w-full justify-center" href="{{ Route::has('login') ? route('login') : '#' }}" wire:navigate x-on:click="mobileMenuOpen = false">Masuk</x-ui.button>
     </div>
   </nav>
   {{ $hero ?? '' }}
@@ -65,16 +72,16 @@
     <div>
       <b class="text-white">Jelajahi</b>
       <p class="mt-2 leading-8">
-        <a class="block hover:text-lime" href="{{ route('public.event') }}">Event</a>
-        <a class="block hover:text-lime" href="{{ route('public.pertandingan') }}">Pertandingan</a>
-        <a class="block hover:text-lime" href="{{ route('public.klasemen') }}">Klasemen</a>
+        <a class="block hover:text-lime" href="{{ route('public.event') }}" wire:navigate>Event</a>
+        <a class="block hover:text-lime" href="{{ route('public.pertandingan') }}" wire:navigate>Pertandingan</a>
+        <a class="block hover:text-lime" href="{{ route('public.klasemen') }}" wire:navigate>Klasemen</a>
       </p>
     </div>
     <div>
       <b class="text-white">Platform</b>
       <p class="mt-2 leading-8">
-        <a class="block hover:text-lime" href="{{ route('public.tentang') }}">Tentang</a>
-        <a class="block hover:text-lime" href="{{ route('public.privacy') }}">Privasi</a>
+        <a class="block hover:text-lime" href="{{ route('public.tentang') }}" wire:navigate>Tentang</a>
+        <a class="block hover:text-lime" href="{{ route('public.privacy') }}" wire:navigate>Privasi</a>
       </p>
     </div>
     <div><b class="text-white">Ikuti</b><p class="mt-2 leading-8">@bananusportevent_org</p></div>

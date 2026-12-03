@@ -1,16 +1,20 @@
 <?php
 
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\CompetitionController;
 use App\Http\Controllers\CompetitionStructureController;
 use App\Http\Controllers\CoreMasterController;
 use App\Http\Controllers\CoreMasterPageController;
+use App\Http\Controllers\EventAssignmentController;
+use App\Http\Controllers\EventSettingController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\InternalDashboardController;
 use App\Http\Controllers\InternalShellController;
 use App\Http\Controllers\MatchLineupController;
 use App\Http\Controllers\MatchScheduleController;
 use App\Http\Controllers\MatchScoreController;
+use App\Http\Controllers\OperatorHomeController;
 use App\Http\Controllers\PublicCompetitionController;
 use App\Http\Controllers\PublicHomeController;
 use App\Http\Controllers\PublicRegistrationController;
@@ -25,13 +29,14 @@ Route::name('public.')->group(function (): void {
     Route::get('/', PublicHomeController::class)->name('home');
 
     Route::get('/event', [PublicCompetitionController::class, 'event'])->name('event');
+    Route::get('/event/{event}/poster', [PublicCompetitionController::class, 'eventPoster'])->name('events.poster');
     Route::get('/pertandingan', [PublicCompetitionController::class, 'matches'])->name('pertandingan');
     Route::get('/live', [PublicCompetitionController::class, 'live'])->name('live');
     Route::get('/live/poll', [PublicCompetitionController::class, 'livePayload'])->middleware('throttle:60,1')->name('live.poll');
     Route::get('/klasemen', [PublicCompetitionController::class, 'standings'])->name('klasemen');
     Route::get('/statistik', [PublicCompetitionController::class, 'statistics'])->name('statistik');
     Route::get('/bracket', [PublicCompetitionController::class, 'bracket'])->name('bracket');
-    Route::view('/tentang', 'public.placeholder', ['title' => 'Tentang'])->name('tentang');
+    Route::view('/tentang', 'public.about')->name('tentang');
     Route::view('/privasi', 'public.privacy')->name('privacy');
 
     Route::get('/registrations/competitions/{competition}', TeamRegistrationForm::class)->name('registrations.create');
@@ -54,7 +59,26 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::prefix('admin')->name('internal.')->group(function (): void {
         Route::get('/', InternalDashboardController::class)->middleware('can:platform.dashboard.view')->name('dashboard');
         Route::get('/dashboard', InternalDashboardController::class)->middleware('can:platform.dashboard.view');
+        Route::get('/operator', OperatorHomeController::class)->name('operator.home');
+        Route::prefix('users')->name('users.')->group(function (): void {
+            Route::get('/', [AdminUserController::class, 'index'])->name('index');
+            Route::get('/create', [AdminUserController::class, 'create'])->name('create');
+            Route::post('/', [AdminUserController::class, 'store'])->name('store');
+            Route::get('/{user}/edit', [AdminUserController::class, 'edit'])->name('edit');
+            Route::put('/{user}', [AdminUserController::class, 'update'])->name('update');
+            Route::post('/{user}/toggle-status', [AdminUserController::class, 'toggleStatus'])->name('toggle-status');
+        });
+        Route::prefix('event-assignments')->name('event-assignments.')->group(function (): void {
+            Route::get('/', [EventAssignmentController::class, 'index'])->name('index');
+            Route::post('/', [EventAssignmentController::class, 'store'])->name('store');
+            Route::post('/{assignment}/revoke', [EventAssignmentController::class, 'revoke'])->name('revoke');
+        });
+        Route::prefix('events/{event}/settings')->name('events.settings.')->group(function (): void {
+            Route::get('/', [EventSettingController::class, 'index'])->name('index');
+            Route::post('/', [EventSettingController::class, 'update'])->name('update');
+        });
         Route::prefix('masters')->name('masters.')->where(['resource' => 'sports|events|teams|players', 'record' => '[0-9]+'])->group(function (): void {
+            Route::get('/events/{record}/poster', [CoreMasterPageController::class, 'eventPoster'])->name('events.poster');
             Route::get('/{resource}', [CoreMasterPageController::class, 'index'])->name('index');
             Route::get('/{resource}/create', [CoreMasterPageController::class, 'form'])->name('create');
             Route::post('/{resource}', [CoreMasterPageController::class, 'store'])->name('store');

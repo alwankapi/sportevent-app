@@ -8,6 +8,7 @@ use App\Models\Player;
 use App\Models\Team;
 use App\Models\TeamCompetition;
 use App\Models\TeamRegistrationSubmission;
+use App\Support\AdminEventContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,8 +24,11 @@ class RegistrationReviewController extends Controller
     {
         abort_unless($request->user()->hasPermission('registrations.view') || $this->assignments($request, 'view')->exists(), 403);
 
+        $activeEventId = AdminEventContext::activeEventId($request->user());
+
         $submissions = TeamRegistrationSubmission::query()
             ->with(['competition.event', 'players'])
+            ->when($activeEventId !== null, fn ($query) => $query->whereHas('competition', fn ($comp) => $comp->where('event_id', $activeEventId)))
             ->whereHas('competition.event', function ($query) use ($request): void {
                 if (! $request->user()->hasPermission('registrations.view')) {
                     $query->whereIn('id', $this->assignments($request, 'view')->select('event_id'));
@@ -62,8 +66,10 @@ class RegistrationReviewController extends Controller
     public function approve(Request $request, TeamRegistrationSubmission $submission): RedirectResponse
     {
         $this->authorizeSubmission($request, $submission, 'review');
-        $request->validate(['review_reason' => ['required', 'string', 'min:3', 'max:2000']]);
-        $reviewReason = $request->string('review_reason')->trim()->toString();
+        $request->validate(['review_reason' => ['nullable', 'string', 'min:3', 'max:2000']]);
+        $reviewReason = $request->filled('review_reason')
+            ? $request->string('review_reason')->trim()->toString()
+            : null;
 
         DB::transaction(function () use ($request, $submission, $reviewReason): void {
             $submission = TeamRegistrationSubmission::query()->with(['players', 'competition'])->lockForUpdate()->findOrFail($submission->id);

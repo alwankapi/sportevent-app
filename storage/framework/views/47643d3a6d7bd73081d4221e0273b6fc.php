@@ -27,7 +27,7 @@ foreach ($attributes->all() as $__key => $__value) {
 }
 
 unset($__defined_vars, $__key, $__value); ?>
-<div class="mx-auto flex items-center justify-center overflow-hidden rounded-full bg-[#3A414C] font-display text-white"
+<div class="mx-auto flex items-center justify-center overflow-hidden rounded-full bg-graphite-soft font-display text-white"
      style="width:<?php echo e($size); ?>px;height:<?php echo e($size); ?>px;font-size:<?php echo e(round($size * .35)); ?>px">
   <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(! empty($team['logo'])): ?><img src="<?php echo e($team['logo']); ?>" alt="" class="size-full object-cover">
   <?php else: ?><?php echo e($team['initials'] ?? mb_substr($team['name'], 0, 1)); ?><?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>

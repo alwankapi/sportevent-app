@@ -12,7 +12,7 @@
     <tbody>
     @forelse ($rows as $row)
       <tr class="border-t border-line-subtle">
-        <td class="py-3.5"><span @class(['inline-flex size-7 items-center justify-center rounded-full', 'bg-lime font-bold' => $row['position'] === 1])>{{ $row['position'] }}</span></td>
+        <td class="py-3.5"><span @class(['inline-flex size-7 items-center justify-center rounded-full', 'bg-lime font-bold text-midnight' => $row['position'] === 1])>{{ $row['position'] }}</span></td>
         <td class="py-3.5 font-semibold">{{ $row['team'] }}</td>
         @foreach ($columns as [$key])<td @class(['px-2 py-3.5 text-right', 'font-bold' => $key === 'points'])>{{ $row[$key] ?? '–' }}</td>@endforeach
       </tr>

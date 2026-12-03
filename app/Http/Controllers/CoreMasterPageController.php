@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CoreMasterRequest;
+use App\Models\Event;
 use App\Support\CoreAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CoreMasterPageController extends Controller
 {
@@ -53,5 +56,17 @@ class CoreMasterPageController extends Controller
         $controller->archive($request, $resource, $record);
 
         return to_route('internal.masters.index', $resource)->with('status', 'Data diarsipkan; riwayat tetap tersimpan.');
+    }
+
+    public function eventPoster(Request $request, int $record): StreamedResponse
+    {
+        /** @var Event $event */
+        $event = CoreAccess::query($request->user(), 'events')->findOrFail($record);
+        abort_unless($event->poster_path && Storage::disk('local')->exists($event->poster_path), 404);
+
+        return Storage::disk('local')->response($event->poster_path, null, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

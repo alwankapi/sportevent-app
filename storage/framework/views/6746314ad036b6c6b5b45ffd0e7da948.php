@@ -1,123 +1,126 @@
 <?php $__env->startSection('content'); ?>
-<header class="mb-8">
-    <div class="flex items-center justify-between gap-4">
-        <div>
-            <h1 id="content" tabindex="-1" class="text-3xl font-bold"><?php echo e($title); ?></h1>
-            <p class="mt-2 text-sm text-text-secondary">Daftar kompetisi dalam sistem. Klik kompetisi untuk kelola struktur, pertandingan, dan skor.</p>
-        </div>
-        <a href="<?php echo e(route('internal.competitions.create')); ?>" class="inline-flex min-h-12 items-center rounded-lg bg-accent-600 px-6 font-semibold text-white hover:bg-accent-700">Tambah Kompetisi</a>
+<div class="space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="label">Manajemen Turnamen</p>
+      <h1 id="content" tabindex="-1" class="display mt-1 text-4xl sm:text-5xl text-midnight"><?php echo e($title); ?></h1>
+      <p class="mt-2 text-sm text-muted">Kelola struktur grup/tahap, jadwal pertandingan, bracket, dan status setiap kompetisi.</p>
     </div>
-</header>
-
-<?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($competitions->isEmpty()): ?>
-    <?php if (isset($component)) { $__componentOriginal074a021b9d42f490272b5eefda63257c = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginal074a021b9d42f490272b5eefda63257c = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.empty-state','data' => ['heading' => 'Belum ada kompetisi','description' => 'Kompetisi dibuat melalui Event. Buat event terlebih dahulu, lalu tambahkan kompetisi untuk cabang olahraga tertentu.']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('empty-state'); ?>
+    <?php if (isset($component)) { $__componentOriginala8bb031a483a05f647cb99ed3a469847 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginala8bb031a483a05f647cb99ed3a469847 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.button','data' => ['href' => ''.e(route('internal.competitions.create')).'','class' => 'min-h-11 px-5 text-sm']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('ui.button'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['heading' => 'Belum ada kompetisi','description' => 'Kompetisi dibuat melalui Event. Buat event terlebih dahulu, lalu tambahkan kompetisi untuk cabang olahraga tertentu.']); ?>
+<?php $component->withAttributes(['href' => ''.e(route('internal.competitions.create')).'','class' => 'min-h-11 px-5 text-sm']); ?>
+<?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::processComponentKey($component); ?>
++ Tambah Kompetisi <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginala8bb031a483a05f647cb99ed3a469847)): ?>
+<?php $attributes = $__attributesOriginala8bb031a483a05f647cb99ed3a469847; ?>
+<?php unset($__attributesOriginala8bb031a483a05f647cb99ed3a469847); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginala8bb031a483a05f647cb99ed3a469847)): ?>
+<?php $component = $__componentOriginala8bb031a483a05f647cb99ed3a469847; ?>
+<?php unset($__componentOriginala8bb031a483a05f647cb99ed3a469847); ?>
+<?php endif; ?>
+  </div>
+
+  <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(session('status')): ?>
+    <p role="status" class="rounded-card border border-success/30 bg-success/10 p-4 text-sm font-semibold text-success"><?php echo e(session('status')); ?></p>
+  <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+
+  <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($competitions->isEmpty()): ?>
+    <?php if (isset($component)) { $__componentOriginal3607a477fdef7402bc742abad5df9c51 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginal3607a477fdef7402bc742abad5df9c51 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.empty-state','data' => ['title' => 'Belum ada kompetisi','text' => 'Kompetisi dibuat di dalam Event. Pastikan event sudah dibuat, lalu tambahkan kompetisi.']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('ui.empty-state'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['title' => 'Belum ada kompetisi','text' => 'Kompetisi dibuat di dalam Event. Pastikan event sudah dibuat, lalu tambahkan kompetisi.']); ?>
 <?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::processComponentKey($component); ?>
 
 <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
-<?php if (isset($__attributesOriginal074a021b9d42f490272b5eefda63257c)): ?>
-<?php $attributes = $__attributesOriginal074a021b9d42f490272b5eefda63257c; ?>
-<?php unset($__attributesOriginal074a021b9d42f490272b5eefda63257c); ?>
+<?php if (isset($__attributesOriginal3607a477fdef7402bc742abad5df9c51)): ?>
+<?php $attributes = $__attributesOriginal3607a477fdef7402bc742abad5df9c51; ?>
+<?php unset($__attributesOriginal3607a477fdef7402bc742abad5df9c51); ?>
 <?php endif; ?>
-<?php if (isset($__componentOriginal074a021b9d42f490272b5eefda63257c)): ?>
-<?php $component = $__componentOriginal074a021b9d42f490272b5eefda63257c; ?>
-<?php unset($__componentOriginal074a021b9d42f490272b5eefda63257c); ?>
+<?php if (isset($__componentOriginal3607a477fdef7402bc742abad5df9c51)): ?>
+<?php $component = $__componentOriginal3607a477fdef7402bc742abad5df9c51; ?>
+<?php unset($__componentOriginal3607a477fdef7402bc742abad5df9c51); ?>
 <?php endif; ?>
-<?php else: ?>
-    <div class="overflow-x-auto rounded-lg border border-border bg-white">
-        <table class="w-full">
-            <thead class="border-b border-border bg-surface text-left">
-                <tr>
-                    <th class="p-4 font-semibold">Kompetisi</th>
-                    <th class="p-4 font-semibold">Event</th>
-                    <th class="p-4 font-semibold">Cabang Olahraga</th>
-                    <th class="p-4 font-semibold">Status</th>
-                    <th class="p-4 font-semibold">Aksi</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-border">
-            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $competitions; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $competition): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
-                <tr>
-                    <td class="p-4">
-                        <p class="font-medium"><?php echo e($competition->name); ?></p>
-                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($competition->description): ?>
-                            <p class="mt-1 text-sm text-text-secondary"><?php echo e(Str::limit($competition->description, 60)); ?></p>
-                        <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
-                    </td>
-                    <td class="p-4"><?php echo e($competition->event->name ?? '-'); ?></td>
-                    <td class="p-4"><?php echo e($competition->sport->name ?? '-'); ?></td>
-                    <td class="p-4">
-                        <?php if (isset($component)) { $__componentOriginal2ddbc40e602c342e508ac696e52f8719 = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginal2ddbc40e602c342e508ac696e52f8719 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.badge','data' => ['class' => match($competition->status) {
-                            'draft' => 'bg-gray-100 text-gray-800',
-                            'registration_open' => 'bg-blue-100 text-blue-800',
-                            'ongoing' => 'bg-green-100 text-green-800',
-                            'completed' => 'bg-gray-100 text-gray-800',
-                            default => 'bg-gray-100 text-gray-800'
-                        }]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('badge'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
-<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
-<?php endif; ?>
-<?php $component->withAttributes(['class' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(match($competition->status) {
-                            'draft' => 'bg-gray-100 text-gray-800',
-                            'registration_open' => 'bg-blue-100 text-blue-800',
-                            'ongoing' => 'bg-green-100 text-green-800',
-                            'completed' => 'bg-gray-100 text-gray-800',
-                            default => 'bg-gray-100 text-gray-800'
-                        })]); ?>
-<?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::processComponentKey($component); ?>
+  <?php else: ?>
+    <div class="overflow-x-auto rounded-card border border-line bg-white" role="region" aria-label="Daftar kompetisi" tabindex="0">
+      <table class="w-full text-left text-sm">
+        <thead class="border-b border-line text-xs uppercase tracking-wider text-muted">
+          <tr>
+            <th scope="col" class="p-4">Kompetisi</th>
+            <th scope="col" class="p-4">Event</th>
+            <th scope="col" class="p-4">Cabang Olahraga</th>
+            <th scope="col" class="p-4">Status</th>
+            <th scope="col" class="p-4">Aksi</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-line-subtle">
+          <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $competitions; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $competition): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+            <?php
+              $statusLabel = match($competition->status) {
+                  'draft' => 'Draft',
+                  'registration_open' => 'Pendaftaran Dibuka',
+                  'ongoing' => 'Berlangsung',
+                  'completed' => 'Selesai',
+                  default => ucfirst($competition->status),
+              };
+            ?>
+            <tr class="align-top">
+              <th scope="row" class="p-4 font-semibold text-midnight">
+                <p><?php echo e($competition->name); ?></p>
+                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($competition->description): ?>
+                  <p class="mt-1 text-xs font-normal text-muted"><?php echo e(Str::limit($competition->description, 60)); ?></p>
+                <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+              </th>
+              <td class="p-4 text-muted"><?php echo e($competition->event->name ?? '—'); ?></td>
+              <td class="p-4 text-muted"><?php echo e($competition->sport->name ?? '—'); ?></td>
+              <td class="p-4">
+                <span class="<?php echo \Illuminate\Support\Arr::toCssClasses([
+                  'inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold',
+                  'bg-lime text-midnight' => $competition->status === 'registration_open',
+                  'bg-midnight text-lime' => $competition->status === 'ongoing',
+                  'bg-success/10 text-success' => $competition->status === 'completed',
+                  'bg-line-subtle text-muted' => ! in_array($competition->status, ['registration_open', 'ongoing', 'completed'], true),
+                ]); ?>">
+                  <?php echo e($statusLabel); ?>
 
-                            <?php echo e(match($competition->status) {
-                                'draft' => 'Draft',
-                                'registration_open' => 'Pendaftaran Dibuka',
-                                'ongoing' => 'Berlangsung',
-                                'completed' => 'Selesai',
-                                default => ucfirst($competition->status)
-                            }); ?>
-
-                         <?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginal2ddbc40e602c342e508ac696e52f8719)): ?>
-<?php $attributes = $__attributesOriginal2ddbc40e602c342e508ac696e52f8719; ?>
-<?php unset($__attributesOriginal2ddbc40e602c342e508ac696e52f8719); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginal2ddbc40e602c342e508ac696e52f8719)): ?>
-<?php $component = $__componentOriginal2ddbc40e602c342e508ac696e52f8719; ?>
-<?php unset($__componentOriginal2ddbc40e602c342e508ac696e52f8719); ?>
-<?php endif; ?>
-                    </td>
-                    <td class="p-4">
-                        <a href="<?php echo e(route('internal.competitions.structure', $competition)); ?>" class="inline-flex min-h-12 items-center underline text-accent-700 hover:text-accent-900">
-                            Kelola <span class="visually-hidden"><?php echo e($competition->name); ?></span>
-                        </a>
-                        <a href="<?php echo e(route('internal.competitions.edit', $competition)); ?>" class="ml-4 inline-flex min-h-12 items-center underline text-accent-700 hover:text-accent-900">
-                            Edit <span class="visually-hidden"><?php echo e($competition->name); ?></span>
-                        </a>
-                    </td>
-                </tr>
-            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
-            </tbody>
-        </table>
+                </span>
+              </td>
+              <td class="p-4">
+                <div class="flex flex-wrap items-center gap-2">
+                  <a href="<?php echo e(route('internal.competitions.structure', $competition)); ?>" class="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-xs font-semibold text-midnight hover:bg-line-subtle">
+                    Struktur <span class="visually-hidden"><?php echo e($competition->name); ?></span>
+                  </a>
+                  <a href="<?php echo e(route('internal.competitions.matches.index', $competition)); ?>" class="inline-flex min-h-11 items-center rounded-full bg-lime px-4 text-xs font-semibold text-midnight hover:bg-lime-hover">
+                    Jadwal <span class="visually-hidden"><?php echo e($competition->name); ?></span>
+                  </a>
+                  <a href="<?php echo e(route('internal.competitions.edit', $competition)); ?>" class="inline-flex min-h-11 items-center font-semibold text-midnight underline hover:text-muted">
+                    Edit <span class="visually-hidden"><?php echo e($competition->name); ?></span>
+                  </a>
+                </div>
+              </td>
+            </tr>
+          <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+        </tbody>
+      </table>
     </div>
-
-    <div class="mt-6">
-        <?php echo e($competitions->links()); ?>
-
-    </div>
-<?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+    <div><?php echo e($competitions->links()); ?></div>
+  <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+</div>
 <?php $__env->stopSection(); ?>
 
 <?php echo $__env->make('layouts.admin', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH /home/awank/Projects/sportevent-app/resources/views/admin/competitions/index.blade.php ENDPATH**/ ?>

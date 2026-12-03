@@ -34,6 +34,8 @@ class CoreMasterRequest extends FormRequest
                 'contact_name' => ['nullable', 'string', 'max:150'], 'contact_email' => ['nullable', 'email', 'max:191'],
                 'contact_phone' => ['nullable', 'string', 'max:30'], 'website_url' => ['nullable', 'url:http,https', 'max:500'],
                 'status' => ['required', Rule::in($model ? ['draft', 'published', 'ongoing', 'completed', 'archived'] : ['draft', 'published'])],
+                'poster' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:max_width=4096,max_height=4096'],
+                'remove_poster' => ['nullable', 'boolean'],
             ],
             'teams' => [
                 'name' => ['required', 'string', 'max:180'], 'slug' => $slug, 'short_name' => ['nullable', 'string', 'max:40'],

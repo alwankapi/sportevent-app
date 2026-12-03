@@ -107,7 +107,7 @@
       </fieldset>
 
       <fieldset class="space-y-4 rounded-card bg-white p-6">
-        <legend class="display float-left mb-2 w-full text-2xl text-midnight">3 · Roster awal</legend>
+        <legend class="display float-left mb-2 w-full text-2xl text-midnight">3 · Daftar pemain awal</legend>
         <p class="num clear-both text-sm text-muted" aria-live="polite">{{ count($players) }} pemain · minimal {{ $min }}, maksimal {{ $max }}. Nomor punggung tidak boleh sama.</p>
         @error('players')<p class="text-sm font-medium text-danger" id="field-players">{{ $message }}</p>@enderror
 

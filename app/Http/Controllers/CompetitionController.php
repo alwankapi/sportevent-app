@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Competition;
 use App\Models\Event;
 use App\Models\Sport;
+use App\Support\AdminEventContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,8 +15,11 @@ class CompetitionController extends Controller
 {
     public function index(Request $request): View
     {
+        $activeEventId = AdminEventContext::activeEventId($request->user());
+
         $competitions = Competition::query()
             ->with(['event', 'sport'])
+            ->when($activeEventId !== null, fn ($query) => $query->where('event_id', $activeEventId))
             ->orderByDesc('id')
             ->paginate(25);
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
+use App\Support\AdminEventContext;
 use App\Support\CoreAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,10 @@ class AuthenticatedSessionController extends Controller
 
             if (CoreAccess::allows($request->user(), 'events', 'view')) {
                 return redirect()->route('internal.masters.index', 'events');
+            }
+
+            if (AdminEventContext::hasOperatorAccess($request->user())) {
+                return redirect()->route('internal.operator.home');
             }
         }
 

@@ -93,7 +93,7 @@
                 return this.errors['players.' + index + '.' + field]?.[0] ?? '';
             }
         }">
-            <legend class="text-xl font-semibold">Roster awal</legend>
+            <legend class="text-xl font-semibold">Daftar pemain awal</legend>
             <p class="text-sm text-muted">Tambahkan 1–50 pemain. Nomor punggung pada setiap pemain harus berbeda.</p>
 
             <div class="space-y-4">
@@ -134,7 +134,7 @@
         <div>
             <label class="flex min-h-12 items-start gap-3 text-sm">
                 <input type="checkbox" name="privacy_accepted" value="1" required @if($errors->has('privacy_accepted')) aria-invalid="true" aria-describedby="privacy_accepted-error" @endif class="mt-1 size-5 accent-midnight">
-                <span>Saya menyetujui penggunaan data kontak dan roster untuk proses pendaftaran serta verifikasi.</span>
+                <span>Saya menyetujui penggunaan data kontak dan daftar pemain untuk proses pendaftaran serta verifikasi.</span>
             </label>
             @error('privacy_accepted')<p id="privacy_accepted-error" class="mt-2 text-sm font-semibold text-danger">{{ $message }}</p>@enderror
         </div>

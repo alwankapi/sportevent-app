@@ -6,8 +6,7 @@ use App\Models\CompetitionRoster;
 use App\Models\MatchEvent;
 use App\Models\MatchGame;
 use App\Models\MatchSet;
-use App\Models\MatchUserAssignment;
-use App\Support\CoreAccess;
+use App\Support\AdminEventContext;
 use App\Support\SportEngine;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -183,7 +182,7 @@ class MatchScoreController extends Controller
         $this->authorizeScore($request, $match, 'matches.score.update');
 
         $data = $request->validate([
-            'status' => ['required', 'in:scheduled,live,postponed,cancelled'],
+            'status' => ['required', 'in:scheduled,live,break,postponed,cancelled'],
         ]);
 
         DB::transaction(function () use ($match, $data): void {
@@ -197,23 +196,6 @@ class MatchScoreController extends Controller
 
     private function authorizeScore(Request $request, MatchGame $match, string $permission): void
     {
-        $match->loadMissing('competition.event');
-
-        if ($request->user()->hasRole('super_admin') && $request->user()->hasPermission($permission)) {
-            return;
-        }
-
-        if (CoreAccess::allows($request->user(), 'events', 'update', $match->competition->event_id)
-            && $request->user()->hasPermission($permission)) {
-            return;
-        }
-
-        $assigned = MatchUserAssignment::where('match_id', $match->id)
-            ->where('user_id', $request->user()->id)
-            ->where('status', 'active')
-            ->whereHas('role', fn ($q) => $q->where('scope', 'match')->whereHas('permissions', fn ($p) => $p->where('code', $permission)))
-            ->exists();
-
-        abort_unless($assigned, 403);
+        abort_unless(AdminEventContext::allowsMatch($request->user(), $match, $permission), 403);
     }
 }

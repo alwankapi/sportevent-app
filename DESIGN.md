@@ -22,6 +22,7 @@ Pakai **nama token Tailwind**, tidak pernah kode hex dan tidak pernah palet bawa
 | `line` / `line-subtle` | `#DDE1E6` / `#E8EBEF` | Border kartu/tabel / pemisah ringan |
 | `success` | `#2F6B3F` | Hanya untuk "Tersimpan"/sukses, bukan aksen merek |
 | `danger` | `#B42318` | Hanya untuk error validasi dan aksi destruktif |
+| `live` | `#DC2626` | Hanya untuk badge status LIVE (pengecualian khusus) |
 
 Aturan kontras (wajib):
 1. **Teks di atas `lime` selalu `midnight`.** Jangan `text-white` di atas lime.
@@ -81,9 +82,9 @@ Konteks event/kompetisi aktif wajib terlihat di semua halaman admin. Menu disari
 
 Pendaftaran: Menunggu review / Disetujui / Ditolak. Event: Draft / Dipublikasikan / Berlangsung / Selesai / Diarsipkan. Pertandingan: Terjadwal / **LIVE** / Istirahat / Selesai / Ditunda / Dibatalkan / Dihentikan sementara.
 
-Badge LIVE: pil `midnight` dengan teks dan titik `lime`; hanya tampil untuk pertandingan yang benar-benar live.
+Badge LIVE: pil `live` (merah) dengan teks `white` dan titik berkedip; hanya tampil untuk pertandingan yang benar-benar live.
 
-Istilah baku: Event, Kompetisi, Jadwal, Hasil, Klasemen, Roster, Susunan Pemain (DSP), Venue, Operator Pertandingan. Satu konsep, satu istilah. Tanggal/waktu memakai locale Indonesia dan zona waktu event (default Asia/Jakarta, tulis "WIB"); sertakan tanggal absolut pada jadwal penting.
+Istilah baku: Event, Kompetisi, Jadwal, Hasil, Klasemen, Daftar pemain, Susunan Pemain (DSP), Venue, Operator Pertandingan. Satu konsep, satu istilah. Tanggal/waktu memakai locale Indonesia dan zona waktu event (default Asia/Jakarta, tulis "WIB"); sertakan tanggal absolut pada jadwal penting.
 
 ## 7. Ketentuan per cabang olahraga
 

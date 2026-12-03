@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class CoreMasterController extends Controller
@@ -31,41 +32,78 @@ class CoreMasterController extends Controller
 
     public function store(CoreMasterRequest $request, string $resource): JsonResponse
     {
-        $model = DB::transaction(function () use ($request, $resource): Model {
-            $model = new (CoreAccess::MODELS[$resource]);
-            $model->fill($request->validated());
-            if ($model instanceof Event) {
-                $model->created_by = $request->user()->id;
-                $this->publication($model, 'draft');
-            }
-            $model->save();
-            $this->audit($request, $model, 'create', null);
+        $newPosterPath = $resource === 'events' && $request->hasFile('poster')
+            ? $request->file('poster')->store('event-posters', 'local')
+            : null;
 
-            return $model;
-        });
+        try {
+            $model = DB::transaction(function () use ($request, $resource, $newPosterPath): Model {
+                $model = new (CoreAccess::MODELS[$resource]);
+                $model->fill($request->validated());
+                if ($model instanceof Event) {
+                    $model->created_by = $request->user()->id;
+                    if ($newPosterPath !== null) {
+                        $model->poster_path = $newPosterPath;
+                    }
+                    $this->publication($model, 'draft');
+                }
+                $model->save();
+                $this->audit($request, $model, 'create', null);
+
+                return $model;
+            });
+        } catch (\Throwable $e) {
+            if ($newPosterPath !== null) {
+                Storage::disk('local')->delete($newPosterPath);
+            }
+            throw $e;
+        }
 
         return (new CoreMasterResource($model))->response()->setStatusCode(201);
     }
 
     public function update(CoreMasterRequest $request, string $resource, int $record): CoreMasterResource
     {
-        $model = DB::transaction(function () use ($request, $resource, $record): Model {
-            $model = CoreAccess::query($request->user(), $resource, 'update')->lockForUpdate()->findOrFail($record);
-            Gate::authorize('update', $model);
-            $before = $model->getAttributes();
-            $oldStatus = $model->status;
-            $model->fill($request->validated());
-            if (($resource === 'sports' && ! $model->is_active) || ($resource !== 'sports' && $model->status === 'archived')) {
-                Gate::authorize('archive', $model);
-            }
-            if ($model instanceof Event) {
-                $this->publication($model, $oldStatus);
-            }
-            $model->save();
-            $this->audit($request, $model, 'update', $before);
+        $newPosterPath = $resource === 'events' && $request->hasFile('poster')
+            ? $request->file('poster')->store('event-posters', 'local')
+            : null;
+        $oldPosterToDelete = null;
 
-            return $model;
-        });
+        try {
+            $model = DB::transaction(function () use ($request, $resource, $record, $newPosterPath, &$oldPosterToDelete): Model {
+                $model = CoreAccess::query($request->user(), $resource, 'update')->lockForUpdate()->findOrFail($record);
+                Gate::authorize('update', $model);
+                $before = $model->getAttributes();
+                $oldStatus = $model->status;
+                $model->fill($request->validated());
+                if (($resource === 'sports' && ! $model->is_active) || ($resource !== 'sports' && $model->status === 'archived')) {
+                    Gate::authorize('archive', $model);
+                }
+                if ($model instanceof Event) {
+                    if ($newPosterPath !== null) {
+                        $oldPosterToDelete = $model->poster_path;
+                        $model->poster_path = $newPosterPath;
+                    } elseif ($request->boolean('remove_poster') && $model->poster_path !== null) {
+                        $oldPosterToDelete = $model->poster_path;
+                        $model->poster_path = null;
+                    }
+                    $this->publication($model, $oldStatus);
+                }
+                $model->save();
+                $this->audit($request, $model, 'update', $before);
+
+                return $model;
+            });
+        } catch (\Throwable $e) {
+            if ($newPosterPath !== null) {
+                Storage::disk('local')->delete($newPosterPath);
+            }
+            throw $e;
+        }
+
+        if ($oldPosterToDelete !== null && $oldPosterToDelete !== $model->poster_path) {
+            Storage::disk('local')->delete($oldPosterToDelete);
+        }
 
         return new CoreMasterResource($model);
     }

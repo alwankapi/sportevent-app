@@ -34,8 +34,13 @@ unset($__defined_vars, $__key, $__value); ?>
   $live = $status === 'live';
 ?>
 <span <?php echo e($attributes->class(['inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold',
-  'bg-midnight text-lime' => $live, 'bg-line-subtle text-midnight' => ! $live])); ?>>
-  <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($live): ?><span class="size-2 rounded-full bg-lime"></span><?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+  'bg-live text-white' => $live, 'bg-line-subtle text-midnight' => ! $live])); ?>>
+  <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($live): ?>
+    <span class="relative flex size-2" aria-hidden="true">
+      <span class="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75"></span>
+      <span class="relative inline-flex size-2 rounded-full bg-white"></span>
+    </span>
+  <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
   <?php echo e($labels[$status] ?? $status); ?>
 
 </span>

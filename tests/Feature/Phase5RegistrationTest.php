@@ -369,14 +369,25 @@ class Phase5RegistrationTest extends TestCase
             $this->post(route('internal.registration-submissions.'.$action, $submission), ['review_reason' => 'Tidak boleh.'])->assertForbidden();
         }
         $user->roles()->attach(Role::where('code', 'super_admin')->firstOrFail());
-        foreach (['approve', 'reject'] as $action) {
-            foreach (['', 'ab', str_repeat('a', 2001)] as $reason) {
-                $this->from(route('internal.registration-submissions.show', $submission))
-                    ->post(route('internal.registration-submissions.'.$action, $submission), ['review_reason' => $reason])
-                    ->assertRedirect()->assertSessionHasErrors('review_reason');
-            }
+        foreach (['ab', str_repeat('a', 2001)] as $reason) {
+            $this->from(route('internal.registration-submissions.show', $submission))
+                ->post(route('internal.registration-submissions.approve', $submission), ['review_reason' => $reason])
+                ->assertRedirect()->assertSessionHasErrors('review_reason');
+        }
+        foreach (['', 'ab', str_repeat('a', 2001)] as $reason) {
+            $this->from(route('internal.registration-submissions.show', $submission))
+                ->post(route('internal.registration-submissions.reject', $submission), ['review_reason' => $reason])
+                ->assertRedirect()->assertSessionHasErrors('review_reason');
         }
         $this->assertSame('pending', $submission->fresh()->status);
+
+        // Approval succeeds even when review_reason is omitted
+        $this->from(route('internal.registration-submissions.show', $submission))
+            ->post(route('internal.registration-submissions.approve', $submission), ['review_reason' => ''])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+        $this->assertSame('approved', $submission->fresh()->status);
+        $this->assertNull($submission->fresh()->review_reason);
     }
 
     public function test_review_validation_errors_render_after_redirect(): void
@@ -389,7 +400,7 @@ class Phase5RegistrationTest extends TestCase
         $submission = TeamRegistrationSubmission::firstOrFail();
 
         $response = $this->actingAs($admin)->from(route('internal.registration-submissions.show', $submission))
-            ->post(route('internal.registration-submissions.approve', $submission), ['review_reason' => ''])
+            ->post(route('internal.registration-submissions.reject', $submission), ['review_reason' => ''])
             ->assertRedirect()->assertSessionHasErrors('review_reason');
         $message = session('errors')->first('review_reason');
         $this->withCookie(config('session.cookie'), session()->getId());
