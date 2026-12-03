@@ -1,40 +1,41 @@
 <?php $__env->startSection('content'); ?>
-<nav aria-label="Breadcrumb" class="mb-8 text-sm text-text-secondary"><a href="<?php echo e(route('public.home')); ?>" class="underline">Beranda</a> / <?php echo e($title); ?></nav>
-<h1 id="content" tabindex="-1" class="mb-8 text-3xl font-bold">Pertandingan Live</h1>
+<nav aria-label="Breadcrumb" class="mb-8 text-sm font-medium text-muted"><a href="<?php echo e(route('public.home')); ?>" class="text-midnight hover:underline">Beranda</a> <span>/ <?php echo e($title); ?></span></nav>
+<h1 id="content" tabindex="-1" class="display mb-8 text-4xl sm:text-5xl text-midnight">Pertandingan Live</h1>
 <div data-live-poll="<?php echo e(route('public.live.poll')); ?>" aria-live="polite">
-    <p data-live-status class="mb-6 text-sm text-text-secondary">Memuat skor live…</p>
+    <p data-live-status class="mb-6 text-sm text-muted">Memuat skor live…</p>
     <div data-live-matches class="grid gap-4 md:grid-cols-2">
         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $matches; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $match): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
-            <article class="border border-border bg-surface p-5">
-                <?php if (isset($component)) { $__componentOriginal2ddbc40e602c342e508ac696e52f8719 = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginal2ddbc40e602c342e508ac696e52f8719 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.badge','data' => []] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('badge'); ?>
+            <article class="rounded-card border border-line bg-white p-6">
+                <?php if (isset($component)) { $__componentOriginal625a01a6149d707e899275596c6ce592 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginal625a01a6149d707e899275596c6ce592 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.match.status-badge','data' => ['status' => 'live']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('match.status-badge'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes([]); ?>
+<?php $component->withAttributes(['status' => 'live']); ?>
 <?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::processComponentKey($component); ?>
-Live <?php echo $__env->renderComponent(); ?>
+
+<?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
-<?php if (isset($__attributesOriginal2ddbc40e602c342e508ac696e52f8719)): ?>
-<?php $attributes = $__attributesOriginal2ddbc40e602c342e508ac696e52f8719; ?>
-<?php unset($__attributesOriginal2ddbc40e602c342e508ac696e52f8719); ?>
+<?php if (isset($__attributesOriginal625a01a6149d707e899275596c6ce592)): ?>
+<?php $attributes = $__attributesOriginal625a01a6149d707e899275596c6ce592; ?>
+<?php unset($__attributesOriginal625a01a6149d707e899275596c6ce592); ?>
 <?php endif; ?>
-<?php if (isset($__componentOriginal2ddbc40e602c342e508ac696e52f8719)): ?>
-<?php $component = $__componentOriginal2ddbc40e602c342e508ac696e52f8719; ?>
-<?php unset($__componentOriginal2ddbc40e602c342e508ac696e52f8719); ?>
+<?php if (isset($__componentOriginal625a01a6149d707e899275596c6ce592)): ?>
+<?php $component = $__componentOriginal625a01a6149d707e899275596c6ce592; ?>
+<?php unset($__componentOriginal625a01a6149d707e899275596c6ce592); ?>
 <?php endif; ?>
-                <p class="mt-4 font-bold">
+                <p class="mt-4 text-lg font-semibold text-midnight">
                     <?php echo e($match->homeTeam?->team?->name); ?>
 
-                    <span class="tabular-nums"><?php echo e($match->home_score ?? 0); ?> — <?php echo e($match->away_score ?? 0); ?></span>
+                    <span class="display num mx-2 text-2xl text-midnight"><?php echo e($match->home_score ?? 0); ?> — <?php echo e($match->away_score ?? 0); ?></span>
                     <?php echo e($match->awayTeam?->team?->name); ?>
 
                 </p>
-                <p class="mt-2 text-sm text-text-secondary"><?php echo e($match->competition->event->name); ?> · <?php echo e($match->venue?->venue?->name ?: 'Venue belum ditetapkan'); ?></p>
+                <p class="mt-2 text-sm text-muted"><?php echo e($match->competition->event->name); ?> · <?php echo e($match->venue?->venue?->name ?: 'Venue belum ditetapkan'); ?></p>
             </article>
         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
     </div>

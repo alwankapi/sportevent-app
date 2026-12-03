@@ -1,0 +1,29 @@
+/* SUMBER TOKEN TUNGGAL. Ubah nilai di sini saja, jangan di tempat lain.
+   Dokumentasi peran tiap token: DESIGN.md. Diimpor dari app.css:
+     @import "tailwindcss";
+     @import "./tokens.css";
+*/
+@theme {
+  /* Warna merek */
+  --color-midnight: #101114;
+  --color-graphite: #252A32;
+  --color-graphite-soft: #3A414C;
+  --color-lime: #C7F000;
+  --color-lime-hover: #B3D800;
+  --color-page: #F3F5F7;
+
+  /* Teks, garis, dan status */
+  --color-muted: #5B6470;
+  --color-on-dark-muted: #B4BAC4;
+  --color-line: #DDE1E6;
+  --color-line-subtle: #E8EBEF;
+  --color-success: #2F6B3F;
+  --color-danger: #B42318;
+
+  /* Tipografi */
+  --font-display: "Anton", Impact, sans-serif;
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
+
+  /* Bentuk */
+  --radius-card: 24px;
+}

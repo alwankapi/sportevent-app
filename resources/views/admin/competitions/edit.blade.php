@@ -2,97 +2,97 @@
 
 @section('content')
 <nav aria-label="Breadcrumb" class="mb-6 text-sm">
-    <a href="{{ route('internal.competitions.index') }}" class="text-accent-700 hover:underline">Kompetisi</a>
-    <span class="text-text-secondary"> / Edit</span>
+    <a href="{{ route('internal.competitions.index') }}" class="text-midnight hover:underline">Kompetisi</a>
+    <span class="text-muted"> / Edit</span>
 </nav>
 
 <header class="mb-8">
     <h1 id="content" tabindex="-1" class="text-3xl font-bold">{{ $title }}</h1>
-    <p class="mt-2 text-sm text-text-secondary">{{ $competition->name }}</p>
+    <p class="mt-2 text-sm text-muted">{{ $competition->name }}</p>
 </header>
 
-<form method="POST" action="{{ route('internal.competitions.update', $competition) }}" class="max-w-3xl space-y-6 rounded-lg border border-border bg-white p-6">
+<form method="POST" action="{{ route('internal.competitions.update', $competition) }}" class="max-w-3xl space-y-6 rounded-card border border-line bg-white p-6">
     @csrf
     @method('PUT')
 
     <div>
-        <label for="event_id" class="block font-medium">Event <span class="text-danger-600">*</span></label>
-        <select id="event_id" name="event_id" required class="mt-2 min-h-12 w-full rounded-lg border border-border p-3">
+        <label for="event_id" class="block font-medium">Event <span class="text-danger">*</span></label>
+        <select id="event_id" name="event_id" required class="mt-2 min-h-12 w-full rounded-xl border border-line p-3">
             <option value="">Pilih event</option>
             @foreach($events as $event)
                 <option value="{{ $event->id }}" @selected(old('event_id', $competition->event_id) == $event->id)>{{ $event->name }}</option>
             @endforeach
         </select>
-        @error('event_id')<p class="mt-1 text-sm text-danger-600">{{ $message }}</p>@enderror
+        @error('event_id')<p class="mt-1 text-sm text-danger">{{ $message }}</p>@enderror
     </div>
 
     <div>
-        <label for="sport_id" class="block font-medium">Cabang Olahraga <span class="text-danger-600">*</span></label>
-        <select id="sport_id" name="sport_id" required class="mt-2 min-h-12 w-full rounded-lg border border-border p-3">
+        <label for="sport_id" class="block font-medium">Cabang Olahraga <span class="text-danger">*</span></label>
+        <select id="sport_id" name="sport_id" required class="mt-2 min-h-12 w-full rounded-xl border border-line p-3">
             <option value="">Pilih cabang olahraga</option>
             @foreach($sports as $sport)
                 <option value="{{ $sport->id }}" @selected(old('sport_id', $competition->sport_id) == $sport->id)>{{ $sport->name }}</option>
             @endforeach
         </select>
-        @error('sport_id')<p class="mt-1 text-sm text-danger-600">{{ $message }}</p>@enderror
+        @error('sport_id')<p class="mt-1 text-sm text-danger">{{ $message }}</p>@enderror
     </div>
 
     <div>
-        <label for="name" class="block font-medium">Nama Kompetisi <span class="text-danger-600">*</span></label>
-        <input type="text" id="name" name="name" value="{{ old('name', $competition->name) }}" required maxlength="255" class="mt-2 min-h-12 w-full rounded-lg border border-border p-3">
-        @error('name')<p class="mt-1 text-sm text-danger-600">{{ $message }}</p>@enderror
+        <label for="name" class="block font-medium">Nama Kompetisi <span class="text-danger">*</span></label>
+        <input type="text" id="name" name="name" value="{{ old('name', $competition->name) }}" required maxlength="255" class="mt-2 min-h-12 w-full rounded-xl border border-line p-3">
+        @error('name')<p class="mt-1 text-sm text-danger">{{ $message }}</p>@enderror
     </div>
 
     <div>
         <label for="slug" class="block font-medium">Slug (opsional)</label>
-        <input type="text" id="slug" name="slug" value="{{ old('slug', $competition->slug) }}" maxlength="255" class="mt-2 min-h-12 w-full rounded-lg border border-border p-3" placeholder="Otomatis dari nama jika kosong">
-        @error('slug')<p class="mt-1 text-sm text-danger-600">{{ $message }}</p>@enderror
+        <input type="text" id="slug" name="slug" value="{{ old('slug', $competition->slug) }}" maxlength="255" class="mt-2 min-h-12 w-full rounded-xl border border-line p-3" placeholder="Otomatis dari nama jika kosong">
+        @error('slug')<p class="mt-1 text-sm text-danger">{{ $message }}</p>@enderror
     </div>
 
     <div>
         <label for="description" class="block font-medium">Deskripsi</label>
-        <textarea id="description" name="description" rows="4" maxlength="1000" class="mt-2 w-full rounded-lg border border-border p-3">{{ old('description', $competition->description) }}</textarea>
-        @error('description')<p class="mt-1 text-sm text-danger-600">{{ $message }}</p>@enderror
+        <textarea id="description" name="description" rows="4" maxlength="1000" class="mt-2 w-full rounded-xl border border-line p-3">{{ old('description', $competition->description) }}</textarea>
+        @error('description')<p class="mt-1 text-sm text-danger">{{ $message }}</p>@enderror
     </div>
 
     <div>
-        <label for="format" class="block font-medium">Format <span class="text-danger-600">*</span></label>
-        <select id="format" name="format" required class="mt-2 min-h-12 w-full rounded-lg border border-border p-3">
+        <label for="format" class="block font-medium">Format <span class="text-danger">*</span></label>
+        <select id="format" name="format" required class="mt-2 min-h-12 w-full rounded-xl border border-line p-3">
             <option value="group_stage" @selected(old('format', $competition->format) == 'group_stage')>Group Stage</option>
             <option value="knockout" @selected(old('format', $competition->format) == 'knockout')>Knockout</option>
             <option value="league" @selected(old('format', $competition->format) == 'league')>League</option>
         </select>
-        @error('format')<p class="mt-1 text-sm text-danger-600">{{ $message }}</p>@enderror
+        @error('format')<p class="mt-1 text-sm text-danger">{{ $message }}</p>@enderror
     </div>
 
     <div>
-        <label for="status" class="block font-medium">Status <span class="text-danger-600">*</span></label>
-        <select id="status" name="status" required class="mt-2 min-h-12 w-full rounded-lg border border-border p-3">
+        <label for="status" class="block font-medium">Status <span class="text-danger">*</span></label>
+        <select id="status" name="status" required class="mt-2 min-h-12 w-full rounded-xl border border-line p-3">
             <option value="draft" @selected(old('status', $competition->status) == 'draft')>Draft</option>
             <option value="registration_open" @selected(old('status', $competition->status) == 'registration_open')>Pendaftaran Dibuka</option>
             <option value="ongoing" @selected(old('status', $competition->status) == 'ongoing')>Berlangsung</option>
             <option value="completed" @selected(old('status', $competition->status) == 'completed')>Selesai</option>
         </select>
-        @error('status')<p class="mt-1 text-sm text-danger-600">{{ $message }}</p>@enderror
+        @error('status')<p class="mt-1 text-sm text-danger">{{ $message }}</p>@enderror
     </div>
 
     <div class="grid gap-6 sm:grid-cols-2">
         <div>
             <label for="registration_opens_at" class="block font-medium">Pendaftaran Dibuka</label>
-            <input type="datetime-local" id="registration_opens_at" name="registration_opens_at" value="{{ old('registration_opens_at', $competition->registration_opens_at?->format('Y-m-d\TH:i')) }}" class="mt-2 min-h-12 w-full rounded-lg border border-border p-3">
-            @error('registration_opens_at')<p class="mt-1 text-sm text-danger-600">{{ $message }}</p>@enderror
+            <input type="datetime-local" id="registration_opens_at" name="registration_opens_at" value="{{ old('registration_opens_at', $competition->registration_opens_at?->format('Y-m-d\TH:i')) }}" class="mt-2 min-h-12 w-full rounded-xl border border-line p-3">
+            @error('registration_opens_at')<p class="mt-1 text-sm text-danger">{{ $message }}</p>@enderror
         </div>
 
         <div>
             <label for="registration_closes_at" class="block font-medium">Pendaftaran Ditutup</label>
-            <input type="datetime-local" id="registration_closes_at" name="registration_closes_at" value="{{ old('registration_closes_at', $competition->registration_closes_at?->format('Y-m-d\TH:i')) }}" class="mt-2 min-h-12 w-full rounded-lg border border-border p-3">
-            @error('registration_closes_at')<p class="mt-1 text-sm text-danger-600">{{ $message }}</p>@enderror
+            <input type="datetime-local" id="registration_closes_at" name="registration_closes_at" value="{{ old('registration_closes_at', $competition->registration_closes_at?->format('Y-m-d\TH:i')) }}" class="mt-2 min-h-12 w-full rounded-xl border border-line p-3">
+            @error('registration_closes_at')<p class="mt-1 text-sm text-danger">{{ $message }}</p>@enderror
         </div>
     </div>
 
     <div class="flex gap-4">
-        <button type="submit" class="min-h-12 rounded-lg bg-accent-600 px-6 font-semibold text-white hover:bg-accent-700">Simpan Perubahan</button>
-        <a href="{{ route('internal.competitions.index') }}" class="inline-flex min-h-12 items-center rounded-lg border-2 border-border px-6 font-semibold text-text-primary hover:bg-surface">Batal</a>
+        <button type="submit" class="min-h-12 rounded-full bg-lime px-6 font-semibold text-midnight hover:bg-lime-hover">Simpan Perubahan</button>
+        <a href="{{ route('internal.competitions.index') }}" class="inline-flex min-h-12 items-center rounded-full border border-line bg-white px-6 font-semibold text-midnight hover:bg-line-subtle">Batal</a>
     </div>
 </form>
 @endsection

@@ -64,7 +64,7 @@ Jelajahi Event → <?php echo $__env->renderComponent(); ?>
 <?php $component = $__componentOriginala8bb031a483a05f647cb99ed3a469847; ?>
 <?php unset($__componentOriginala8bb031a483a05f647cb99ed3a469847); ?>
 <?php endif; ?>
-            <div x-show="open" @click.outside="open = false" x-transition class="absolute left-0 top-full z-10 mt-2 min-w-80 rounded-lg border border-white/25 bg-midnight p-2 shadow-xl">
+            <div x-show="open" @click.outside="open = false" x-transition class="absolute left-0 top-full z-10 mt-2 min-w-80 rounded-xl border border-white/25 bg-midnight p-2 shadow-md">
               <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $openRegistrations; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $competition): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
                 <a href="<?php echo e(route('public.registrations.create', $competition)); ?>" class="block rounded px-4 py-3 text-sm text-white transition hover:bg-white/10">
                   <strong class="block font-semibold"><?php echo e($competition->name); ?></strong>

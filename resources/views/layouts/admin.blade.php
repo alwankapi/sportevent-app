@@ -10,16 +10,16 @@
     @livewireScriptConfig
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-page font-sans text-text-primary lg:grid lg:grid-cols-[16rem_1fr]">
+<body class="min-h-screen bg-page font-sans text-midnight lg:grid lg:grid-cols-[16rem_1fr]">
     <a href="#content" class="skip-link visually-hidden">Lewati ke konten utama</a>
-    <aside data-admin-nav class="admin-aside bg-midnight text-text-on-dark p-4 lg:p-6">
+    <aside data-admin-nav class="admin-aside on-dark bg-midnight text-white p-4 lg:p-6">
         <div class="flex items-center justify-between gap-3 lg:block">
             <div class="min-w-0">
                 <a href="{{ route('public.home') }}" class="inline-flex min-h-11 items-center gap-2 font-bold tracking-tight text-white hover:text-lime transition-colors">
                     <img src="{{ asset('media/logo-bananusportevent.svg') }}" alt="" class="w-8 h-8 shrink-0" aria-hidden="true">
                     <span class="break-all">BANANUSPORTEVENT</span>
                 </a>
-                <p class="text-xs text-text-on-dark-muted lg:mt-3 lg:uppercase lg:tracking-widest">
+                <p class="text-xs text-on-dark-muted lg:mt-3 lg:uppercase lg:tracking-widest">
                     Area pengelola<span class="lg:hidden"> · {{ auth()->user()->name }}</span>
                 </p>
                 <p class="hidden text-sm lg:mt-2 lg:block text-white">{{ auth()->user()->name }}</p>
@@ -48,8 +48,8 @@
         </div>
     </aside>
     <div class="min-w-0">
-        <header class="border-b border-border bg-white px-4 py-3 sm:px-8 lg:py-6">
-            <p class="text-sm text-text-secondary">Data master · Akses mengikuti izin dan penugasan Anda.</p>
+        <header class="border-b border-line bg-white px-4 py-3 sm:px-8 lg:py-6">
+            <p class="text-sm text-muted">Data master · Akses mengikuti izin dan penugasan Anda.</p>
         </header>
         <main id="content" class="p-4 sm:p-8">@yield('content')</main>
     </div>

@@ -1,6 +1,6 @@
 @props(['event'])
 
-<article class="group relative overflow-hidden rounded-xl border border-border bg-white shadow-sm hover:shadow-md transition-shadow">
+<article class="group relative overflow-hidden rounded-xl border border-line bg-white shadow-sm hover:shadow-md transition-shadow">
     @if($event->poster ?? false)
     <div class="aspect-video overflow-hidden bg-page">
         <img src="{{ $event->poster }}" alt="" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
@@ -15,7 +15,7 @@
     
     <div class="p-5">
         <div class="flex items-start justify-between gap-3 mb-3">
-            <h3 class="text-lg font-bold text-text-primary line-clamp-2 group-hover:text-midnight transition-colors">
+            <h3 class="text-lg font-bold text-midnight line-clamp-2 group-hover:text-midnight transition-colors">
                 <a href="{{ $event->url ?? '#' }}" class="focus:outline-none">
                     <span class="absolute inset-0" aria-hidden="true"></span>
                     {{ $event->name }}
@@ -23,7 +23,7 @@
             </h3>
         </div>
         
-        <div class="space-y-2 text-sm text-text-secondary">
+        <div class="space-y-2 text-sm text-muted">
             @if($event->organizer ?? false)
             <p class="flex items-center gap-2">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>

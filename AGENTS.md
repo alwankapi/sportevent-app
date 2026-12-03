@@ -1,3 +1,7 @@
+# AGENTS.md
+
+Untuk semua asisten/agen pengkodean (Codex, Cursor, Copilot, dll.): ikuti **`CLAUDE.md`** dan **`DESIGN.md`** di root project ini. Baca keduanya sebelum mengubah UI, dan jalankan `npm run lint:design` sebelum menyatakan pekerjaan selesai.
+
 <laravel-boost-guidelines>
 === foundation rules ===
 

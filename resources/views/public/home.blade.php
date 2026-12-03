@@ -13,7 +13,7 @@
               Daftarkan Tim
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" x-bind:class="open ? 'rotate-180' : ''" class="transition-transform"><path d="m6 9 6 6 6-6"/></svg>
             </x-ui.button>
-            <div x-show="open" @click.outside="open = false" x-transition class="absolute left-0 top-full z-10 mt-2 min-w-80 rounded-lg border border-white/25 bg-midnight p-2 shadow-xl">
+            <div x-show="open" @click.outside="open = false" x-transition class="absolute left-0 top-full z-10 mt-2 min-w-80 rounded-xl border border-white/25 bg-midnight p-2 shadow-md">
               @foreach($openRegistrations as $competition)
                 <a href="{{ route('public.registrations.create', $competition) }}" class="block rounded px-4 py-3 text-sm text-white transition hover:bg-white/10">
                   <strong class="block font-semibold">{{ $competition->name }}</strong>

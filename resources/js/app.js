@@ -84,7 +84,7 @@ if (liveContainer) {
 
         if (matches.length === 0) {
             const empty = document.createElement('div');
-            empty.className = 'border border-border bg-surface p-6 text-text-secondary';
+            empty.className = 'rounded-card border border-line bg-white p-6 text-muted';
             empty.textContent = 'Tidak ada pertandingan live saat ini.';
             matchesContainer.append(empty);
             return;
@@ -92,23 +92,25 @@ if (liveContainer) {
 
         for (const match of matches) {
             const article = document.createElement('article');
-            article.className = 'border border-border bg-surface p-5';
+            article.className = 'rounded-card border border-line bg-white p-6';
 
             const badge = document.createElement('span');
-            badge.className = 'inline-flex min-h-7 items-center rounded-full border border-accent-600 px-3 text-xs font-bold text-accent-700';
-            badge.textContent = 'Live';
+            badge.className = 'inline-flex items-center gap-1.5 rounded-full bg-midnight px-3 py-1 text-xs font-bold uppercase tracking-wider text-lime';
+            const dot = document.createElement('span');
+            dot.className = 'size-2 rounded-full bg-lime';
+            badge.append(dot, document.createTextNode('LIVE'));
 
             const score = document.createElement('p');
-            score.className = 'mt-4 font-bold';
+            score.className = 'mt-4 text-lg font-semibold text-midnight';
             score.append(document.createTextNode(`${match.home_team ?? 'TBD'} `));
 
             const scoreValue = document.createElement('span');
-            scoreValue.className = 'tabular-nums';
+            scoreValue.className = 'display num mx-2 text-2xl text-midnight';
             scoreValue.textContent = `${match.home_score} — ${match.away_score}`;
             score.append(scoreValue, document.createTextNode(` ${match.away_team ?? 'TBD'}`));
 
             const meta = document.createElement('p');
-            meta.className = 'mt-2 text-sm text-text-secondary';
+            meta.className = 'mt-2 text-sm text-muted';
             meta.textContent = `${match.sport}${match.venue ? ' · ' + match.venue : ''}`;
 
             const link = document.createElement('a');

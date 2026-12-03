@@ -33,5 +33,5 @@ unset($__defined_vars, $__key, $__value); ?>
 <input id="<?php echo e($id); ?>" name="<?php echo e($name); ?>"
        aria-invalid="<?php echo e($errors->has($name) ? 'true' : 'false'); ?>"
        <?php if($describedBy !== ''): ?> aria-describedby="<?php echo e($describedBy); ?>" <?php endif; ?>
-       <?php echo e($attributes->class('min-h-12 w-full rounded-xl border border-line bg-white px-4 text-base text-midnight placeholder:text-text-secondary/70 aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5')); ?>>
+       <?php echo e($attributes->class('min-h-12 w-full rounded-xl border border-line bg-white px-4 text-base text-midnight placeholder:text-muted/70 aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5')); ?>>
 <?php /**PATH /home/awank/Projects/sportevent-app/resources/views/components/form/input.blade.php ENDPATH**/ ?>

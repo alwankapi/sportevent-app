@@ -3,7 +3,7 @@
   $c = $competition;
 @endphp
 <div class="mx-auto max-w-3xl px-5 py-12">
-  <nav aria-label="Breadcrumb" class="mb-6 text-sm font-medium text-text-secondary">
+  <nav aria-label="Breadcrumb" class="mb-6 text-sm font-medium text-muted">
     <a class="text-midnight underline hover:text-lime-hover" href="{{ route('public.home') }}">Beranda</a>
     <span class="mx-2 text-line">/</span>
     <span class="text-midnight">Pendaftaran</span>
@@ -12,12 +12,12 @@
   <p class="label">Pendaftaran tim</p>
   <h1 class="display mt-2 text-5xl text-midnight sm:text-6xl">{{ $c->name }}</h1>
   @if ($c->event || $c->sport)
-    <p class="mt-2 text-sm font-medium text-text-secondary">
+    <p class="mt-2 text-sm font-medium text-muted">
       {{ $c->event?->name }}@if ($c->event && $c->sport) · @endif{{ $c->sport?->name }}
     </p>
   @endif
   @if ($c->registration_closes_at)
-    <p class="num mt-2 text-sm text-text-secondary">Dibuka sampai {{ $c->registration_closes_at->timezone('Asia/Jakarta')->translatedFormat('l, j F Y · H.i') }} WIB</p>
+    <p class="num mt-2 text-sm text-muted">Dibuka sampai {{ $c->registration_closes_at->timezone('Asia/Jakarta')->translatedFormat('l, j F Y · H.i') }} WIB</p>
   @endif
 
   @if ($submitted)
@@ -59,7 +59,7 @@
                    aria-invalid="{{ $errors->has('team_logo') ? 'true' : 'false' }}"
                    aria-describedby="field-team_logo-hint{{ $errors->has('team_logo') ? ' field-team_logo-error' : '' }}"
                    class="block min-h-12 w-full rounded-xl border border-line bg-white px-4 py-2.5 text-sm text-midnight file:mr-4 file:rounded-full file:border-0 file:bg-line-subtle file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-midnight hover:file:bg-lime aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5">
-            <div wire:loading wire:target="team_logo" class="text-xs font-medium text-text-secondary" role="status">Mengunggah pratinjau logo…</div>
+            <div wire:loading wire:target="team_logo" class="text-xs font-medium text-muted" role="status">Mengunggah pratinjau logo…</div>
             @if ($team_logo)
               <div class="flex items-center gap-4 rounded-xl border border-line-subtle bg-page p-3">
                 @if (method_exists($team_logo, 'isPreviewable') && $team_logo->isPreviewable())
@@ -108,7 +108,7 @@
 
       <fieldset class="space-y-4 rounded-card bg-white p-6">
         <legend class="display float-left mb-2 w-full text-2xl text-midnight">3 · Roster awal</legend>
-        <p class="num clear-both text-sm text-text-secondary" aria-live="polite">{{ count($players) }} pemain · minimal {{ $min }}, maksimal {{ $max }}. Nomor punggung tidak boleh sama.</p>
+        <p class="num clear-both text-sm text-muted" aria-live="polite">{{ count($players) }} pemain · minimal {{ $min }}, maksimal {{ $max }}. Nomor punggung tidak boleh sama.</p>
         @error('players')<p class="text-sm font-medium text-danger" id="field-players">{{ $message }}</p>@enderror
 
         @foreach ($players as $i => $player)

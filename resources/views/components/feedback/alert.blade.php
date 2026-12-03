@@ -2,10 +2,10 @@
 
 @php
 $typeClasses = [
-    'success' => 'border-status-success/20 bg-status-success/10 text-status-success',
-    'error' => 'border-destructive/20 bg-destructive/10 text-destructive',
+    'success' => 'border-success/20 bg-success/10 text-success',
+    'error' => 'border-danger/20 bg-danger/10 text-danger',
     'warning' => 'border-lime/30 bg-lime/10 text-midnight',
-    'info' => 'border-border bg-page text-text-primary',
+    'info' => 'border-line bg-page text-midnight',
 ];
 @endphp
 

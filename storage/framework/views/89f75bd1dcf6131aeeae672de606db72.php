@@ -3,7 +3,7 @@
   $c = $competition;
 ?>
 <div class="mx-auto max-w-3xl px-5 py-12">
-  <nav aria-label="Breadcrumb" class="mb-6 text-sm font-medium text-text-secondary">
+  <nav aria-label="Breadcrumb" class="mb-6 text-sm font-medium text-muted">
     <a class="text-midnight underline hover:text-lime-hover" href="<?php echo e(route('public.home')); ?>">Beranda</a>
     <span class="mx-2 text-line">/</span>
     <span class="text-midnight">Pendaftaran</span>
@@ -12,13 +12,13 @@
   <p class="label">Pendaftaran tim</p>
   <h1 class="display mt-2 text-5xl text-midnight sm:text-6xl"><?php echo e($c->name); ?></h1>
   <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($c->event || $c->sport): ?>
-    <p class="mt-2 text-sm font-medium text-text-secondary">
+    <p class="mt-2 text-sm font-medium text-muted">
       <?php echo e($c->event?->name); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($c->event && $c->sport): ?> · <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?><?php echo e($c->sport?->name); ?>
 
     </p>
   <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
   <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($c->registration_closes_at): ?>
-    <p class="num mt-2 text-sm text-text-secondary">Dibuka sampai <?php echo e($c->registration_closes_at->timezone('Asia/Jakarta')->translatedFormat('l, j F Y · H.i')); ?> WIB</p>
+    <p class="num mt-2 text-sm text-muted">Dibuka sampai <?php echo e($c->registration_closes_at->timezone('Asia/Jakarta')->translatedFormat('l, j F Y · H.i')); ?> WIB</p>
   <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
   <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($submitted): ?>
@@ -151,7 +151,7 @@ Lihat event lain <?php echo $__env->renderComponent(); ?>
                    aria-invalid="<?php echo e($errors->has('team_logo') ? 'true' : 'false'); ?>"
                    aria-describedby="field-team_logo-hint<?php echo e($errors->has('team_logo') ? ' field-team_logo-error' : ''); ?>"
                    class="block min-h-12 w-full rounded-xl border border-line bg-white px-4 py-2.5 text-sm text-midnight file:mr-4 file:rounded-full file:border-0 file:bg-line-subtle file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-midnight hover:file:bg-lime aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5">
-            <div wire:loading wire:target="team_logo" class="text-xs font-medium text-text-secondary" role="status">Mengunggah pratinjau logo…</div>
+            <div wire:loading wire:target="team_logo" class="text-xs font-medium text-muted" role="status">Mengunggah pratinjau logo…</div>
             <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($team_logo): ?>
               <div class="flex items-center gap-4 rounded-xl border border-line-subtle bg-page p-3">
                 <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(method_exists($team_logo, 'isPreviewable') && $team_logo->isPreviewable()): ?>
@@ -455,7 +455,7 @@ Lihat event lain <?php echo $__env->renderComponent(); ?>
 
       <fieldset class="space-y-4 rounded-card bg-white p-6">
         <legend class="display float-left mb-2 w-full text-2xl text-midnight">3 · Roster awal</legend>
-        <p class="num clear-both text-sm text-text-secondary" aria-live="polite"><?php echo e(count($players)); ?> pemain · minimal <?php echo e($min); ?>, maksimal <?php echo e($max); ?>. Nomor punggung tidak boleh sama.</p>
+        <p class="num clear-both text-sm text-muted" aria-live="polite"><?php echo e(count($players)); ?> pemain · minimal <?php echo e($min); ?>, maksimal <?php echo e($max); ?>. Nomor punggung tidak boleh sama.</p>
         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php $__errorArgs = ['players'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :

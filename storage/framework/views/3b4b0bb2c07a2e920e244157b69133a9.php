@@ -1,4 +1,4 @@
-<header class="sticky top-0 z-50 border-b border-border bg-midnight shadow-md" x-data="{ mobileMenuOpen: false }">
+<header class="sticky top-0 z-50 border-b border-line bg-midnight shadow-md" x-data="{ mobileMenuOpen: false }">
     <div class="mx-auto max-w-7xl px-4 py-4 sm:px-8 flex flex-wrap items-center justify-between gap-6">
         <a href="<?php echo e(route('public.home')); ?>" class="group flex items-center gap-2 font-sans text-xl font-bold tracking-tight text-white hover:text-lime transition-colors">
             <img src="<?php echo e(asset('media/logo-bananusportevent.svg')); ?>?v=2" alt="" class="w-12 h-12 shrink-0" aria-hidden="true">

@@ -1,4 +1,4 @@
-<footer class="mt-20 border-t border-border bg-midnight px-4 py-12 text-sm text-text-on-dark-muted">
+<footer class="on-dark mt-20 border-t border-line bg-midnight px-4 py-12 text-sm text-on-dark-muted">
     <div class="mx-auto max-w-7xl">
         <div class="flex flex-wrap justify-between gap-10">
             <div class="max-w-sm">
@@ -7,7 +7,7 @@
                     <p class="font-sans text-xl font-bold text-white">BANANU<span class="text-lime">SPORT</span>EVENT</p>
                 </div>
                 <p class="text-base text-white font-semibold">Olahraga, dikelola bersama.</p>
-                <p class="mt-4 text-sm text-text-on-dark-muted">Platform manajemen event olahraga multi-event dan multi-sport untuk komunitas Indonesia.</p>
+                <p class="mt-4 text-sm text-on-dark-muted">Platform manajemen event olahraga multi-event dan multi-sport untuk komunitas Indonesia.</p>
             </div>
             
             <div class="flex flex-wrap gap-12">

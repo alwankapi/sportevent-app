@@ -3,10 +3,10 @@
 @php
 $statusConfig = [
     'live' => ['label' => 'LIVE', 'class' => 'bg-midnight text-lime border-midnight'],
-    'scheduled' => ['label' => 'Terjadwal', 'class' => 'bg-page text-text-primary border-border'],
-    'finished' => ['label' => 'Selesai', 'class' => 'bg-status-success/10 text-status-success border-status-success/20'],
-    'postponed' => ['label' => 'Ditunda', 'class' => 'bg-page text-text-secondary border-border'],
-    'cancelled' => ['label' => 'Dibatalkan', 'class' => 'bg-destructive/10 text-destructive border-destructive/20'],
+    'scheduled' => ['label' => 'Terjadwal', 'class' => 'bg-page text-midnight border-line'],
+    'finished' => ['label' => 'Selesai', 'class' => 'bg-success/10 text-success border-success/20'],
+    'postponed' => ['label' => 'Ditunda', 'class' => 'bg-page text-muted border-line'],
+    'cancelled' => ['label' => 'Dibatalkan', 'class' => 'bg-danger/10 text-danger border-danger/20'],
 ];
 
 $config = $statusConfig[$status] ?? $statusConfig['scheduled'];

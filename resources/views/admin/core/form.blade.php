@@ -39,9 +39,9 @@
 @endphp
 <a class="inline-flex min-h-12 items-center underline" href="{{ route('internal.masters.index', $resource) }}">Kembali ke daftar</a>
 <h1 id="content" tabindex="-1" class="mt-4 text-3xl font-bold">{{ $title }}</h1>
-<p class="mt-3 text-text-secondary">Kolom bertanda (wajib) harus diisi. Data privat hanya untuk pengelola berizin.</p>
+<p class="mt-3 text-muted">Kolom bertanda (wajib) harus diisi. Data privat hanya untuk pengelola berizin.</p>
 @if($errors->any())
-<div data-form-errors tabindex="-1" role="alert" class="mt-6 border border-accent-600 bg-surface p-4">
+<div data-form-errors tabindex="-1" role="alert" class="mt-6 border border-midnight bg-white p-4">
     <h2 class="font-semibold">Periksa isian berikut</h2>
     <ul class="mt-2 list-disc pl-5">@foreach($errors->messages() as $field => $messages)<li><a class="underline" href="#{{ $field }}">{{ $messages[0] }}</a></li>@endforeach</ul>
 </div>
@@ -61,24 +61,24 @@
         <div>
             <label for="{{ $field }}" class="block font-medium">{{ $label }}{{ $required ? ' (wajib)' : '' }}</label>
             @if($type === 'textarea')
-                <textarea id="{{ $field }}" name="{{ $field }}" rows="5" maxlength="{{ $max }}" class="mt-2 w-full rounded-lg border border-border bg-surface p-3" @if($errors->has($field)) aria-invalid="true" aria-describedby="{{ $field }}-error" @endif>{{ $value }}</textarea>
+                <textarea id="{{ $field }}" name="{{ $field }}" rows="5" maxlength="{{ $max }}" class="mt-2 w-full rounded-lg border border-line bg-white p-3" @if($errors->has($field)) aria-invalid="true" aria-describedby="{{ $field }}-error" @endif>{{ $value }}</textarea>
             @else
-                <input id="{{ $field }}" name="{{ $field }}" type="{{ $type }}" value="{{ $value }}" @required($required) @if($max) maxlength="{{ $max }}" @endif @if($field === 'founded_year') min="1901" max="{{ date('Y') }}" @endif @if($field === 'date_of_birth') max="{{ date('Y-m-d') }}" @endif @if($field === 'slug') pattern="[a-z0-9]+(-[a-z0-9]+)*" @elseif($field === 'code') pattern="[a-z][a-z0-9_]*" @endif @if(in_array($field, $identifierFields, true)) autocorrect="off" autocapitalize="none" spellcheck="false" @endif @if($describedBy) aria-describedby="{{ implode(' ', $describedBy) }}" @endif @if($errors->has($field)) aria-invalid="true" @endif class="mt-2 min-h-12 w-full rounded-lg border border-border bg-surface p-3">
+                <input id="{{ $field }}" name="{{ $field }}" type="{{ $type }}" value="{{ $value }}" @required($required) @if($max) maxlength="{{ $max }}" @endif @if($field === 'founded_year') min="1901" max="{{ date('Y') }}" @endif @if($field === 'date_of_birth') max="{{ date('Y-m-d') }}" @endif @if($field === 'slug') pattern="[a-z0-9]+(-[a-z0-9]+)*" @elseif($field === 'code') pattern="[a-z][a-z0-9_]*" @endif @if(in_array($field, $identifierFields, true)) autocorrect="off" autocapitalize="none" spellcheck="false" @endif @if($describedBy) aria-describedby="{{ implode(' ', $describedBy) }}" @endif @if($errors->has($field)) aria-invalid="true" @endif class="mt-2 min-h-12 w-full rounded-lg border border-line bg-white p-3">
             @endif
-            @if(isset($hints[$field]))<p id="{{ $field }}-hint" class="mt-2 text-sm text-text-secondary">{{ $hints[$field] }}</p>@endif
-            @error($field)<p id="{{ $field }}-error" class="mt-2 text-accent-700">{{ $message }}</p>@enderror
+            @if(isset($hints[$field]))<p id="{{ $field }}-hint" class="mt-2 text-sm text-muted">{{ $hints[$field] }}</p>@endif
+            @error($field)<p id="{{ $field }}-error" class="mt-2 text-midnight">{{ $message }}</p>@enderror
         </div>
     @endforeach
     @foreach($selects as $field => [$label, $options])
         <div>
             <label for="{{ $field }}" class="block font-medium">{{ $label }} (wajib)</label>
-            <select id="{{ $field }}" name="{{ $field }}" required class="mt-2 min-h-12 w-full rounded-lg border border-border bg-surface p-3" @if($field === 'status') aria-describedby="status-hint{{ $errors->has($field) ? ' status-error' : '' }}" @elseif($errors->has($field)) aria-describedby="{{ $field }}-error" @endif @if($errors->has($field)) aria-invalid="true" @endif>
+            <select id="{{ $field }}" name="{{ $field }}" required class="mt-2 min-h-12 w-full rounded-lg border border-line bg-white p-3" @if($field === 'status') aria-describedby="status-hint{{ $errors->has($field) ? ' status-error' : '' }}" @elseif($errors->has($field)) aria-describedby="{{ $field }}-error" @endif @if($errors->has($field)) aria-invalid="true" @endif>
                 @foreach($options as $value => $text)<option value="{{ $value }}" @selected((string) old($field, $field === 'is_active' && $model->exists ? (int) $model->is_active : ($model->$field ?? array_key_first($options))) === (string) $value)>{{ $text }}</option>@endforeach
             </select>
-            @if($field === 'status')<p id="status-hint" class="mt-2 text-sm text-text-secondary">{{ $resource === 'events' ? 'Status mengikuti alur event. Waktu publikasi dikelola server. Event yang diarsipkan tidak dapat dibuka kembali.' : ($model->exists ? 'Tim dan pemain yang diarsipkan tidak dapat dibuka kembali.' : 'Data baru dapat diaktifkan atau dinonaktifkan; pengarsipan dilakukan setelah data dibuat.') }}</p>@endif
-            @error($field)<p id="{{ $field }}-error" class="mt-2 text-accent-700">{{ $message }}</p>@enderror
+            @if($field === 'status')<p id="status-hint" class="mt-2 text-sm text-muted">{{ $resource === 'events' ? 'Status mengikuti alur event. Waktu publikasi dikelola server. Event yang diarsipkan tidak dapat dibuka kembali.' : ($model->exists ? 'Tim dan pemain yang diarsipkan tidak dapat dibuka kembali.' : 'Data baru dapat diaktifkan atau dinonaktifkan; pengarsipan dilakukan setelah data dibuat.') }}</p>@endif
+            @error($field)<p id="{{ $field }}-error" class="mt-2 text-midnight">{{ $message }}</p>@enderror
         </div>
     @endforeach
-    <button type="submit" class="min-h-12 rounded-lg bg-accent-600 px-6 font-semibold text-white hover:bg-accent-700">Simpan {{ \App\Http\Controllers\CoreMasterPageController::LABELS[$resource] }}</button>
+    <button type="submit" class="min-h-12 rounded-full bg-lime px-6 font-semibold text-midnight hover:bg-lime-hover">Simpan {{ \App\Http\Controllers\CoreMasterPageController::LABELS[$resource] }}</button>
 </form>
 @endsection

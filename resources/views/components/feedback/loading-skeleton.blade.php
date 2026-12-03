@@ -2,7 +2,7 @@
 
 <div class="animate-pulse space-y-4">
     @for($i = 0; $i < $rows; $i++)
-    <div class="rounded-xl border border-border bg-white p-5">
+    <div class="rounded-xl border border-line bg-white p-5">
         <div class="flex items-start gap-4">
             <div class="w-12 h-12 bg-page rounded"></div>
             <div class="flex-1 space-y-3">

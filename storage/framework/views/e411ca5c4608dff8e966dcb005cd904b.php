@@ -11,7 +11,7 @@
 
     <?php echo app('Illuminate\Foundation\Vite')(['resources/css/app.css', 'resources/js/app.js']); ?>
 </head>
-<body class="min-h-screen bg-page font-sans text-text-primary flex flex-col">
+<body class="min-h-screen bg-page font-sans text-midnight flex flex-col">
     <a href="#content" class="skip-link visually-hidden">Lewati ke konten utama</a>
     
     <?php if (isset($component)) { $__componentOriginal2b2fa89733a3eedb766c53b04535a8e7 = $component; } ?>

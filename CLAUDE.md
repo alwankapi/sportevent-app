@@ -1,3 +1,31 @@
+# Panduan untuk asisten AI: BANANUSPORTEVENT
+
+Platform manajemen event olahraga multi-event, multi-sport. Stack: Laravel 13 (PHP 8.3), MySQL, Blade, Tailwind CSS v4, Livewire, Vite. Bahasa UI: Bahasa Indonesia.
+
+## Wajib sebelum mengerjakan UI apa pun
+1. **Baca `DESIGN.md` terlebih dulu.** Itu sumber kebenaran warna, font, bentuk, komponen, dan istilah.
+2. Token ada di `resources/css/tokens.css`. Jangan menambah atau mengubah token tanpa diminta, dan perbarui `DESIGN.md` bila token berubah.
+3. Gunakan komponen di `resources/views/components/` sebelum membuat yang baru.
+
+## Aturan keras (jangan dilanggar, walau diminta "cepat saja")
+- Dilarang kode hex, warna bawaan Tailwind (`bg-blue-500`, `text-gray-600`), dan nilai arbitrer warna (`bg-[#fff]`). Pakai token: `bg-midnight`, `text-muted`, `bg-lime`, dst.
+- Teks di atas `bg-lime` selalu `text-midnight`. Lime tidak untuk teks di latar terang.
+- Tanpa gradient, glow, glassmorphism, atau bayangan tebal.
+- Judul besar dan skor memakai `.display` (Anton); isi memakai Inter. Angka memakai `.num`.
+- Tombol dan pil `rounded-full`; kartu `rounded-card`.
+- Status pertandingan/pendaftaran selalu disertai teks, jangan hanya warna.
+- Jangan hardcode data (event, tim, skor, klasemen) di Blade. Komponen menerima props; perhitungan klasemen dan aturan pertandingan ada di backend.
+- Setiap tampilan data punya state loading, kosong, error, dan sukses.
+- Semua teks UI Bahasa Indonesia dengan istilah baku dari `DESIGN.md` bagian 6.
+
+## Keamanan dan domain (ringkas)
+- Tim dan pemain bersifat global; pendaftaran dan roster per kompetisi; DSP per pertandingan. Perubahan satu kompetisi tidak boleh mengubah kompetisi lain.
+- Pendaftaran publik hanya menulis pengajuan `pending`; tidak mengubah master, roster resmi, hasil, atau DSP.
+- Kontak privat tidak boleh tampil publik atau di PDF. Setiap aksi admin divalidasi di backend (policy), tidak cukup menyembunyikan menu.
+
+## Setelah selesai mengubah UI
+Jalankan `npm run lint:design` dan perbaiki semua pelanggaran, lalu jalankan test yang relevan. Jika sebuah permintaan bertentangan dengan `DESIGN.md`, sampaikan konfliknya dan tanyakan dulu, jangan diam-diam menyimpang.
+
 <laravel-boost-guidelines>
 === foundation rules ===
 

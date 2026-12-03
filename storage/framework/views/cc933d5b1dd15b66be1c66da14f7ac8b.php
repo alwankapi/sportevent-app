@@ -1,11 +1,11 @@
 <?php $__env->startSection('content'); ?>
 <div class="mx-auto max-w-md">
-    <h1 id="content" tabindex="-1" class="font-heading text-5xl font-bold text-primary uppercase tracking-tight"><?php echo e($title); ?></h1>
+    <h1 id="content" tabindex="-1" class="display text-5xl text-midnight"><?php echo e($title); ?></h1>
     
     <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($errors->any()): ?>
-        <div data-form-errors tabindex="-1" class="mt-6 rounded-lg border-2 border-destructive bg-accent-50 p-5">
-            <p class="font-bold text-destructive text-base">Terdapat kesalahan:</p>
-            <ul class="mt-3 list-inside list-disc text-sm text-destructive space-y-1">
+        <div data-form-errors tabindex="-1" class="mt-6 rounded-xl border-2 border-danger bg-line-subtle p-5">
+            <p class="font-bold text-danger text-base">Terdapat kesalahan:</p>
+            <ul class="mt-3 list-inside list-disc text-sm text-danger space-y-1">
                 <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $errors->all(); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $error): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
                     <li><?php echo e($error); ?></li>
                 <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
@@ -17,7 +17,7 @@
         <?php echo csrf_field(); ?>
         
         <div class="space-y-2">
-            <label for="email" class="block text-sm font-bold text-text-primary uppercase tracking-wide">
+            <label for="email" class="block text-sm font-bold text-midnight uppercase tracking-wide">
                 Email
             </label>
             <input
@@ -30,7 +30,7 @@
                 autocapitalize="none"
                 spellcheck="false"
                 required
-                class="block w-full rounded-lg border-2 border-border bg-surface px-4 py-3 text-base font-medium focus:border-primary focus:ring-2 focus:ring-primary transition-colors duration-200"
+                class="block w-full rounded-xl border-2 border-line bg-white px-4 py-3 text-base font-medium focus:border-midnight focus:ring-2 focus:ring-midnight transition-colors duration-200"
                 aria-describedby="email-hint<?php echo e($errors->has('email') ? ' email-error' : ''); ?>"
                 <?php if($errors->has('email')): ?> aria-invalid="true" <?php endif; ?>
             >
@@ -38,15 +38,15 @@
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
-$message = $__bag->first($__errorArgs[0]); ?> <p id="email-error" class="text-destructive font-semibold text-sm mt-1"><?php echo e($message); ?></p> <?php unset($message);
+$message = $__bag->first($__errorArgs[0]); ?> <p id="email-error" class="text-danger font-semibold text-sm mt-1"><?php echo e($message); ?></p> <?php unset($message);
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
-            <span id="email-hint" class="text-sm text-text-muted">Email akun internal Anda.</span>
+            <span id="email-hint" class="text-sm text-muted">Email akun internal Anda.</span>
         </div>
 
         <div class="space-y-2">
-            <label for="password" class="block text-sm font-bold text-text-primary uppercase tracking-wide">
+            <label for="password" class="block text-sm font-bold text-midnight uppercase tracking-wide">
                 Password
             </label>
             <input
@@ -56,7 +56,7 @@ unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendB
                 <?php if($errors->has('password')): ?> aria-invalid="true" aria-describedby="password-error" <?php endif; ?>
                 autocomplete="current-password"
                 required
-                class="block w-full rounded-lg border-2 border-border bg-surface px-4 py-3 text-base font-medium focus:border-primary focus:ring-2 focus:ring-primary transition-colors duration-200"
+                class="block w-full rounded-xl border-2 border-line bg-white px-4 py-3 text-base font-medium focus:border-midnight focus:ring-2 focus:ring-midnight transition-colors duration-200"
             >
         </div>
 
@@ -64,19 +64,19 @@ unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendB
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
-$message = $__bag->first($__errorArgs[0]); ?> <p id="password-error" class="text-destructive font-semibold text-sm"><?php echo e($message); ?></p> <?php unset($message);
+$message = $__bag->first($__errorArgs[0]); ?> <p id="password-error" class="text-danger font-semibold text-sm"><?php echo e($message); ?></p> <?php unset($message);
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
         <button
             type="submit"
-            class="w-full rounded-lg bg-accent px-6 py-4 font-bold text-on-accent text-lg uppercase tracking-wide hover:bg-accent-700 focus:ring-4 focus:ring-accent transition-all duration-200 shadow-md hover:shadow-lg"
+            class="min-h-12 w-full rounded-full bg-lime px-6 py-4 font-bold text-midnight text-lg uppercase tracking-wide hover:bg-lime-hover focus:ring-4 focus:ring-lime transition-all duration-200"
         >
             Login
         </button>
     </form>
 
-    <p class="mt-8 text-center text-sm text-text-secondary border-t border-border pt-6">
+    <p class="mt-8 text-center text-sm text-muted border-t border-line pt-6">
         Lupa password? Hubungi administrator platform. Area login ini untuk akun internal saja. Pengunjung publik tidak memerlukan akun.
     </p>
 </div>
