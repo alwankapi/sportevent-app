@@ -9,13 +9,13 @@
 @if($events->isEmpty())
 <x-empty-state heading="Belum ada event publik" description="Event yang dipublikasikan akan muncul di halaman ini." />
 @else
-<div class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+<div data-stagger class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
 @foreach($events as $event)
 @php($hasPoster = $event->poster_path && \Illuminate\Support\Facades\Storage::disk('local')->exists($event->poster_path))
-<article class="group overflow-hidden rounded-card border border-line bg-white hover:border-midnight transition-colors duration-200">
+<article class="group card-interactive overflow-hidden rounded-card border border-line bg-white hover:border-midnight">
     @if($hasPoster)
         <div class="aspect-[4/3] w-full overflow-hidden bg-graphite">
-            <img src="{{ route('public.events.poster', $event) }}" alt="Poster {{ $event->name }}" class="size-full object-cover">
+            <img src="{{ route('public.events.poster', $event) }}" alt="Poster {{ $event->name }}" class="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]">
         </div>
     @endif
     <div class="p-6">

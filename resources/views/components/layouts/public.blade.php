@@ -25,33 +25,40 @@
 @endphp
 <header class="on-dark bg-midnight text-white" x-data="{ mobileMenuOpen: false }">
   <div class="mx-auto flex max-w-300 items-center justify-between gap-4 px-5 py-5">
-    <a href="{{ route('public.home') }}" wire:navigate class="flex shrink-0 items-center gap-2 text-[17px] font-bold whitespace-nowrap transition hover:text-lime" @if(request()->routeIs('public.home')) aria-current="page" @endif>
-      <img src="{{ asset('media/logo-bananusportevent.svg') }}?v=2" alt="" class="h-9 w-auto shrink-0" aria-hidden="true">
+    <a href="{{ route('public.home') }}" wire:navigate class="group flex shrink-0 items-center gap-2 text-[17px] font-bold whitespace-nowrap transition hover:text-lime" @if(request()->routeIs('public.home')) aria-current="page" @endif>
+      <img src="{{ asset('media/logo-bananusportevent.svg') }}?v=2" alt="" class="h-9 w-auto shrink-0 transition-transform duration-200 group-hover:scale-105" aria-hidden="true">
       <span>BANANU<span class="text-lime">SPORT</span>EVENT</span>
     </a>
     <nav aria-label="Utama" class="hidden items-center gap-5 rounded-full bg-graphite px-6 py-3 text-sm lg:flex xl:gap-6">
       @foreach ($nav as [$label, $route, $patterns])
         @if (Route::has($route))
           @php($isActive = request()->routeIs(...$patterns))
-          <a href="{{ route($route) }}" wire:navigate @class(['whitespace-nowrap transition hover:text-lime', 'text-lime font-semibold' => $isActive]) @if($isActive) aria-current="page" @endif>{{ $label }}</a>
+          <a href="{{ route($route) }}" wire:navigate @class(['nav-link-animated whitespace-nowrap transition-colors duration-150 hover:text-lime', 'text-lime font-semibold' => $isActive]) @if($isActive) aria-current="page" @endif>{{ $label }}</a>
         @endif
       @endforeach
     </nav>
     <div class="flex shrink-0 items-center gap-2">
       <x-ui.button variant="ghost" class="hidden whitespace-nowrap lg:inline-flex" href="{{ Route::has('login') ? route('login') : '#' }}" wire:navigate>Masuk</x-ui.button>
-      <button type="button" class="inline-flex size-12 items-center justify-center rounded-full border border-white/25 lg:hidden" aria-label="Menu" aria-controls="public-mobile-menu" x-bind:aria-expanded="mobileMenuOpen" x-on:click="mobileMenuOpen = !mobileMenuOpen">
+      <button type="button" class="btn-tactile inline-flex size-12 items-center justify-center rounded-full border border-white/25 hover:border-lime lg:hidden" aria-label="Menu" aria-controls="public-mobile-menu" x-bind:aria-expanded="mobileMenuOpen" x-on:click="mobileMenuOpen = !mobileMenuOpen">
         <svg x-show="!mobileMenuOpen" class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         <svg x-show="mobileMenuOpen" x-cloak class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
       </button>
       {{ $headerCta ?? '' }}
     </div>
   </div>
-  <nav id="public-mobile-menu" aria-label="Navigasi utama mobile" x-show="mobileMenuOpen" x-cloak x-on:keydown.escape.window="mobileMenuOpen = false" class="border-t border-white/10 px-5 py-4 lg:hidden">
+  <nav id="public-mobile-menu" aria-label="Navigasi utama mobile" x-show="mobileMenuOpen" x-cloak
+       x-transition:enter="transition ease-out duration-200"
+       x-transition:enter-start="opacity-0 -translate-y-2"
+       x-transition:enter-end="opacity-100 translate-y-0"
+       x-transition:leave="transition ease-in duration-150"
+       x-transition:leave-start="opacity-100 translate-y-0"
+       x-transition:leave-end="opacity-0 -translate-y-2"
+       x-on:keydown.escape.window="mobileMenuOpen = false" class="border-t border-white/10 px-5 py-4 lg:hidden">
     <div class="mx-auto grid max-w-300 gap-1">
       @foreach ($nav as [$label, $route, $patterns])
         @if (Route::has($route))
           @php($isActive = request()->routeIs(...$patterns))
-          <a href="{{ route($route) }}" wire:navigate x-on:click="mobileMenuOpen = false" @class(['rounded-lg px-4 py-3 text-sm font-semibold transition', 'bg-graphite text-lime' => $isActive, 'hover:bg-graphite' => !$isActive]) @if($isActive) aria-current="page" @endif>{{ $label }}</a>
+          <a href="{{ route($route) }}" wire:navigate x-on:click="mobileMenuOpen = false" @class(['rounded-lg px-4 py-3 text-sm font-semibold transition-colors duration-150', 'bg-graphite text-lime' => $isActive, 'hover:bg-graphite' => !$isActive]) @if($isActive) aria-current="page" @endif>{{ $label }}</a>
         @endif
       @endforeach
       <x-ui.button variant="ghost" class="mt-2 w-full justify-center" href="{{ Route::has('login') ? route('login') : '#' }}" wire:navigate x-on:click="mobileMenuOpen = false">Masuk</x-ui.button>
@@ -59,7 +66,7 @@
   </nav>
   {{ $hero ?? '' }}
 </header>
-<main id="content" tabindex="-1" class="flex-1">{{ $slot }}</main>
+<main id="content" tabindex="-1" class="motion-page-enter flex-1">{{ $slot }}</main>
 <footer class="on-dark bg-midnight text-on-dark-muted">
   <div class="mx-auto grid max-w-300 gap-8 px-5 py-12 text-sm sm:grid-cols-2 lg:grid-cols-4">
     <div>

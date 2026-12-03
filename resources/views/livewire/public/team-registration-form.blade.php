@@ -22,7 +22,7 @@
 
   @if ($submitted)
     {{-- SUKSES: bukan peserta resmi. Tanpa tautan edit, tanpa cek status via nomor telepon. --}}
-    <section class="on-dark mt-8 rounded-[28px] bg-midnight p-8 text-white" role="status">
+    <section class="on-dark motion-card-enter mt-8 rounded-[28px] bg-midnight p-8 text-white" role="status">
       <span class="inline-flex rounded-full bg-lime px-3 py-1 text-xs font-bold text-midnight">Menunggu review</span>
       <h2 class="display mt-4 text-4xl">Pengajuan diterima</h2>
       <p class="mt-3 text-on-dark-muted">Tim Anda <strong class="text-white">belum menjadi peserta resmi</strong>. Admin penyelenggara akan memeriksa pengajuan ini lebih dulu.</p>
@@ -112,7 +112,7 @@
         @error('players')<p class="text-sm font-medium text-danger" id="field-players">{{ $message }}</p>@enderror
 
         @foreach ($players as $i => $player)
-          <div wire:key="player-{{ $i }}" class="grid gap-3 rounded-xl border border-line-subtle p-4 sm:grid-cols-[1fr_96px_1fr_auto] sm:items-end">
+          <div wire:key="player-{{ $i }}" class="motion-card-enter grid gap-3 rounded-xl border border-line-subtle p-4 transition-colors duration-150 hover:border-line sm:grid-cols-[1fr_96px_1fr_auto] sm:items-end">
             <x-form.field id="field-players-{{ $i }}-full_name" name="players.{{ $i }}.full_name" label="Nama pemain {{ $i + 1 }}" required>
               <x-form.input id="field-players-{{ $i }}-full_name" name="players.{{ $i }}.full_name" wire:model.blur="players.{{ $i }}.full_name" required maxlength="160" />
             </x-form.field>

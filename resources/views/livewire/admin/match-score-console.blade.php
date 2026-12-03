@@ -43,14 +43,14 @@
               type="button"
               wire:click="adjustScore('home', -1)"
               wire:loading.attr="disabled"
-              class="min-h-11 min-w-11 rounded-full border border-white/25 px-4 text-sm font-bold text-white hover:border-lime"
+              class="btn-tactile min-h-11 min-w-11 rounded-full border border-white/25 px-4 text-sm font-bold text-white hover:border-lime"
               aria-label="Kurangi skor home"
             >−1</button>
             <button
               type="button"
               wire:click="adjustScore('home', 1)"
               wire:loading.attr="disabled"
-              class="min-h-11 min-w-11 rounded-full bg-lime px-4 text-sm font-bold text-midnight hover:bg-lime-hover"
+              class="btn-tactile min-h-11 min-w-11 rounded-full bg-lime px-4 text-sm font-bold text-midnight hover:bg-lime-hover"
               aria-label="Tambah skor home"
             >+1</button>
           </div>
@@ -58,7 +58,13 @@
       </div>
 
       <div>
-        <p class="display num text-6xl text-white sm:text-7xl">
+        <p
+          x-data="{ pop: false }"
+          x-init="new MutationObserver(() => { pop = false; $nextTick(() => pop = true); }).observe($el, { characterData: true, childList: true, subtree: true })"
+          :class="pop ? 'motion-score-pop' : ''"
+          @animationend="pop = false"
+          class="display num text-6xl text-white sm:text-7xl"
+        >
           {{ $match->home_score ?? 0 }} – {{ $match->away_score ?? 0 }}
         </p>
         <p class="mt-2 text-xs text-on-dark-muted" wire:loading>Menyimpan perubahan…</p>
@@ -74,14 +80,14 @@
               type="button"
               wire:click="adjustScore('away', -1)"
               wire:loading.attr="disabled"
-              class="min-h-11 min-w-11 rounded-full border border-white/25 px-4 text-sm font-bold text-white hover:border-lime"
+              class="btn-tactile min-h-11 min-w-11 rounded-full border border-white/25 px-4 text-sm font-bold text-white hover:border-lime"
               aria-label="Kurangi skor away"
             >−1</button>
             <button
               type="button"
               wire:click="adjustScore('away', 1)"
               wire:loading.attr="disabled"
-              class="min-h-11 min-w-11 rounded-full bg-lime px-4 text-sm font-bold text-midnight hover:bg-lime-hover"
+              class="btn-tactile min-h-11 min-w-11 rounded-full bg-lime px-4 text-sm font-bold text-midnight hover:bg-lime-hover"
               aria-label="Tambah skor away"
             >+1</button>
           </div>

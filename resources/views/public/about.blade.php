@@ -6,14 +6,16 @@
       <span class="text-midnight">Tentang</span>
     </nav>
 
-    <p class="label">Tentang Platform</p>
-    <h1 id="content" tabindex="-1" class="display mt-2 text-5xl text-midnight sm:text-6xl">BANANUSPORTEVENT</h1>
-    <p class="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted">
-      Platform terpusat untuk mengelola berbagai event olahraga, cabang kompetisi, pendaftaran tim, jadwal pertandingan, daftar susunan pemain (DSP), hingga klasemen dan skor langsung secara transparan.
-    </p>
+    <div class="motion-hero">
+      <p class="label">Tentang Platform</p>
+      <h1 id="content" tabindex="-1" class="display mt-2 text-5xl text-midnight sm:text-6xl">BANANUSPORTEVENT</h1>
+      <p class="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted">
+        Platform terpusat untuk mengelola berbagai event olahraga, cabang kompetisi, pendaftaran tim, jadwal pertandingan, daftar susunan pemain (DSP), hingga klasemen dan skor langsung secara transparan.
+      </p>
+    </div>
 
-    <div class="mt-10 grid gap-6 sm:grid-cols-2">
-      <section class="rounded-card border border-line bg-white p-6">
+    <div data-stagger class="mt-10 grid gap-6 sm:grid-cols-2">
+      <section class="card-interactive rounded-card border border-line bg-white p-6 hover:border-midnight">
         <p class="label">Multi-Event &amp; Multi-Sport</p>
         <h2 class="mt-2 text-lg font-semibold text-midnight">Satu identitas tim, banyak kompetisi</h2>
         <p class="mt-2 text-[15px] leading-relaxed text-muted">
@@ -21,7 +23,7 @@
         </p>
       </section>
 
-      <section class="rounded-card border border-line bg-white p-6">
+      <section class="card-interactive rounded-card border border-line bg-white p-6 hover:border-midnight">
         <p class="label">Integritas &amp; Privasi</p>
         <h2 class="mt-2 text-lg font-semibold text-midnight">Data terverifikasi dan aman</h2>
         <p class="mt-2 text-[15px] leading-relaxed text-muted">
@@ -30,7 +32,7 @@
       </section>
     </div>
 
-    <section class="mt-6 rounded-card border border-line bg-white p-6 sm:p-8">
+    <section data-reveal class="mt-6 rounded-card border border-line bg-white p-6 sm:p-8">
       <p class="label">Akses Cepat Publik</p>
       <h2 class="mt-2 text-lg font-semibold text-midnight">Jelajahi data kompetisi resmi</h2>
       <p class="mt-2 text-[15px] leading-relaxed text-muted">

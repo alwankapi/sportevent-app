@@ -67,10 +67,203 @@
     .label { @apply text-xs font-semibold uppercase tracking-[.08em] text-muted; }
     .on-dark .label { color: var(--color-on-dark-muted); }
     .num { font-variant-numeric: tabular-nums; }
+
+    .nav-link-animated {
+        position: relative;
+    }
+    .nav-link-animated::after {
+        content: '';
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: -4px;
+        block-size: 2px;
+        border-radius: 9999px;
+        background-color: var(--color-lime);
+        transform-origin: left center;
+        scale: 0 1;
+        transition: scale 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-link-animated:hover::after,
+    .nav-link-animated:focus-visible::after,
+    .nav-link-animated[aria-current="page"]::after {
+        scale: 1 1;
+    }
+
+    .card-interactive {
+        transition: border-color 180ms ease, background-color 180ms ease;
+    }
+
+    .btn-tactile {
+        transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, opacity 180ms ease;
+    }
+}
+
+@keyframes vt-fade-out {
+    to { opacity: 0; translate: 0 -6px; }
+}
+
+@keyframes vt-fade-in {
+    from { opacity: 0; translate: 0 10px; }
+}
+
+@keyframes motion-rise {
+    from {
+        opacity: 0;
+        translate: 0 18px;
+    }
+    to {
+        opacity: 1;
+        translate: 0 0;
+    }
+}
+
+@keyframes motion-card-in {
+    from {
+        opacity: 0;
+        translate: 0 22px;
+        scale: 0.985;
+    }
+    to {
+        opacity: 1;
+        translate: 0 0;
+        scale: 1;
+    }
+}
+
+@keyframes motion-page-settle {
+    from {
+        opacity: 0;
+        translate: 0 8px;
+    }
+    to {
+        opacity: 1;
+        translate: 0 0;
+    }
+}
+
+@keyframes motion-score-pop {
+    0% { scale: 1; }
+    35% { scale: 1.08; }
+    100% { scale: 1; }
+}
+
+@keyframes hero-scroll-drift {
+    from {
+        opacity: 1;
+        translate: 0 0;
+    }
+    to {
+        opacity: 0.55;
+        translate: 0 -24px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    @view-transition {
+        navigation: auto;
+    }
+
+    ::view-transition-old(root) {
+        animation: 180ms cubic-bezier(0.4, 0, 1, 1) both vt-fade-out;
+    }
+
+    ::view-transition-new(root) {
+        animation: 260ms cubic-bezier(0.22, 1, 0.36, 1) both vt-fade-in;
+    }
+
+    .motion-page-enter {
+        animation: motion-page-settle 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .motion-hero > * {
+        animation: motion-rise 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @supports (animation-delay: calc(sibling-index() * 0.1s)) {
+        .motion-hero > * {
+            animation-delay: calc((sibling-index() - 1) * 75ms);
+        }
+    }
+
+    @supports not (animation-delay: calc(sibling-index() * 0.1s)) {
+        .motion-hero > *:nth-child(1) { animation-delay: 0ms; }
+        .motion-hero > *:nth-child(2) { animation-delay: 75ms; }
+        .motion-hero > *:nth-child(3) { animation-delay: 150ms; }
+        .motion-hero > *:nth-child(4) { animation-delay: 225ms; }
+    }
+
+    @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+        .hero-parallax {
+            animation: hero-scroll-drift linear both;
+            animation-timeline: scroll(root);
+            animation-range: 0px 420px;
+        }
+    }
+
+    .motion-card-enter {
+        animation: motion-card-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .motion-score-pop {
+        animation: motion-score-pop 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-reveal="pending"],
+    [data-stagger="pending"] > * {
+        opacity: 0;
+        translate: 0 20px;
+    }
+
+    [data-reveal="visible"] {
+        animation: motion-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    [data-stagger="visible"] > * {
+        animation: motion-card-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation-delay: calc(var(--stagger-i, 0) * 65ms);
+    }
+
+    @supports (animation-delay: calc(sibling-index() * 0.1s)) {
+        [data-stagger="visible"] > * {
+            animation-delay: calc(min(sibling-index() - 1, 8) * 65ms);
+        }
+    }
+
+    .card-interactive {
+        transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background-color 180ms ease;
+    }
+
+    @media (hover: hover) {
+        .card-interactive:hover {
+            transform: translateY(-4px);
+        }
+    }
+
+    .card-interactive:active {
+        transform: translateY(-1px);
+    }
+
+    .btn-tactile {
+        transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease, background-color 180ms ease, border-color 180ms ease, opacity 180ms ease;
+    }
+
+    .btn-tactile:active:not(:disabled) {
+        transform: scale(0.97);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    .animate-ping,
+    .animate-pulse {
+        animation: none !important;
+    }
+    .nav-link-animated::after {
+        transition: none;
+    }
 }
 
 .admin-menu-btn {

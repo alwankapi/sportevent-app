@@ -9,7 +9,7 @@
     @if($matches->isEmpty())
       <x-ui.empty-state title="Belum ada penugasan pertandingan" text="Pertandingan yang ditugaskan kepada akun Anda akan tampil di sini." />
     @else
-      <div class="space-y-4">
+      <div data-stagger class="space-y-4">
         @foreach($matches as $match)
           @php
             $perms = $hasGlobalMatchAccess ? collect() : ($matchPermissions->get($match->id) ?? collect());
@@ -17,7 +17,7 @@
             $canScore = $hasGlobalMatchAccess || $perms->contains('matches.score.update') || $perms->contains('matches.result.confirm');
             $tz = $match->competition->event->timezone ?: 'Asia/Jakarta';
           @endphp
-          <article class="rounded-card border border-line bg-white p-5">
+          <article class="card-interactive rounded-card border border-line bg-white p-5 hover:border-midnight">
             <div class="flex items-center justify-between gap-2">
               <x-match.status-badge :status="$match->status" />
               <span class="text-xs font-medium text-muted">{{ $match->competition->sport->name }}</span>

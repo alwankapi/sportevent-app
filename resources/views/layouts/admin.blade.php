@@ -115,7 +115,7 @@
                 <livewire:admin.event-switcher />
             </div>
         </header>
-        <main id="content" class="flex-1 p-4 sm:p-8">@yield('content')</main>
+        <main id="content" class="motion-page-enter flex-1 p-4 sm:p-8">@yield('content')</main>
     </div>
 </body>
 </html>

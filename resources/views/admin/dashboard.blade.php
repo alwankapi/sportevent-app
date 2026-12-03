@@ -16,14 +16,14 @@
     </div>
   </div>
 
-  <section aria-label="Metrik operasional" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <section data-stagger aria-label="Metrik operasional" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
     <x-ui.stat-card label="Pendaftaran menunggu" :value="$pendingRegistrationsCount" :highlight="$pendingRegistrationsCount > 0" />
     <x-ui.stat-card label="Pertandingan live" :value="$liveMatchesCount" />
     <x-ui.stat-card label="Event dipublikasikan" :value="$publishedEventsCount" />
     <x-ui.stat-card label="Total kompetisi" :value="$competitionsCount" />
   </section>
 
-  <div class="grid gap-6 lg:grid-cols-2">
+  <div data-stagger class="grid gap-6 lg:grid-cols-2">
     <section class="rounded-card border border-line bg-white p-6" aria-labelledby="pending-heading">
       <div class="flex items-center justify-between gap-3">
         <div>

@@ -11,9 +11,10 @@
 </head>
 <body x-data="{ open: false }">
 <div class="flex min-h-screen">
+  <div x-show="open" x-transition.opacity.duration.200ms x-cloak @click="open = false" class="fixed inset-0 z-20 bg-midnight/60 lg:hidden" aria-hidden="true"></div>
   {{-- Sidebar: tampilkan item sesuai permission (@can); backend tetap memvalidasi tiap aksi --}}
   <aside :class="open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-         class="on-dark fixed inset-y-0 left-0 z-30 w-64 overflow-y-auto bg-midnight px-4 py-7 text-sm text-on-dark-muted transition-transform lg:static">
+         class="on-dark fixed inset-y-0 left-0 z-30 w-64 overflow-y-auto bg-midnight px-4 py-7 text-sm text-on-dark-muted transition-transform duration-200 ease-out lg:static">
     <a href="{{ url('/admin') }}" class="flex items-center gap-2 px-3 text-base font-bold text-white transition hover:text-lime">
       <img src="{{ asset('media/logo-bananusportevent.svg') }}" alt="" class="h-8 w-auto">
       <span>BANANU<span class="text-lime">SPORT</span>EVENT</span>
@@ -34,13 +35,13 @@
   <div class="min-w-0 flex-1">
     <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 lg:px-8">
       <div class="flex items-center gap-3">
-        <button class="min-h-11 min-w-11 rounded-full bg-white lg:hidden" @click="open = !open" aria-label="Buka menu">☰</button>
+        <button class="btn-tactile min-h-11 min-w-11 rounded-full bg-white lg:hidden" @click="open = !open" aria-label="Buka menu">☰</button>
         {{-- Konteks event wajib terlihat: isi slot ini dengan EventSwitcher --}}
         {{ $eventSwitcher ?? '' }}
       </div>
       <div class="flex items-center gap-3">{{ $actions ?? '' }}</div>
     </div>
-    <main class="space-y-6 px-5 pb-10 lg:px-8">
+    <main class="motion-page-enter space-y-6 px-5 pb-10 lg:px-8">
       <h1 class="display text-5xl">{{ $heading ?? 'Dashboard' }}</h1>
       {{ $slot }}
     </main>

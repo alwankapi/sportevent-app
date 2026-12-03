@@ -2,7 +2,10 @@
   <div class="flex flex-wrap items-center justify-between gap-3">
     <p class="num text-sm text-muted">
       Pembaruan otomatis setiap 15 detik · Diperbarui {{ $updatedAt }}
-      <span wire:loading class="ml-2 font-semibold text-midnight">Memuat pembaruan…</span>
+      <span wire:loading class="ml-2 inline-flex items-center gap-1.5 font-semibold text-midnight">
+        <span class="size-2 animate-pulse rounded-full bg-live" aria-hidden="true"></span>
+        Memuat pembaruan…
+      </span>
     </p>
     <x-ui.button variant="secondary" wire:click="$refresh" wire:loading.attr="disabled" class="min-h-11 px-4 text-sm">
       Muat ulang
@@ -12,9 +15,9 @@
   @if($matches->isEmpty())
     <x-ui.empty-state title="Tidak ada pertandingan live" text="Tidak ada skor atau status live yang ditampilkan saat ini." />
   @else
-    <div class="grid gap-4 md:grid-cols-2">
+    <div data-stagger class="grid gap-4 md:grid-cols-2">
       @foreach($matches as $match)
-        <article wire:key="live-match-{{ $match->id }}" class="rounded-card border border-line bg-white p-6">
+        <article wire:key="live-match-{{ $match->id }}" class="card-interactive motion-card-enter rounded-card border border-line bg-white p-6 hover:border-midnight">
           <div class="flex items-center justify-between gap-3">
             <x-match.status-badge status="live" />
             <span class="text-xs font-medium text-muted">{{ $match->competition->sport->name }}</span>
