@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\CompetitionRoster;
+use App\Models\EventUserAssignment;
+use App\Models\Player;
+use App\Models\Team;
+use App\Models\TeamCompetition;
+use App\Models\TeamRegistrationSubmission;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class RegistrationReviewController extends Controller
+{
+    public function index(Request $request): View
+    {
+        abort_unless($request->user()->hasPermission('registrations.view') || $this->assignments($request, 'view')->exists(), 403);
+
+        $submissions = TeamRegistrationSubmission::query()
+            ->with(['competition.event', 'players'])
+            ->whereHas('competition.event', function ($query) use ($request): void {
+                if (! $request->user()->hasPermission('registrations.view')) {
+                    $query->whereIn('id', $this->assignments($request, 'view')->select('event_id'));
+                }
+            })
+            ->orderByDesc('submitted_at')
+            ->paginate(25);
+
+        return view('admin.registrations.index', ['title' => 'Pengajuan pendaftaran', 'submissions' => $submissions]);
+    }
+
+    public function show(Request $request, TeamRegistrationSubmission $submission): View
+    {
+        $this->authorizeSubmission($request, $submission);
+        $submission->load(['competition.event', 'players', 'approvedTeamCompetition.team']);
+
+        return view('admin.registrations.show', [
+            'title' => 'Detail pengajuan pendaftaran',
+            'submission' => $submission,
+            'canReview' => $this->allowsSubmission($request, $submission, 'review'),
+        ]);
+    }
+
+    public function logo(Request $request, TeamRegistrationSubmission $submission): StreamedResponse
+    {
+        $this->authorizeSubmission($request, $submission);
+        abort_unless($submission->logo_path && Storage::disk('local')->exists($submission->logo_path), 404);
+
+        return Storage::disk('local')->response($submission->logo_path, null, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function approve(Request $request, TeamRegistrationSubmission $submission): RedirectResponse
+    {
+        $this->authorizeSubmission($request, $submission, 'review');
+        $request->validate(['review_reason' => ['required', 'string', 'min:3', 'max:2000']]);
+        $reviewReason = $request->string('review_reason')->trim()->toString();
+
+        DB::transaction(function () use ($request, $submission, $reviewReason): void {
+            $submission = TeamRegistrationSubmission::query()->with(['players', 'competition'])->lockForUpdate()->findOrFail($submission->id);
+
+            if ($submission->status === 'approved') {
+                return;
+            }
+            abort_unless($submission->status === 'pending', 422);
+
+            $team = Team::query()->whereRaw('LOWER(name) = ?', [Str::lower(trim($submission->team_name))])->first();
+            if (! $team) {
+                $team = Team::create([
+                    'name' => $submission->team_name,
+                    'slug' => Str::slug($submission->team_name).'-'.Str::lower(Str::random(6)),
+                    'logo_path' => $submission->logo_path,
+                    'organization_name' => $submission->organization_name,
+                    'city' => $submission->city,
+                    'contact_email' => $submission->contact_email,
+                    'contact_phone' => $submission->contact_phone,
+                    'status' => 'active',
+                ]);
+            }
+
+            $teamCompetition = TeamCompetition::create([
+                'competition_id' => $submission->competition_id,
+                'team_id' => $team->id,
+                'status' => 'approved',
+                'registered_at' => now(),
+                'approved_by' => $request->user()->id,
+                'approved_at' => now(),
+            ]);
+
+            foreach ($submission->players as $submissionPlayer) {
+                $player = Player::query()->whereRaw('LOWER(full_name) = ?', [Str::lower(trim($submissionPlayer->full_name))])->first();
+                if (! $player) {
+                    $player = Player::create(['full_name' => $submissionPlayer->full_name, 'status' => 'active']);
+                }
+
+                $roster = CompetitionRoster::create([
+                    'competition_id' => $submission->competition_id,
+                    'team_competition_id' => $teamCompetition->id,
+                    'player_id' => $player->id,
+                    'jersey_number' => $submissionPlayer->jersey_number,
+                    'position' => $submissionPlayer->position,
+                    'status' => 'active',
+                    'registered_on' => now()->toDateString(),
+                    'approved_by' => $request->user()->id,
+                    'approved_at' => now(),
+                ]);
+
+                $submissionPlayer->update(['approved_competition_roster_id' => $roster->id]);
+            }
+
+            $submission->forceFill([
+                'status' => 'approved',
+                'approved_team_competition_id' => $teamCompetition->id,
+                'reviewed_by' => $request->user()->id,
+                'reviewed_at' => now(),
+                'review_reason' => $reviewReason,
+            ])->save();
+
+            DB::table('activity_logs')->insert([
+                'actor_user_id' => $request->user()->id,
+                'event_id' => $submission->competition->event_id,
+                'action' => 'team_registration_submissions.approved',
+                'subject_type' => 'team_registration_submissions',
+                'subject_id' => $submission->id,
+                'before_data' => json_encode(['status' => 'pending'], JSON_THROW_ON_ERROR),
+                'after_data' => json_encode(['status' => 'approved', 'changed_fields' => ['status', 'approved_team_competition_id']], JSON_THROW_ON_ERROR),
+                'ip_address' => $request->ip(),
+                'user_agent' => mb_substr($request->userAgent() ?? '', 0, 500),
+                'occurred_at' => now(),
+            ]);
+        });
+
+        return back()->with('status', 'Pengajuan disetujui dan peserta resmi telah dibuat.');
+    }
+
+    public function reject(Request $request, TeamRegistrationSubmission $submission): RedirectResponse
+    {
+        $this->authorizeSubmission($request, $submission, 'review');
+        $request->validate(['review_reason' => ['required', 'string', 'min:3', 'max:2000']]);
+        $reviewReason = $request->string('review_reason')->trim()->toString();
+
+        DB::transaction(function () use ($request, $submission, $reviewReason): void {
+            $submission = TeamRegistrationSubmission::query()->with('competition')->lockForUpdate()->findOrFail($submission->id);
+            if ($submission->status === 'rejected') {
+                return;
+            }
+            abort_unless($submission->status === 'pending', 422);
+
+            $submission->forceFill([
+                'status' => 'rejected',
+                'reviewed_by' => $request->user()->id,
+                'reviewed_at' => now(),
+                'review_reason' => $reviewReason,
+            ])->save();
+
+            DB::table('activity_logs')->insert([
+                'actor_user_id' => $request->user()->id,
+                'event_id' => $submission->competition->event_id,
+                'action' => 'team_registration_submissions.rejected',
+                'subject_type' => 'team_registration_submissions',
+                'subject_id' => $submission->id,
+                'before_data' => json_encode(['status' => 'pending'], JSON_THROW_ON_ERROR),
+                'after_data' => json_encode(['status' => 'rejected', 'changed_fields' => ['status', 'review_reason']], JSON_THROW_ON_ERROR),
+                'ip_address' => $request->ip(),
+                'user_agent' => mb_substr($request->userAgent() ?? '', 0, 500),
+                'occurred_at' => now(),
+            ]);
+        });
+
+        return back()->with('status', 'Pengajuan ditolak.');
+    }
+
+    private function authorizeSubmission(Request $request, TeamRegistrationSubmission $submission, string $ability = 'view'): void
+    {
+        abort_unless($this->allowsSubmission($request, $submission, $ability), 403);
+    }
+
+    private function allowsSubmission(Request $request, TeamRegistrationSubmission $submission, string $ability): bool
+    {
+        return $request->user()->hasPermission('registrations.'.$ability)
+            || $this->assignments($request, $ability)
+                ->where('event_id', $submission->competition->event_id)->exists();
+    }
+
+    private function assignments(Request $request, string $ability): Builder
+    {
+        return EventUserAssignment::query()->where('user_id', $request->user()->id)->where('status', 'active')
+            ->where(fn (Builder $query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
+            ->where(fn (Builder $query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+            ->whereHas('role', fn (Builder $query) => $query->where('scope', 'event')
+                ->whereHas('permissions', fn (Builder $permissions) => $permissions->where('code', 'registrations.'.$ability)));
+    }
+}

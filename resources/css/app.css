@@ -1,0 +1,205 @@
+@import 'tailwindcss';
+
+[x-cloak] {
+    display: none !important;
+}
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-display: 'Anton', Impact, sans-serif;
+    --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    
+    /* BANANUSPORTEVENT Design System - matched to the carousel identity */
+    --color-midnight: #141518;
+    --color-lime: #C7F000;
+    --color-lime-hover: #B3D800;
+    --color-white: #FFFFFF;
+    --color-page: #F7F9FB;
+    --color-graphite: #252A32;
+    
+    /* Text colors */
+    --color-text-primary: #141518;
+    --color-text-secondary: #5B6470;
+    --color-text-on-dark: #FFFFFF;
+    --color-text-on-dark-muted: #B4BAC4;
+    --color-on-dark: #FFFFFF;
+    --color-on-dark-muted: #B4BAC4;
+    --color-on-lime: #141518;
+    
+    /* Borders */
+    --color-border: #DDE3E8;
+    --color-border-subtle: #E8EDF1;
+    --color-line: #DDE3E8;
+    --color-line-subtle: #E8EDF1;
+    
+    /* Focus ring */
+    --color-focus-ring: #141518;
+    --color-focus-ring-dark: #C7F000;
+    
+    /* Status colors */
+    --color-status-success: #2F6B3F;
+    --color-destructive: #DC2626;
+    --color-danger: #B42318;
+    --color-on-destructive: #FFFFFF;
+    
+    /* Legacy mappings for compatibility */
+    --color-primary: #141518;
+    --color-on-primary: #FFFFFF;
+    --color-accent: #C7F000;
+    --color-on-accent: #141518;
+    --color-background: #F7F9FB;
+    --color-surface: #FFFFFF;
+    --color-muted: #E8EBEF;
+    --color-muted-foreground: #5B6470;
+    
+    /* Spacing (4px scale) */
+    --space-1: 0.25rem;   /* 4px */
+    --space-2: 0.5rem;    /* 8px */
+    --space-3: 0.75rem;   /* 12px */
+    --space-4: 1rem;      /* 16px */
+    --space-5: 1.25rem;   /* 20px */
+    --space-6: 1.5rem;    /* 24px */
+    --space-8: 2rem;      /* 32px */
+    --space-10: 2.5rem;   /* 40px */
+    --space-12: 3rem;     /* 48px */
+    --space-16: 4rem;     /* 64px */
+    --space-20: 5rem;     /* 80px */
+    
+    /* Radius */
+    --radius-sm: 0.5rem;   /* 8px - input, button */
+    --radius-md: 0.625rem; /* 10px - input, button */
+    --radius-lg: 0.75rem;  /* 12px - card */
+    --radius-xl: 1rem;     /* 16px - card, modal */
+    --radius-card: 24px;
+    
+    /* Shadows - light usage */
+    --shadow-sm: 0 1px 2px rgba(16,17,20,0.05);
+    --shadow-md: 0 4px 6px rgba(16,17,20,0.08);
+    --shadow-lg: 0 10px 15px rgba(16,17,20,0.1);
+}
+
+:root {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Tabular numbers for scores, times, statistics */
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Visually hidden utility per modern-web-guidance accessibility guide */
+.visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+}
+
+/* Skip link visible on focus */
+.skip-link:focus {
+    position: fixed;
+    top: 1rem;
+    left: 1rem;
+    z-index: 50;
+    padding: 0.75rem 1rem;
+    background-color: var(--color-lime);
+    color: var(--color-on-lime);
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+@layer base {
+    body { min-inline-size: 0; @apply bg-page text-midnight font-sans antialiased; }
+    a, button { touch-action: manipulation; }
+    a[href], button:not(:disabled), summary, select:not(:disabled), label[for], input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled) {
+        cursor: pointer;
+    }
+    :disabled { cursor: not-allowed; opacity: 0.6; }
+    :focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
+    .bg-midnight :focus-visible, 
+    .bg-graphite :focus-visible,
+    .on-dark :focus-visible,
+    .admin-aside :focus-visible, 
+    .admin-menu[popover] :focus-visible { 
+        outline-color: var(--color-focus-ring-dark); 
+    }
+    [aria-current="page"] { font-weight: 600; }
+}
+
+@layer components {
+    .display { @apply font-display uppercase leading-[.95] tracking-[.01em]; }
+    .label { @apply text-xs font-semibold uppercase tracking-[.08em] text-text-secondary; }
+    .on-dark .label { color: var(--color-on-dark-muted); }
+    .num { font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+.admin-menu-btn {
+    anchor-name: --admin-menu-btn;
+}
+
+.admin-aside .admin-menu[popover] {
+    position: fixed;
+    inset: auto;
+    inset-block-start: 4.5rem;
+    inset-block-start: anchor(--admin-menu-btn bottom);
+    inset-inline-end: 1rem;
+    inline-size: min(80dvw, 20rem);
+    max-inline-size: calc(100dvw - 2rem);
+    block-size: fit-content;
+    max-block-size: calc(100dvh - 6rem);
+    margin-block-start: 0.5rem;
+    padding: 0.75rem 1rem;
+    overflow: auto;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: var(--radius-md);
+    background-color: var(--color-graphite);
+    color: var(--color-text-on-dark);
+    box-shadow: var(--shadow-lg);
+}
+
+.admin-aside .admin-menu[popover]::backdrop {
+    background-color: rgba(16, 17, 20, 0.4);
+}
+
+.admin-aside.is-wide .admin-menu-btn {
+    display: none;
+}
+
+.admin-aside.is-wide .admin-menu {
+    position: static;
+    display: block;
+    inline-size: auto;
+    max-inline-size: none;
+    block-size: auto;
+    max-block-size: none;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+@supports not selector(:popover-open) {
+    .admin-aside .admin-menu[popover]:not(.is-fallback-open) {
+        display: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .admin-aside .admin-menu[popover] {
+        border: 1px solid CanvasText;
+    }
+}

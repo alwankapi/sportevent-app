@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+/* Sumber token tunggal. Selaras dengan DESAIN bagian 3.1 */
+@theme {
+  --color-midnight: #101114;
+  --color-graphite: #252A32;
+  --color-lime: #C7F000;
+  --color-lime-hover: #B3D800;
+  --color-page: #F3F5F7;
+  --color-muted: #5B6470;
+  --color-line: #DDE1E6;
+  --color-line-subtle: #E8EBEF;
+  --color-on-dark-muted: #B4BAC4;
+  --color-success: #2F6B3F;
+  --font-display: "Anton", Impact, sans-serif;
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
+  --radius-card: 24px;
+}
+
+@layer base {
+  body { @apply bg-page text-midnight font-sans antialiased; }
+  :focus-visible { outline: 3px solid var(--color-midnight); outline-offset: 2px; }
+  .on-dark :focus-visible { outline-color: var(--color-lime); }
+}
+
+@layer components {
+  .display { @apply font-display uppercase leading-[.95] tracking-[.01em]; }
+  .label { @apply text-xs font-semibold uppercase tracking-[.08em] text-muted; }
+  .num { font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

@@ -1,0 +1,115 @@
+<?php
+
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\CompetitionController;
+use App\Http\Controllers\CompetitionStructureController;
+use App\Http\Controllers\CoreMasterController;
+use App\Http\Controllers\CoreMasterPageController;
+use App\Http\Controllers\HealthController;
+use App\Http\Controllers\InternalDashboardController;
+use App\Http\Controllers\InternalShellController;
+use App\Http\Controllers\MatchLineupController;
+use App\Http\Controllers\MatchScheduleController;
+use App\Http\Controllers\MatchScoreController;
+use App\Http\Controllers\PublicCompetitionController;
+use App\Http\Controllers\PublicHomeController;
+use App\Http\Controllers\PublicRegistrationController;
+use App\Http\Controllers\RegistrationReviewController;
+use App\Livewire\Public\TeamRegistrationForm;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/health/live', [HealthController::class, 'live'])->name('health.live');
+Route::get('/health/ready', [HealthController::class, 'ready'])->name('health.ready');
+
+Route::name('public.')->group(function (): void {
+    Route::get('/', PublicHomeController::class)->name('home');
+
+    Route::get('/event', [PublicCompetitionController::class, 'event'])->name('event');
+    Route::get('/pertandingan', [PublicCompetitionController::class, 'matches'])->name('pertandingan');
+    Route::get('/live', [PublicCompetitionController::class, 'live'])->name('live');
+    Route::get('/live/poll', [PublicCompetitionController::class, 'livePayload'])->middleware('throttle:60,1')->name('live.poll');
+    Route::get('/klasemen', [PublicCompetitionController::class, 'standings'])->name('klasemen');
+    Route::get('/statistik', [PublicCompetitionController::class, 'statistics'])->name('statistik');
+    Route::get('/bracket', [PublicCompetitionController::class, 'bracket'])->name('bracket');
+    Route::view('/tentang', 'public.placeholder', ['title' => 'Tentang'])->name('tentang');
+    Route::view('/privasi', 'public.privacy')->name('privacy');
+
+    Route::get('/registrations/competitions/{competition}', TeamRegistrationForm::class)->name('registrations.create');
+    Route::post('/registrations/competitions/{competition}', [PublicRegistrationController::class, 'store'])->name('registrations.store');
+
+    Route::get('/pertandingan/{match}', [PublicCompetitionController::class, 'matchDetail'])->name('matches.show');
+    Route::get('/tim/{team}', [PublicCompetitionController::class, 'teamDetail'])->name('teams.show');
+    Route::get('/tim/{team}/logo', [PublicCompetitionController::class, 'teamLogo'])->name('teams.logo');
+    Route::get('/pemain/{player}', [PublicCompetitionController::class, 'playerDetail'])->name('players.show');
+});
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store']);
+});
+
+Route::middleware(['auth', 'active'])->group(function (): void {
+    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+    Route::prefix('admin')->name('internal.')->group(function (): void {
+        Route::get('/', InternalDashboardController::class)->middleware('can:platform.dashboard.view')->name('dashboard');
+        Route::get('/dashboard', InternalDashboardController::class)->middleware('can:platform.dashboard.view');
+        Route::prefix('masters')->name('masters.')->where(['resource' => 'sports|events|teams|players', 'record' => '[0-9]+'])->group(function (): void {
+            Route::get('/{resource}', [CoreMasterPageController::class, 'index'])->name('index');
+            Route::get('/{resource}/create', [CoreMasterPageController::class, 'form'])->name('create');
+            Route::post('/{resource}', [CoreMasterPageController::class, 'store'])->name('store');
+            Route::get('/{resource}/{record}/edit', [CoreMasterPageController::class, 'form'])->name('edit');
+            Route::put('/{resource}/{record}', [CoreMasterPageController::class, 'update'])->name('update');
+            Route::post('/{resource}/{record}/archive', [CoreMasterPageController::class, 'archive'])->name('archive');
+        });
+        Route::prefix('registration-submissions')->name('registration-submissions.')->group(function (): void {
+            Route::get('/', [RegistrationReviewController::class, 'index'])->name('index');
+            Route::get('/{submission}', [RegistrationReviewController::class, 'show'])->name('show');
+            Route::get('/{submission}/logo', [RegistrationReviewController::class, 'logo'])->name('logo');
+            Route::post('/{submission}/approve', [RegistrationReviewController::class, 'approve'])->name('approve');
+            Route::post('/{submission}/reject', [RegistrationReviewController::class, 'reject'])->name('reject');
+        });
+        Route::prefix('core/v1')->name('core.')->group(function (): void {
+            Route::get('/{resource}', [CoreMasterController::class, 'index'])->where('resource', 'sports|events|teams|players')->name('index');
+            Route::post('/{resource}', [CoreMasterController::class, 'store'])->where('resource', 'sports|events|teams|players')->name('store');
+            Route::get('/{resource}/{record}', [CoreMasterController::class, 'show'])->where('resource', 'sports|events|teams|players')->whereNumber('record')->name('show');
+            Route::put('/{resource}/{record}', [CoreMasterController::class, 'update'])->where('resource', 'sports|events|teams|players')->whereNumber('record')->name('update');
+            Route::post('/{resource}/{record}/archive', [CoreMasterController::class, 'archive'])->where('resource', 'sports|events|teams|players')->whereNumber('record')->name('archive');
+        });
+        Route::prefix('competitions')->name('competitions.')->group(function (): void {
+            Route::get('/', [CompetitionController::class, 'index'])->name('index');
+            Route::get('/create', [CompetitionController::class, 'create'])->name('create');
+            Route::post('/', [CompetitionController::class, 'store'])->name('store');
+            Route::get('/{competition}/edit', [CompetitionController::class, 'edit'])->name('edit');
+            Route::put('/{competition}', [CompetitionController::class, 'update'])->name('update');
+            Route::get('/{competition}/structure', [CompetitionStructureController::class, 'index'])->name('structure');
+            Route::post('/{competition}/stages', [CompetitionStructureController::class, 'storeStage'])->name('stages.store');
+            Route::post('/{competition}/groups', [CompetitionStructureController::class, 'storeGroup'])->name('groups.store');
+            Route::post('/{competition}/venues', [CompetitionStructureController::class, 'storeVenue'])->name('venues.store');
+            Route::post('/{competition}/group-teams', [CompetitionStructureController::class, 'placeTeam'])->name('group-teams.store');
+            Route::get('/{competition}/matches', [MatchScheduleController::class, 'index'])->name('matches.index');
+            Route::post('/{competition}/matches', [MatchScheduleController::class, 'store'])->name('matches.store');
+            Route::put('/{competition}/matches/{match}', [MatchScheduleController::class, 'update'])->name('matches.update');
+            Route::post('/{competition}/matches/{match}/operators', [MatchScheduleController::class, 'assignOperator'])->name('matches.operators.store');
+            Route::post('/{competition}/matches/{match}/operators/{assignment}/revoke', [MatchScheduleController::class, 'revokeOperator'])->name('matches.operators.revoke');
+            Route::get('/matches/{match}/lineup', [MatchLineupController::class, 'index'])->name('matches.lineup');
+            Route::post('/matches/{match}/lineup', [MatchLineupController::class, 'store'])->name('matches.lineup.store');
+            Route::get('/matches/{match}/lineup/export', [MatchLineupController::class, 'export'])->name('matches.lineup.export');
+            Route::post('/{competition}/bracket', [MatchScheduleController::class, 'generateBracket'])->name('matches.bracket.store');
+        });
+        Route::prefix('scores')->name('scores.')->group(function (): void {
+            Route::get('/{match}', [MatchScoreController::class, 'show'])->name('show');
+            Route::post('/{match}/status', [MatchScoreController::class, 'updateStatus'])->name('status');
+            Route::post('/{match}/finalize', [MatchScoreController::class, 'finalize'])->name('finalize');
+            Route::post('/matches/{match}/score/finalize', [MatchScoreController::class, 'finalize'])->name('matches.score.finalize');
+            Route::post('/matches/{match}/score/finalize-volleyball', [MatchScoreController::class, 'finalizeVolleyball'])->name('matches.score.finalize-volleyball');
+            Route::post('/matches/{match}/score/correct', [MatchScoreController::class, 'correct'])->name('matches.score.correct');
+            Route::post('/matches/{match}/events', [MatchScoreController::class, 'storeEvent'])->name('matches.events.store');
+            Route::post('/matches/{match}/sets', [MatchScoreController::class, 'updateSet'])->name('matches.score.set');
+        });
+        Route::get('/{path?}', InternalShellController::class)->where('path', '.*')->name('unavailable');
+    });
+});
+
+Route::get('/health/liveness', [HealthController::class, 'live']);
+Route::get('/health/readiness', [HealthController::class, 'ready']);

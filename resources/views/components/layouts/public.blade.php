@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ $title ?? config('app.name') }} | {{ config('app.name') }}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ asset('media/logo-bananusportevent.svg') }}">
+  @livewireStyles
+  @livewireScriptConfig
+  @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="min-h-screen bg-page font-sans text-midnight flex flex-col">
+<a href="#content" class="skip-link visually-hidden">Lewati ke konten utama</a>
+@php
+  $nav = [
+    ['Beranda', 'public.home'], ['Event', 'public.event'], ['Pertandingan', 'public.pertandingan'],
+    ['Live', 'public.live'], ['Klasemen', 'public.klasemen'], ['Bracket', 'public.bracket'],
+    ['Statistik', 'public.statistik'], ['Tentang', 'public.tentang'],
+  ];
+@endphp
+<header class="on-dark bg-midnight text-white" x-data="{ mobileMenuOpen: false }">
+  <div class="mx-auto flex max-w-300 flex-wrap items-center justify-between gap-3 px-5 py-5">
+    <a href="{{ route('public.home') }}" class="flex items-center gap-2 text-[17px] font-bold transition hover:text-lime" @if(request()->routeIs('public.home')) aria-current="page" @endif>
+      <img src="{{ asset('media/logo-bananusportevent.svg') }}?v=2" alt="" class="h-9 w-auto shrink-0" aria-hidden="true">
+      <span>BANANU<span class="text-lime">SPORT</span>EVENT</span>
+    </a>
+    <nav aria-label="Utama" class="hidden gap-6 rounded-full bg-graphite px-7 py-3 text-sm md:flex">
+      @foreach ($nav as [$label, $route])
+        @if (Route::has($route))
+          <a href="{{ route($route) }}" @class(['hover:text-lime', 'text-lime' => request()->routeIs($route.'*')]) @if(request()->routeIs($route.'*')) aria-current="page" @endif>{{ $label }}</a>
+        @endif
+      @endforeach
+    </nav>
+    <div class="flex items-center gap-2">
+      <x-ui.button variant="ghost" class="hidden md:inline-flex" href="{{ Route::has('login') ? route('login') : '#' }}">Masuk</x-ui.button>
+      <button type="button" class="inline-flex size-12 items-center justify-center rounded-full border border-white/25 md:hidden" aria-label="Menu" aria-controls="public-mobile-menu" x-bind:aria-expanded="mobileMenuOpen" x-on:click="mobileMenuOpen = !mobileMenuOpen">
+        <svg x-show="!mobileMenuOpen" class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <svg x-show="mobileMenuOpen" x-cloak class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+      {{ $headerCta ?? '' }}
+    </div>
+  </div>
+  <nav id="public-mobile-menu" aria-label="Navigasi utama mobile" x-show="mobileMenuOpen" x-cloak x-on:keydown.escape.window="mobileMenuOpen = false" class="border-t border-white/10 px-5 py-4 md:hidden">
+    <div class="mx-auto grid max-w-300 gap-1">
+      @foreach ($nav as [$label, $route])
+        @if (Route::has($route))
+          <a href="{{ route($route) }}" x-on:click="mobileMenuOpen = false" @class(['rounded-lg px-4 py-3 text-sm font-semibold', 'bg-graphite text-lime' => request()->routeIs($route.'*'), 'hover:bg-graphite' => !request()->routeIs($route.'*')]) @if(request()->routeIs($route.'*')) aria-current="page" @endif>{{ $label }}</a>
+        @endif
+      @endforeach
+      <x-ui.button variant="ghost" class="mt-2 w-full justify-center" href="{{ Route::has('login') ? route('login') : '#' }}">Masuk</x-ui.button>
+    </div>
+  </nav>
+  {{ $hero ?? '' }}
+</header>
+<main id="content" tabindex="-1" class="flex-1">{{ $slot }}</main>
+<footer class="on-dark bg-midnight text-on-dark-muted">
+  <div class="mx-auto grid max-w-300 gap-8 px-5 py-12 text-sm sm:grid-cols-2 lg:grid-cols-4">
+    <div class="flex items-center gap-2">
+    <img src="{{ asset('media/logo-bananusportevent.svg') }}?v=2" alt="" class="h-7 w-auto shrink-0">
+    <b class="text-[17px] text-white">BANANU<span class="text-lime">SPORT</span>EVENT</b>
+      <p class="mt-3 leading-relaxed">Platform manajemen event dan kompetisi olahraga.</p></div>
+    <div>
+      <b class="text-white">Jelajahi</b>
+      <p class="mt-2 leading-8">
+        <a class="block hover:text-lime" href="{{ route('public.event') }}">Event</a>
+        <a class="block hover:text-lime" href="{{ route('public.pertandingan') }}">Pertandingan</a>
+        <a class="block hover:text-lime" href="{{ route('public.klasemen') }}">Klasemen</a>
+      </p>
+    </div>
+    <div>
+      <b class="text-white">Platform</b>
+      <p class="mt-2 leading-8">
+        <a class="block hover:text-lime" href="{{ route('public.tentang') }}">Tentang</a>
+        <a class="block hover:text-lime" href="{{ route('public.privacy') }}">Privasi</a>
+      </p>
+    </div>
+    <div><b class="text-white">Ikuti</b><p class="mt-2 leading-8">@bananusportevent_org</p></div>
+  </div>
+</footer>
+</body>
+</html>

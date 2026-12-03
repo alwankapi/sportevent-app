@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\CoreMasterRequest;
+use App\Http\Resources\CoreMasterResource;
+use App\Models\Event;
+use App\Support\CoreAccess;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+
+class CoreMasterController extends Controller
+{
+    public function index(Request $request, string $resource): AnonymousResourceCollection
+    {
+        return CoreMasterResource::collection(CoreAccess::query($request->user(), $resource)->orderByDesc('id')->paginate(25));
+    }
+
+    public function show(Request $request, string $resource, int $record): CoreMasterResource
+    {
+        $model = CoreAccess::query($request->user(), $resource)->findOrFail($record);
+        Gate::authorize('view', $model);
+
+        return new CoreMasterResource($model);
+    }
+
+    public function store(CoreMasterRequest $request, string $resource): JsonResponse
+    {
+        $model = DB::transaction(function () use ($request, $resource): Model {
+            $model = new (CoreAccess::MODELS[$resource]);
+            $model->fill($request->validated());
+            if ($model instanceof Event) {
+                $model->created_by = $request->user()->id;
+                $this->publication($model, 'draft');
+            }
+            $model->save();
+            $this->audit($request, $model, 'create', null);
+
+            return $model;
+        });
+
+        return (new CoreMasterResource($model))->response()->setStatusCode(201);
+    }
+
+    public function update(CoreMasterRequest $request, string $resource, int $record): CoreMasterResource
+    {
+        $model = DB::transaction(function () use ($request, $resource, $record): Model {
+            $model = CoreAccess::query($request->user(), $resource, 'update')->lockForUpdate()->findOrFail($record);
+            Gate::authorize('update', $model);
+            $before = $model->getAttributes();
+            $oldStatus = $model->status;
+            $model->fill($request->validated());
+            if (($resource === 'sports' && ! $model->is_active) || ($resource !== 'sports' && $model->status === 'archived')) {
+                Gate::authorize('archive', $model);
+            }
+            if ($model instanceof Event) {
+                $this->publication($model, $oldStatus);
+            }
+            $model->save();
+            $this->audit($request, $model, 'update', $before);
+
+            return $model;
+        });
+
+        return new CoreMasterResource($model);
+    }
+
+    public function archive(Request $request, string $resource, int $record): CoreMasterResource
+    {
+        $model = DB::transaction(function () use ($request, $resource, $record): Model {
+            $model = CoreAccess::query($request->user(), $resource, 'archive')->lockForUpdate()->findOrFail($record);
+            Gate::authorize('archive', $model);
+            $before = $model->getAttributes();
+            $model->forceFill($resource === 'sports' ? ['is_active' => false] : ['status' => 'archived'])->save();
+            $this->audit($request, $model, 'archive', $before);
+
+            return $model;
+        });
+
+        return new CoreMasterResource($model);
+    }
+
+    private function publication(Event $event, string $oldStatus): void
+    {
+        $allowed = [
+            'draft' => ['draft', 'published', 'archived'],
+            'published' => ['published', 'draft', 'ongoing', 'archived'],
+            'ongoing' => ['ongoing', 'completed', 'archived'],
+            'completed' => ['completed', 'archived'],
+            'archived' => ['archived'],
+        ];
+        if (! in_array($event->status, $allowed[$oldStatus], true)) {
+            throw ValidationException::withMessages(['status' => 'Transisi status event tidak diizinkan.']);
+        }
+        $event->published_at = $event->status === 'draft' ? null : ($event->published_at ?? ($event->status === 'published' ? now() : null));
+    }
+
+    private function audit(Request $request, Model $model, string $action, ?array $before): void
+    {
+        // ponytail: audit stores changed field names, not private contacts/birth dates; add encrypted snapshots only with retention policy.
+        $fields = array_keys($model->getChanges());
+        DB::table('activity_logs')->insert([
+            'actor_user_id' => $request->user()->id, 'event_id' => $model instanceof Event ? $model->id : null,
+            'action' => $model->getTable().'.'.$action, 'subject_type' => $model->getTable(), 'subject_id' => $model->id,
+            'before_data' => $before === null ? null : json_encode(['status' => $before['status'] ?? $before['is_active'] ?? null], JSON_THROW_ON_ERROR),
+            'after_data' => json_encode(['status' => $model->status ?? $model->is_active, 'changed_fields' => $action === 'create' ? array_keys($model->getAttributes()) : $fields], JSON_THROW_ON_ERROR),
+            'ip_address' => $request->ip(), 'user_agent' => mb_substr($request->userAgent() ?? '', 0, 500), 'occurred_at' => now(),
+        ]);
+    }
+}

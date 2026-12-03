@@ -1,0 +1,12 @@
+@extends('layouts.public')
+@section('content')
+<nav aria-label="Breadcrumb" class="mb-8 text-sm text-text-secondary"><a href="{{ route('public.home') }}" class="underline">Beranda</a> / {{ $title }}</nav>
+<h1 id="content" tabindex="-1" class="mb-8 text-3xl font-bold">Statistik</h1>
+<div class="grid gap-4 sm:grid-cols-2">
+<div class="border border-border bg-surface p-5"><p class="text-sm text-text-secondary">Pertandingan final</p><p class="mt-2 text-4xl font-bold tabular-nums">{{ $totalMatches }}</p></div>
+<div class="border border-border bg-surface p-5"><p class="text-sm text-text-secondary">Total poin/gol</p><p class="mt-2 text-4xl font-bold tabular-nums">{{ $totalGoals }}</p></div>
+</div>
+@if($topScorers->isNotEmpty())<section class="mt-10"><h2 class="text-xl font-bold">Top pencetak gol</h2><ol class="mt-4 divide-y divide-border border-y border-border">@foreach($topScorers as $index => $row)<li class="flex min-h-12 items-center justify-between gap-4 py-3"><span><strong>{{ $index + 1 }}.</strong> <a class="underline" href="{{ route('public.players.show', $row['player']) }}">{{ $row['player']->full_name }}</a><span class="text-sm text-text-secondary"> · {{ $row['team']?->name }}</span></span><strong class="tabular-nums">{{ $row['goals'] }} gol</strong></li>@endforeach</ol></section>@endif
+@if($topCards->isNotEmpty())<section class="mt-10"><h2 class="text-xl font-bold">Pemain dengan kartu</h2><ol class="mt-4 divide-y divide-border border-y border-border">@foreach($topCards as $index => $row)<li class="flex min-h-12 items-center justify-between gap-4 py-3"><span><strong>{{ $index + 1 }}.</strong> <a class="underline" href="{{ route('public.players.show', $row['player']) }}">{{ $row['player']->full_name }}</a><span class="text-sm text-text-secondary"> · {{ $row['team']?->name }}</span></span><strong class="tabular-nums">{{ $row['yellow_cards'] }} K · {{ $row['red_cards'] }} KM</strong></li>@endforeach</ol></section>@endif
+@if($matches->isNotEmpty())<h2 class="mt-10 mb-4 text-xl font-bold">Hasil terbaru</h2><div class="space-y-2">@foreach($matches as $match)<article class="flex flex-wrap items-center justify-between gap-3 border-b border-border py-4"><p class="font-semibold"><a class="underline" href="{{ route('public.matches.show', $match) }}">{{ $match->homeTeam?->team?->name }} vs {{ $match->awayTeam?->team?->name }}</a></p><p class="tabular-nums font-bold">{{ $match->home_score }} — {{ $match->away_score }}</p></article>@endforeach</div>@endif
+@endsection
