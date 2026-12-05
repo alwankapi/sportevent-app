@@ -1,8 +1,10 @@
-<x-layouts.operator :title="$title ?? 'Konsol Operator'" :subtitle="auth()->user()?->name">
-  <div class="space-y-4">
+@extends('layouts.admin')
+
+@section('content')
+  <div class="w-full min-w-0 space-y-4">
     <div>
       <p class="label">Penugasan Pertandingan</p>
-      <h1 id="content" tabindex="-1" class="display mt-1 text-4xl text-midnight">Daftar Pertandingan</h1>
+      <h1 class="display mt-1 text-4xl text-midnight">Daftar Pertandingan</h1>
       <p class="mt-2 text-sm text-muted">Pilih pertandingan yang ditugaskan untuk mengelola DSP atau memperbarui skor langsung.</p>
     </div>
 
@@ -27,10 +29,10 @@
               {{ $match->competition->event->name }} · {{ $match->competition->name }}
             </p>
 
-            <div class="mt-3 flex items-center justify-between gap-3">
-              <p class="text-base font-semibold text-midnight">{{ $match->homeTeam?->team?->name ?? 'TBA' }}</p>
-              <span class="display num text-3xl text-midnight">{{ $match->home_score ?? 0 }} – {{ $match->away_score ?? 0 }}</span>
-              <p class="text-right text-base font-semibold text-midnight">{{ $match->awayTeam?->team?->name ?? 'TBA' }}</p>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <p class="min-w-0 flex-1 break-words text-base font-semibold text-midnight">{{ $match->homeTeam?->team?->name ?? 'TBA' }}</p>
+              <span class="display num shrink-0 whitespace-nowrap text-3xl text-midnight">{{ $match->home_score ?? 0 }} – {{ $match->away_score ?? 0 }}</span>
+              <p class="min-w-0 flex-1 break-words text-right text-base font-semibold text-midnight">{{ $match->awayTeam?->team?->name ?? 'TBA' }}</p>
             </div>
 
             <p class="num mt-3 text-xs text-muted">
@@ -55,20 +57,4 @@
       </div>
     @endif
   </div>
-
-  <x-slot:footer>
-    <div class="flex items-center justify-between gap-3">
-      @if(auth()->user()->hasPermission('platform.dashboard.view'))
-        <a href="{{ route('internal.dashboard') }}" class="text-sm font-semibold text-midnight underline">← Dashboard Admin</a>
-      @else
-        <span class="text-xs text-muted">Area Operator Pertandingan</span>
-      @endif
-      <form method="POST" action="{{ route('logout') }}">
-        @csrf
-        <button type="submit" class="min-h-11 rounded-full border border-line px-4 text-sm font-semibold text-midnight hover:bg-line-subtle">
-          Logout
-        </button>
-      </form>
-    </div>
-  </x-slot:footer>
-</x-layouts.operator>
+@endsection

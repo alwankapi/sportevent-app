@@ -216,6 +216,7 @@ class PhaseBOperationalDashboardTest extends TestCase
 
         $this->get(route('internal.operator.home'))
             ->assertOk()
+            ->assertSee('aria-label="Pengelola"', false)
             ->assertSee('Rajawali FC')
             ->assertSee('Banteng FC')
             ->assertDontSee('Kijang FC')

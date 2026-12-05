@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
 
         if (app()->isLocal()) {
             $this->call(DemoAdminSeeder::class);
+            $this->call(DemoOperatorSeeder::class);
         }
     }
 }

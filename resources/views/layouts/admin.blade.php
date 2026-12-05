@@ -35,7 +35,7 @@
     <aside data-admin-nav class="admin-aside on-dark bg-midnight text-on-dark-muted p-4 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:p-6">
         <div class="flex items-center justify-between gap-3 lg:block">
             <div class="min-w-0">
-                <a href="{{ route('public.home') }}" class="inline-flex min-h-11 items-center gap-2 font-bold tracking-tight text-white hover:text-lime transition-colors">
+                <a href="{{ route('public.home') }}" class="inline-flex min-h-11 items-center gap-2 font-bold tracking-tight text-white hover:text-lime transition-colors text-sm">
                     <img src="{{ asset('media/logo-bananusportevent.svg') }}?v=2" alt="" class="w-8 h-8 shrink-0" aria-hidden="true">
                     <span class="break-all">BANANU<span class="text-lime">SPORT</span>EVENT</span>
                 </a>

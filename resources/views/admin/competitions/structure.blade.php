@@ -17,6 +17,18 @@
   @if(session('status'))
     <p role="status" class="rounded-card border border-success/30 bg-success/10 p-4 text-sm font-semibold text-success">{{ session('status') }}</p>
   @endif
+  @if(session('competition_created') && auth()->user()->hasPermission('users.view'))
+    <section class="flex flex-col gap-4 rounded-card border border-line bg-white p-5 sm:flex-row sm:items-center sm:justify-between" aria-labelledby="event-assignment-heading">
+      <div class="min-w-0">
+        <p class="label">Langkah opsional</p>
+        <h2 id="event-assignment-heading" class="mt-1 text-lg font-semibold text-midnight">Penugasan event dikelola terpisah</h2>
+        <p class="mt-1 text-sm text-muted">Atur akses pengelola pada halaman Penugasan Event. Penugasan berlaku untuk event, bukan per kompetisi.</p>
+      </div>
+      <x-ui.button variant="secondary" href="{{ route('internal.event-assignments.index') }}" class="shrink-0">
+        Kelola Penugasan Event
+      </x-ui.button>
+    </section>
+  @endif
   @if($errors->any())
     <div role="alert" class="rounded-card border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
       <ul class="list-disc pl-5">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>

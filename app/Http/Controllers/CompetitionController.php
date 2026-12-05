@@ -69,7 +69,8 @@ class CompetitionController extends Controller
         $competition = Competition::create($data);
 
         return to_route('internal.competitions.structure', $competition)
-            ->with('status', 'Kompetisi berhasil ditambahkan.');
+            ->with('status', 'Kompetisi berhasil ditambahkan.')
+            ->with('competition_created', true);
     }
 
     public function edit(Request $request, Competition $competition): View
