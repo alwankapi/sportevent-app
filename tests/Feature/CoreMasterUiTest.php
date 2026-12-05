@@ -40,7 +40,13 @@ class CoreMasterUiTest extends TestCase
             $this->get($url.'/create')->assertOk()->assertSee('name="_token"', false)->assertSee('Simpan');
             $this->post($url, $payload)->assertRedirect($url)->assertSessionHas('status');
             $model = CoreAccess::MODELS[$resource]::firstOrFail();
-            $this->get($url)->assertOk()->assertSee($payload['name'] ?? $payload['full_name'])->assertDontSee('<script>Sport</script>', false);
+            $this->get($url)->assertOk()
+                ->assertSee($payload['name'] ?? $payload['full_name'])
+                ->assertSee('>Aksi</th>', false)
+                ->assertSee('popovertarget="master-actions-'.$resource.'-'.$model->id.'"', false)
+                ->assertSee('id="master-actions-'.$resource.'-'.$model->id.'" popover="auto"', false)
+                ->assertDontSee('>Tindakan</th>', false)
+                ->assertDontSee('<script>Sport</script>', false);
             $this->get($url.'/'.$model->id.'/edit')->assertOk()->assertSee('name="_method"', false);
             $this->put($url.'/'.$model->id, $payload)->assertRedirect($url);
             $this->post($url.'/'.$model->id.'/archive')->assertSessionHasErrors('confirm_archive');

@@ -53,10 +53,65 @@ class Phase5RegistrationTest extends TestCase
             'privacy_notice_version' => 'privacy-2026-11',
             'privacy_accepted' => '1',
             'players' => [
-                ['full_name' => 'Raka Pratama', 'jersey_number' => '10', 'position' => 'Forward'],
-                ['full_name' => 'Bima Saputra', 'jersey_number' => '11', 'position' => 'Midfielder'],
+                ['full_name' => 'Raka Pratama', 'jersey_number' => '10', 'position' => 'Forward', 'nik' => '0123456789012345', 'photo' => UploadedFile::fake()->image('photo.png'), 'ktp' => UploadedFile::fake()->image('ktp.png')],
+                ['full_name' => 'Bima Saputra', 'jersey_number' => '11', 'position' => 'Midfielder', 'nik' => '0123456789012346', 'photo' => UploadedFile::fake()->image('photo.png'), 'ktp' => UploadedFile::fake()->image('ktp.png')],
             ],
         ];
+    }
+
+    public function test_player_documents_require_permission_and_belong_to_submission(): void
+    {
+        Storage::fake('local');
+        $competition = $this->competition();
+        $this->post(route('public.registrations.store', $competition), $this->payload((string) Str::uuid()))
+            ->assertSessionHasNoErrors();
+        $submission = TeamRegistrationSubmission::firstOrFail();
+        $player = $submission->players()->firstOrFail();
+        $url = route('internal.registration-submissions.players.document', [$submission, $player, 'ktp']);
+        $this->get($url)->assertRedirect(route('login'));
+        $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
+
+        $this->seed(RolePermissionSeeder::class);
+        $admin = User::factory()->create();
+        $admin->roles()->attach(Role::where('code', 'super_admin')->firstOrFail());
+        $this->actingAs($admin)->get($url)->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+        $other = $submission->replicate(['idempotency_key']);
+        $other->idempotency_key = (string) Str::uuid();
+        $other->save();
+        $this->get(route('internal.registration-submissions.players.document', [$other, $player, 'ktp']))->assertNotFound();
+        $this->get(route('internal.registration-submissions.players.document', [$submission, $player, 'photo']))->assertOk();
+        $photoUrl = route('internal.registration-submissions.players.document', [$submission, $player, 'photo']);
+        $this->get(route('internal.registration-submissions.show', $submission))->assertOk()
+            ->assertSee($player->nik)
+            ->assertSee('src="'.$photoUrl.'"', false)
+            ->assertSee('alt="Pas foto '.e($player->full_name).'"', false)
+            ->assertSee('Periksa KTP')
+            ->assertSee('<dialog id="player-document-dialog"', false)
+            ->assertSee('aria-haspopup="dialog"', false)
+            ->assertSee('data-document-url="'.$photoUrl.'"', false)
+            ->assertSee('data-document-url="'.$url.'"', false)
+            ->assertSee('Coba lagi')
+            ->assertDontSee('target="_blank"', false);
+
+        $submission->players()->update(['photo_path' => null, 'ktp_path' => null, 'nik' => null]);
+        $this->get(route('internal.registration-submissions.show', $submission))->assertOk()
+            ->assertSee('Pas foto belum tersedia')
+            ->assertSee('Foto KTP belum tersedia')
+            ->assertDontSee('src="'.$photoUrl.'"', false);
+    }
+
+    public function test_player_identity_is_required_and_invalid_nik_is_not_flashed(): void
+    {
+        $competition = $this->competition();
+        $payload = $this->payload((string) Str::uuid());
+        $payload['players'][0]['nik'] = '123';
+        unset($payload['players'][0]['photo'], $payload['players'][0]['ktp']);
+        $this->post(route('public.registrations.store', $competition), $payload)
+            ->assertSessionHasErrors(['players.0.nik', 'players.0.photo', 'players.0.ktp']);
+        $this->assertNull(session('_old_input.players'));
+        $this->assertDatabaseCount('team_registration_submissions', 0);
     }
 
     public function test_open_competition_renders_public_registration_form_and_title(): void
@@ -93,10 +148,10 @@ class Phase5RegistrationTest extends TestCase
         $logoUrl = route('internal.registration-submissions.logo', $submission);
         $this->get($logoUrl)->assertRedirect(route('login'));
         $this->post($url, $payload)->assertRedirect()->assertSessionHasNoErrors();
-        $this->assertCount(1, Storage::disk('local')->allFiles());
+        $this->assertCount(5, Storage::disk('local')->allFiles());
         $payload['team_logo'] = UploadedFile::fake()->image('different.png', 64, 64);
         $this->post($url, $payload)->assertStatus(409);
-        $this->assertCount(1, Storage::disk('local')->allFiles());
+        $this->assertCount(5, Storage::disk('local')->allFiles());
 
         $this->seed(RolePermissionSeeder::class);
         $admin = User::factory()->create();

@@ -30,6 +30,13 @@ class PublicRegistrationController extends Controller
         if ($request->hasFile('team_logo')) {
             $validated['team_logo_hash'] = hash_file('sha256', $request->file('team_logo')->getRealPath());
         }
+        foreach ($validated['players'] as &$player) {
+            foreach (['photo', 'ktp'] as $field) {
+                $player[$field.'_hash'] = hash_file('sha256', $player[$field]->getRealPath());
+                unset($player[$field]);
+            }
+        }
+        unset($player);
         $validated['competition_id'] = $competition->id;
         $canonical = json_encode($validated, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $hash = hash('sha256', $canonical);
@@ -57,8 +64,9 @@ class PublicRegistrationController extends Controller
             }
         }
 
+        $storedPaths = [];
         try {
-            $submission = DB::transaction(function () use ($competition, $key, $hash, $request, $logoPath): TeamRegistrationSubmission {
+            $submission = DB::transaction(function () use ($competition, $key, $hash, $request, $logoPath, &$storedPaths): TeamRegistrationSubmission {
                 $competition = Competition::query()->lockForUpdate()->findOrFail($competition->id);
                 abort_unless($competition->isRegistrationOpen(), 404);
 
@@ -86,16 +94,28 @@ class PublicRegistrationController extends Controller
                 ]);
 
                 foreach ($request->validated('players') as $player) {
+                    $paths = [];
+                    foreach (['photo', 'ktp'] as $field) {
+                        $path = $player[$field]->store('registration-players', 'local');
+                        if ($path === false) {
+                            throw ValidationException::withMessages(['players' => 'Dokumen pemain gagal disimpan. Silakan coba lagi.']);
+                        }
+                        $storedPaths[] = $path;
+                        $paths[$field.'_path'] = $path;
+                    }
                     $submission->players()->create([
                         'full_name' => $player['full_name'],
                         'jersey_number' => $player['jersey_number'],
                         'position' => $player['position'],
+                        'nik' => $player['nik'],
+                        ...$paths,
                     ]);
                 }
 
                 return $submission;
             });
         } catch (Throwable $exception) {
+            Storage::disk('local')->delete($storedPaths);
             if ($logoPath !== null) {
                 Storage::disk('local')->delete($logoPath);
             }

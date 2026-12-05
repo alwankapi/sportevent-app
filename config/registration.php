@@ -2,7 +2,7 @@
 
 return [
     // Naikkan saat teks pemberitahuan privasi berubah; tersimpan bersama persetujuan tiap pengajuan.
-    'privacy_policy_version' => '2026-12-01',
+    'privacy_policy_version' => '2026-12-05',
 
     // Default batas jumlah pemain. Regulasi kompetisi dapat menimpa lewat $competition->settings['roster_min'|'roster_max'].
     'roster_min' => 1,

@@ -38,7 +38,7 @@
           <tr>
             <th scope="col" class="p-4">Nama</th>
             <th scope="col" class="p-4">Status</th>
-            <th scope="col" class="p-4">Tindakan</th>
+            <th scope="col" class="p-4">Aksi</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-line-subtle">
@@ -63,7 +63,9 @@
                 </span>
               </td>
               <td class="p-4">
-                <div class="flex flex-wrap items-center gap-3">
+                @if(auth()->user()->can('update', $item) || (auth()->user()->can('archive', $item) && ($resource === 'sports' ? $item->is_active : $item->status !== 'archived')))
+                <x-ui.action-menu :id="'master-actions-'.$resource.'-'.$item->id" :label="'Aksi '.($item->name ?? $item->full_name)">
+                <div class="space-y-1">
                   @can('update', $item)
                     <a class="inline-flex min-h-11 items-center font-semibold text-midnight underline hover:text-muted" href="{{ route('internal.masters.edit', [$resource, $item->id]) }}">
                       Ubah <span class="visually-hidden">{{ $item->name ?? $item->full_name }}</span>
@@ -95,6 +97,10 @@
                     </details>
                   @endif
                 @endcan
+                </x-ui.action-menu>
+                @else
+                  <span class="text-muted">—</span>
+                @endif
               </td>
             </tr>
           @endforeach

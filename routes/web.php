@@ -90,6 +90,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             Route::get('/', [RegistrationReviewController::class, 'index'])->name('index');
             Route::get('/{submission}', [RegistrationReviewController::class, 'show'])->name('show');
             Route::get('/{submission}/logo', [RegistrationReviewController::class, 'logo'])->name('logo');
+            Route::get('/{submission}/players/{player}/{document}', [RegistrationReviewController::class, 'playerDocument'])->whereNumber('player')->where('document', 'photo|ktp')->name('players.document');
             Route::post('/{submission}/approve', [RegistrationReviewController::class, 'approve'])->name('approve');
             Route::post('/{submission}/reject', [RegistrationReviewController::class, 'reject'])->name('reject');
         });

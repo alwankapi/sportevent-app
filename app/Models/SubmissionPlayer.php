@@ -10,12 +10,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'team_registration_submission_id', 'full_name', 'jersey_number',
-    'position', 'approved_competition_roster_id',
+    'position', 'approved_competition_roster_id', 'nik', 'photo_path', 'ktp_path',
 ])]
 class SubmissionPlayer extends Model
 {
     /** @use HasFactory<SubmissionPlayerFactory> */
     use HasFactory;
+
+    protected $hidden = ['nik', 'photo_path', 'ktp_path'];
+
+    protected function casts(): array
+    {
+        return ['nik' => 'encrypted'];
+    }
 
     public function submission(): BelongsTo
     {

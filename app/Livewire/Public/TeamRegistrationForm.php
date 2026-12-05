@@ -75,6 +75,10 @@ class TeamRegistrationForm extends Component
                 'full_name' => (string) ($player['full_name'] ?? ''),
                 'jersey_number' => (string) ($player['jersey_number'] ?? ''),
                 'position' => (string) ($player['position'] ?? ''),
+                'nik' => (string) ($player['nik'] ?? ''),
+                'photo' => null,
+                'ktp' => null,
+                'key' => (string) Str::uuid(),
             ])->all();
         } else {
             $this->players = [$this->blankPlayer()];
@@ -91,7 +95,7 @@ class TeamRegistrationForm extends Component
      */
     private function blankPlayer(): array
     {
-        return ['full_name' => '', 'jersey_number' => '', 'position' => ''];
+        return ['full_name' => '', 'jersey_number' => '', 'position' => '', 'nik' => '', 'photo' => null, 'ktp' => null, 'key' => (string) Str::uuid()];
     }
 
     public function isOpen(): bool
@@ -160,6 +164,9 @@ class TeamRegistrationForm extends Component
             'contact_phone' => ['required', 'regex:/^(\+62|62|0)8[1-9][0-9]{6,11}$/'],
             'contact_email' => ['nullable', 'email', 'max:191'],
             'players' => ['required', 'array', "min:{$min}", "max:{$max}"],
+            'players.*.nik' => ['required', 'string', 'regex:/^[0-9]{16}$/', 'distinct'],
+            'players.*.photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=4096,max_height=4096'],
+            'players.*.ktp' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=4096,max_height=4096'],
             'players.*.full_name' => ['required', 'string', 'min:2', 'max:160'],
             'players.*.jersey_number' => ['required', 'integer', 'between:0,99', 'distinct'],
             'players.*.position' => ['required', Rule::in($this->positions())],
@@ -189,6 +196,9 @@ class TeamRegistrationForm extends Component
             $attributes["players.{$i}.full_name"] = "nama pemain {$n}";
             $attributes["players.{$i}.jersey_number"] = "nomor punggung pemain {$n}";
             $attributes["players.{$i}.position"] = "posisi pemain {$n}";
+            $attributes["players.{$i}.nik"] = "NIK pemain {$n}";
+            $attributes["players.{$i}.photo"] = "pas foto pemain {$n}";
+            $attributes["players.{$i}.ktp"] = "foto KTP pemain {$n}";
         }
 
         return $attributes;
@@ -201,6 +211,13 @@ class TeamRegistrationForm extends Component
     {
         return [
             'required' => 'Isi :attribute.',
+            'players.*.nik.regex' => 'NIK harus terdiri dari 16 digit angka.',
+            'players.*.nik.distinct' => 'NIK tidak boleh sama dengan pemain lain.',
+            'image' => ':attribute harus berupa gambar yang valid.',
+            'mimes' => 'Format :attribute harus JPG, PNG, atau WebP.',
+            'players.*.photo.max' => 'Ukuran pas foto maksimal 2 MB.',
+            'players.*.ktp.max' => 'Ukuran foto KTP maksimal 2 MB.',
+            'dimensions' => 'Dimensi :attribute maksimal 4096 × 4096 piksel.',
             'team_logo.image' => 'Logo tim harus berupa file gambar yang valid.',
             'team_logo.mimes' => 'Format logo tim harus JPG, PNG, atau WebP.',
             'team_logo.max' => 'Ukuran logo tim maksimal 2 MB.',
@@ -268,6 +285,11 @@ class TeamRegistrationForm extends Component
             $submission = $this->persist();
         } catch (UniqueConstraintViolationException) {
             $submission = $this->findExisting();
+        } catch (Throwable $exception) {
+            report($exception);
+            $this->addError('form', 'Pengajuan belum dapat disimpan. Data Anda masih tersedia, silakan coba kirim lagi.');
+
+            return;
         }
 
         if (! $submission) {
@@ -322,6 +344,9 @@ class TeamRegistrationForm extends Component
                 'full_name' => trim((string) $player['full_name']),
                 'jersey_number' => (string) (int) $player['jersey_number'],
                 'position' => (string) $player['position'],
+                'nik' => $player['nik'],
+                'photo_hash' => hash_file('sha256', $player['photo']->getRealPath()),
+                'ktp_hash' => hash_file('sha256', $player['ktp']->getRealPath()),
             ])->values()->all(),
         ];
         if ($logoPath !== null) {
@@ -329,8 +354,9 @@ class TeamRegistrationForm extends Component
         }
         $requestHash = hash('sha256', json_encode($canonicalPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 
+        $storedPaths = [];
         try {
-            return DB::transaction(function () use ($logoPath, $requestHash): TeamRegistrationSubmission {
+            return DB::transaction(function () use ($logoPath, $requestHash, &$storedPaths): TeamRegistrationSubmission {
                 $competition = Competition::query()->lockForUpdate()->findOrFail($this->competition->id);
                 abort_unless($competition->isRegistrationOpen(), 404);
 
@@ -357,15 +383,29 @@ class TeamRegistrationForm extends Component
                     'submitted_at' => now(),
                 ]);
 
-                $submission->players()->createMany(collect($this->players)->map(fn (array $player): array => [
-                    'full_name' => trim((string) $player['full_name']),
-                    'jersey_number' => (string) (int) $player['jersey_number'],
-                    'position' => (string) $player['position'],
-                ])->all());
+                foreach ($this->players as $player) {
+                    $paths = [];
+                    foreach (['photo', 'ktp'] as $field) {
+                        $path = $player[$field]->store('registration-players', 'local');
+                        if ($path === false) {
+                            throw new \RuntimeException('Dokumen pemain gagal disimpan.');
+                        }
+                        $storedPaths[] = $path;
+                        $paths[$field.'_path'] = $path;
+                    }
+                    $submission->players()->create([
+                        'full_name' => trim((string) $player['full_name']),
+                        'jersey_number' => (string) (int) $player['jersey_number'],
+                        'position' => (string) $player['position'],
+                        'nik' => $player['nik'],
+                        ...$paths,
+                    ]);
+                }
 
                 return $submission;
             });
         } catch (Throwable $exception) {
+            Storage::disk('local')->delete($storedPaths);
             if ($logoPath !== null) {
                 Storage::disk('local')->delete($logoPath);
             }

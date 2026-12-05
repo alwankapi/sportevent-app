@@ -1,3 +1,4 @@
+import { initSelectDropdowns } from './select-dropdown';
 import '@fontsource/anton';
 import '@fontsource-variable/inter';
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
@@ -444,5 +445,6 @@ const bootstrapPage = () => {
 document.addEventListener('livewire:navigating', runCleanups);
 document.addEventListener('livewire:navigated', bootstrapPage);
 
+initSelectDropdowns();
 Livewire.start();
 bootstrapPage();

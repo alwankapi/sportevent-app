@@ -23,6 +23,7 @@ class TeamRegistrationFormTest extends TestCase
     {
         parent::setUp();
         RateLimiter::clear('x');
+        Storage::fake('local');
     }
 
     private function openCompetition(): Competition
@@ -40,8 +41,10 @@ class TeamRegistrationFormTest extends TestCase
             ->set('contact_phone', $phone)
             ->set('contact_email', 'budi@example.test')
             ->set('players', [
-                ['full_name' => 'Andi Pratama', 'jersey_number' => 7, 'position' => 'Kiper'],
+                ['full_name' => 'Andi Pratama', 'jersey_number' => 7, 'position' => 'Kiper', 'nik' => '0123456789012345'],
             ])
+            ->set('players.0.photo', UploadedFile::fake()->image('photo.png'))
+            ->set('players.0.ktp', UploadedFile::fake()->image('ktp.png'))
             ->set('consent', true);
     }
 
@@ -71,6 +74,9 @@ class TeamRegistrationFormTest extends TestCase
                 'players.0.full_name',
                 'players.0.jersey_number',
                 'players.0.position',
+                'players.0.nik',
+                'players.0.photo',
+                'players.0.ktp',
                 'consent',
             ]);
     }
@@ -131,6 +137,13 @@ class TeamRegistrationFormTest extends TestCase
         $this->assertCount(1, $submission->players);
         $this->assertSame('Andi Pratama', $submission->players->first()->full_name);
         $this->assertSame('7', $submission->players->first()->jersey_number);
+        $player = $submission->players->first();
+        $this->assertSame('0123456789012345', $player->nik);
+        $this->assertNotSame($player->nik, $player->getRawOriginal('nik'));
+        Storage::disk('local')->assertExists([$player->photo_path, $player->ktp_path]);
+        foreach (['nik', 'photo_path', 'ktp_path'] as $field) {
+            $this->assertArrayNotHasKey($field, $player->toArray());
+        }
         $this->assertSame(0, Team::count());
         $this->assertSame(0, Player::count());
 
@@ -205,6 +218,19 @@ class TeamRegistrationFormTest extends TestCase
         )->call('submit')->assertHasErrors('form');
 
         $this->assertDatabaseCount('team_registration_submissions', 3);
+    }
+
+    public function test_rejects_invalid_player_identity_and_uploads(): void
+    {
+        $component = Livewire::test(TeamRegistrationForm::class, ['competition' => $this->openCompetition()]);
+        $this->fillValid($component)
+            ->set('players.0.nik', '123456789012345x')
+            ->set('players.0.photo', UploadedFile::fake()->image('photo.png')->size(2049))
+            ->set('players.0.ktp', UploadedFile::fake()->createWithContent('ktp.png', 'not an image'))
+            ->call('submit')
+            ->assertHasErrors(['players.0.nik', 'players.0.photo', 'players.0.ktp'])
+            ->assertSee('NIK harus terdiri dari 16 digit angka.');
+        $this->assertDatabaseCount('team_registration_submissions', 0);
     }
 
     public function test_privacy_page_is_accessible(): void

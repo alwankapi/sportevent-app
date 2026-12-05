@@ -1,7 +1,7 @@
 {{-- Kartu sorotan. $match = view model dari controller; komponen tidak query DB. --}}
 @props(['match'])
 <article {{ $attributes->class('on-dark card-interactive rounded-[28px] border border-graphite-soft/60 bg-midnight p-8 text-white') }}>
-  <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-6 text-center">
+  <div class="grid grid-cols-1 items-center gap-6 text-center sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
     <div class="transition-transform duration-200 hover:scale-[1.03]"><x-match.team-logo :team="$match['home']" :size="88" /><b class="mt-3 block">{{ $match['home']['name'] }}</b></div>
     <div>
       <x-match.status-badge :status="$match['status']" />

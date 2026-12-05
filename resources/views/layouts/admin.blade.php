@@ -34,7 +34,7 @@
     @endphp
     <aside data-admin-nav class="admin-aside on-dark bg-midnight text-on-dark-muted p-4 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:p-6">
         <div class="flex items-center justify-between gap-3 lg:block">
-            <div class="min-w-0">
+            <div class="min-w-0 wrap-anywhere">
                 <a href="{{ route('public.home') }}" class="inline-flex min-h-11 items-center gap-2 font-bold tracking-tight text-white hover:text-lime transition-colors text-sm">
                     <img src="{{ asset('media/logo-bananusportevent.svg') }}?v=2" alt="" class="w-8 h-8 shrink-0" aria-hidden="true">
                     <span class="break-all">BANANU<span class="text-lime">SPORT</span>EVENT</span>
@@ -49,7 +49,7 @@
                 <ul id="admin-menu" data-admin-menu popover="auto" class="admin-menu space-y-1 text-sm">
                     @can('platform.dashboard.view')
                         <li>
-                            <x-admin.sidebar-link href="{{ route('internal.dashboard') }}" :active="request()->routeIs('internal.dashboard')">
+                            <x-admin.sidebar-link icon="dashboard" href="{{ route('internal.dashboard') }}" :active="request()->routeIs('internal.dashboard')">
                                 Dashboard
                             </x-admin.sidebar-link>
                         </li>
@@ -57,7 +57,7 @@
                     @foreach(\App\Http\Controllers\CoreMasterPageController::LABELS as $key => $label)
                         @if(\App\Support\CoreAccess::allows($user, $key, 'view'))
                             <li>
-                                <x-admin.sidebar-link href="{{ route('internal.masters.index', $key) }}" :active="request()->route('resource') === $key">
+                                <x-admin.sidebar-link :icon="$key" href="{{ route('internal.masters.index', $key) }}" :active="request()->route('resource') === $key">
                                     {{ $label }}
                                 </x-admin.sidebar-link>
                             </li>
@@ -65,33 +65,33 @@
                     @endforeach
                     @if($canRegistrations)
                         <li>
-                            <x-admin.sidebar-link href="{{ route('internal.registration-submissions.index') }}" :active="request()->routeIs('internal.registration-submissions.*')">
+                            <x-admin.sidebar-link icon="registrations" href="{{ route('internal.registration-submissions.index') }}" :active="request()->routeIs('internal.registration-submissions.*')">
                                 Pendaftaran Tim
                             </x-admin.sidebar-link>
                         </li>
                     @endif
                     @if($canCompetitions)
                         <li>
-                            <x-admin.sidebar-link href="{{ route('internal.competitions.index') }}" :active="request()->routeIs('internal.competitions.*')">
+                            <x-admin.sidebar-link icon="competitions" href="{{ route('internal.competitions.index') }}" :active="request()->routeIs('internal.competitions.*')">
                                 Kelola Kompetisi
                             </x-admin.sidebar-link>
                         </li>
                     @endif
                     @if($canOperator)
                         <li>
-                            <x-admin.sidebar-link href="{{ route('internal.operator.home') }}" :active="request()->routeIs('internal.operator.home')">
+                            <x-admin.sidebar-link icon="operator" href="{{ route('internal.operator.home') }}" :active="request()->routeIs('internal.operator.home')">
                                 Konsol Operator
                             </x-admin.sidebar-link>
                         </li>
                     @endif
                     @if($user->hasPermission('users.view'))
                         <li>
-                            <x-admin.sidebar-link href="{{ route('internal.users.index') }}" :active="request()->routeIs('internal.users.*')">
+                            <x-admin.sidebar-link icon="accounts" href="{{ route('internal.users.index') }}" :active="request()->routeIs('internal.users.*')">
                                 Akun Internal
                             </x-admin.sidebar-link>
                         </li>
                         <li>
-                            <x-admin.sidebar-link href="{{ route('internal.event-assignments.index') }}" :active="request()->routeIs('internal.event-assignments.*')">
+                            <x-admin.sidebar-link icon="assignments" href="{{ route('internal.event-assignments.index') }}" :active="request()->routeIs('internal.event-assignments.*')">
                                 Penugasan Event
                             </x-admin.sidebar-link>
                         </li>
@@ -99,7 +99,10 @@
                     <li class="pt-3 border-t border-white/10 mt-3">
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
-                            <button type="submit" class="inline-flex min-h-11 w-full items-center rounded-full px-4 py-2.5 text-left text-white hover:bg-graphite hover:text-lime transition-colors">
+                            <button type="submit" class="inline-flex min-h-11 w-full items-center gap-3 rounded-full px-4 py-2.5 text-left text-white hover:bg-graphite hover:text-lime transition-colors">
+                                <svg class="size-5 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 m7 14 5-5-5-5 M21 12H9" />
+                                </svg>
                                 Logout
                             </button>
                         </form>
@@ -115,7 +118,7 @@
                 <livewire:admin.event-switcher />
             </div>
         </header>
-        <main id="content" class="motion-page-enter flex-1 p-4 sm:p-8">@yield('content')</main>
+        <main id="content" tabindex="-1" class="motion-page-enter min-w-0 flex-1 p-4 sm:p-6 xl:p-8">@yield('content')</main>
     </div>
 </body>
 </html>

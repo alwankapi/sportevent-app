@@ -13,12 +13,12 @@
     <section class="mt-8 space-y-6 rounded-card bg-white p-6 sm:p-8">
       <div class="space-y-2">
         <h2 class="display text-2xl text-midnight">1. Data yang dikumpulkan</h2>
-        <p class="text-[15px] leading-relaxed text-muted">Saat mendaftarkan tim tanpa akun, sistem mengumpulkan identitas tim (nama tim, logo opsional, organisasi, kota), kontak penanggung jawab (nama, nomor seluler/WhatsApp, email opsional), serta daftar awal pemain (nama lengkap, nomor punggung, posisi).</p>
+        <p class="text-[15px] leading-relaxed text-muted">Saat mendaftarkan tim tanpa akun, sistem mengumpulkan identitas tim (nama tim, logo opsional, organisasi, kota), kontak penanggung jawab (nama, nomor seluler/WhatsApp, email opsional), serta daftar awal pemain (nama lengkap, nomor punggung, posisi, NIK, pas foto, dan foto KTP). NIK, pas foto, dan foto KTP wajib untuk verifikasi identitas pemain. Pendaftar harus memiliki izin pemain atau wali yang sah untuk mengirim data tersebut.</p>
       </div>
 
       <div class="space-y-2">
         <h2 class="display text-2xl text-midnight">2. Kerahasiaan kontak</h2>
-        <p class="text-[15px] leading-relaxed text-muted">Kontak penanggung jawab bersifat <strong class="text-midnight">privat</strong>. Informasi kontak hanya diakses oleh administrator atau panitia penyelenggara yang berwenang untuk keperluan verifikasi pendaftaran dan tidak ditampilkan di halaman publik maupun dokumen daftar susunan pemain (DSP).</p>
+        <p class="text-[15px] leading-relaxed text-muted">Kontak penanggung jawab, NIK, pas foto, dan foto KTP bersifat <strong class="text-midnight">privat</strong>. NIK disimpan terenkripsi; dokumen disimpan di penyimpanan privat dan hanya diakses admin berwenang untuk verifikasi, bukan untuk publikasi atau PDF DSP. Informasi kontak hanya diakses oleh administrator atau panitia penyelenggara yang berwenang untuk keperluan verifikasi pendaftaran dan tidak ditampilkan di halaman publik maupun dokumen daftar susunan pemain (DSP).</p>
       </div>
 
       <div class="space-y-2">

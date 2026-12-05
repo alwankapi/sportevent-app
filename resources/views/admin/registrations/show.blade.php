@@ -61,35 +61,94 @@
     </dl>
   </section>
 
-  <section class="rounded-card border border-line bg-white p-6" aria-labelledby="players-heading">
-    <h2 id="players-heading" class="text-lg font-semibold text-midnight">Daftar pemain</h2>
+  <section class="rounded-card border border-line bg-white p-6" aria-labelledby="players-heading"
+           x-data="{ documentUrl: null, documentTitle: '', loading: false, failed: false }"
+           @preview-document="documentTitle = $event.detail.title; loading = true; failed = false; documentUrl = $event.detail.url; $refs.documentDialog.showModal()">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p class="label">Roster pengajuan</p>
+        <h2 id="players-heading" class="display mt-1 text-3xl text-midnight">Daftar pemain</h2>
+      </div>
+      <span class="num rounded-full bg-page px-4 py-2 text-sm font-semibold text-midnight">{{ $submission->players->count() }} pemain</span>
+    </div>
+    <p class="mt-3 text-sm text-muted">Foto dan identitas bersifat privat. Buka dokumen untuk memeriksa detail sebelum menyetujui pengajuan.</p>
     @if($submission->players->isEmpty())
       <div class="mt-4">
         <x-ui.empty-state title="Belum ada pemain" text="Belum ada pemain dalam pengajuan ini." />
       </div>
     @else
-      <div class="mt-4 overflow-x-auto rounded-xl border border-line" role="region" aria-label="Daftar pemain pengajuan" tabindex="0">
-        <table class="w-full text-left text-sm">
-          <caption class="border-b border-line-subtle px-4 py-2 text-left text-xs text-muted">{{ $submission->players->count() }} pemain diajukan.</caption>
-          <thead class="border-b border-line text-xs uppercase tracking-wider text-muted">
-            <tr>
-              <th scope="col" class="p-4">Nama</th>
-              <th scope="col" class="p-4">Nomor punggung</th>
-              <th scope="col" class="p-4">Posisi</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-line-subtle">
-            @foreach($submission->players as $player)
-              <tr class="align-top">
-                <th scope="row" class="p-4 font-semibold text-midnight break-words">{{ $player->full_name }}</th>
-                <td class="num p-4 text-midnight">{{ $player->jersey_number }}</td>
-                <td class="p-4 text-muted">{{ $player->position }}</td>
-              </tr>
-            @endforeach
-          </tbody>
-        </table>
-      </div>
+      <ul class="mt-6 grid gap-4 xl:grid-cols-2" aria-label="Daftar pemain pengajuan">
+        @foreach($submission->players as $player)
+          <li class="flex flex-col overflow-hidden rounded-card border border-line sm:flex-row">
+            <div class="relative flex shrink-0 items-center justify-center bg-page p-4 sm:w-40">
+              @if($player->photo_path)
+                <img src="{{ route('internal.registration-submissions.players.document', [$submission, $player, 'photo']) }}"
+                     alt="Pas foto {{ $player->full_name }}" width="240" height="320" loading="lazy" decoding="async"
+                     class="aspect-3/4 w-32 rounded-xl border border-line object-cover sm:w-full">
+              @else
+                <div class="flex aspect-3/4 w-32 items-center justify-center rounded-xl border border-dashed border-line px-3 text-center text-sm text-muted sm:w-full">
+                  Pas foto belum tersedia
+                </div>
+              @endif
+              <span class="on-dark num absolute bottom-3 right-3 rounded-full bg-midnight px-3 py-1 text-sm font-semibold text-white" aria-label="Nomor punggung {{ $player->jersey_number }}">#{{ $player->jersey_number }}</span>
+            </div>
+            <div class="flex min-w-0 flex-1 flex-col gap-4 p-5">
+              <div>
+                <p class="label">{{ $player->position }}</p>
+                <h3 class="mt-1 break-words text-lg font-semibold text-midnight">{{ $player->full_name }}</h3>
+              </div>
+              <dl class="rounded-xl bg-page px-4 py-3 text-sm">
+                <dt class="text-xs font-semibold text-muted">NIK privat</dt>
+                <dd class="num mt-1 break-all font-medium text-midnight">{{ $player->nik ?: 'Belum tersedia' }}</dd>
+              </dl>
+              <div class="mt-auto flex flex-wrap gap-2">
+                @if($player->photo_path)
+                  <x-ui.button variant="secondary" aria-haspopup="dialog" aria-controls="player-document-dialog"
+                               data-document-url="{{ route('internal.registration-submissions.players.document', [$submission, $player, 'photo']) }}"
+                               data-document-title="Pas foto {{ $player->full_name }}"
+                               @click="$dispatch('preview-document', { url: $el.dataset.documentUrl, title: $el.dataset.documentTitle })"
+                               :aria-label="'Buka pas foto '.$player->full_name">Buka pas foto</x-ui.button>
+                @endif
+                @if($player->ktp_path)
+                  <x-ui.button variant="secondary" aria-haspopup="dialog" aria-controls="player-document-dialog"
+                               data-document-url="{{ route('internal.registration-submissions.players.document', [$submission, $player, 'ktp']) }}"
+                               data-document-title="Foto KTP {{ $player->full_name }}"
+                               @click="$dispatch('preview-document', { url: $el.dataset.documentUrl, title: $el.dataset.documentTitle })"
+                               :aria-label="'Periksa KTP '.$player->full_name">Periksa KTP</x-ui.button>
+                @else
+                  <p class="flex min-h-12 items-center text-sm text-muted">Foto KTP belum tersedia</p>
+                @endif
+              </div>
+            </div>
+          </li>
+        @endforeach
+      </ul>
     @endif
+
+    <dialog id="player-document-dialog" x-ref="documentDialog" aria-labelledby="player-document-title"
+            class="m-auto max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-card border border-line bg-white p-0 text-midnight backdrop:bg-midnight/70"
+            @click="if ($event.target === $el) { const rect = $el.getBoundingClientRect(); if ($event.clientX < rect.left || $event.clientX > rect.right || $event.clientY < rect.top || $event.clientY > rect.bottom) $el.close(); }"
+            x-on:close="documentUrl = null; loading = false; failed = false">
+      <div class="flex items-start justify-between gap-4 border-b border-line p-5">
+        <div>
+          <p class="label">Dokumen privat</p>
+          <h3 id="player-document-title" class="mt-1 break-words text-lg font-semibold" x-text="documentTitle"></h3>
+        </div>
+        <x-ui.button variant="secondary" autofocus @click="$refs.documentDialog.close()">Tutup</x-ui.button>
+      </div>
+      <div class="bg-page p-4 sm:p-6" :aria-busy="loading">
+        <p x-cloak x-show="loading" role="status" class="py-8 text-center text-sm text-muted">Memuat dokumen…</p>
+        <div x-cloak x-show="failed" role="alert" class="space-y-4 py-8 text-center">
+          <p class="text-sm text-danger">Dokumen gagal dimuat. Periksa koneksi atau izin akses Anda.</p>
+          <x-ui.button variant="secondary" @click="const url = documentUrl; documentUrl = null; failed = false; loading = true; $nextTick(() => documentUrl = url)">Coba lagi</x-ui.button>
+        </div>
+        <template x-if="documentUrl">
+          <img :src="documentUrl" :alt="documentTitle" x-show="!loading && !failed"
+               x-on:load="loading = false" x-on:error="loading = false; failed = true"
+               class="mx-auto max-h-[70dvh] max-w-full rounded-xl object-contain">
+        </template>
+      </div>
+    </dialog>
   </section>
 
   @if($submission->status === 'pending' && $canReview)

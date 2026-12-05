@@ -112,7 +112,7 @@
         @error('players')<p class="text-sm font-medium text-danger" id="field-players">{{ $message }}</p>@enderror
 
         @foreach ($players as $i => $player)
-          <div wire:key="player-{{ $i }}" class="motion-card-enter grid gap-3 rounded-xl border border-line-subtle p-4 transition-colors duration-150 hover:border-line sm:grid-cols-[1fr_96px_1fr_auto] sm:items-end">
+          <div wire:key="player-{{ $player['key'] ?? $i }}" class="motion-card-enter grid gap-3 rounded-xl border border-line-subtle p-4 transition-colors duration-150 hover:border-line sm:grid-cols-[1fr_96px_1fr_auto] sm:items-end">
             <x-form.field id="field-players-{{ $i }}-full_name" name="players.{{ $i }}.full_name" label="Nama pemain {{ $i + 1 }}" required>
               <x-form.input id="field-players-{{ $i }}-full_name" name="players.{{ $i }}.full_name" wire:model.blur="players.{{ $i }}.full_name" required maxlength="160" />
             </x-form.field>
@@ -131,7 +131,24 @@
             </x-form.field>
             <button type="button" wire:click="removePlayer({{ $i }})" @disabled(count($players) === 1)
                     aria-label="Hapus pemain {{ $i + 1 }}"
-                    class="min-h-12 min-w-12 rounded-xl border border-line text-lg text-midnight transition hover:border-midnight disabled:opacity-40">✕</button>
+                    class="min-h-12 min-w-12 rounded-full border border-line text-lg text-midnight transition hover:border-midnight disabled:opacity-40">✕</button>
+            <div class="grid gap-4 sm:col-span-4 sm:grid-cols-2">
+              <x-form.field id="field-players-{{ $i }}-nik" name="players.{{ $i }}.nik" label="NIK pemain {{ $i + 1 }}" hint="Wajib 16 digit angka. Disimpan terenkripsi dan tidak ditampilkan publik." required class="sm:col-span-2">
+                <x-form.input id="field-players-{{ $i }}-nik" name="players.{{ $i }}.nik" wire:model.blur="players.{{ $i }}.nik" inputmode="numeric" autocomplete="off" minlength="16" maxlength="16" pattern="[0-9]{16}" has-hint required />
+              </x-form.field>
+              @foreach (['photo' => 'Pas foto', 'ktp' => 'Foto KTP'] as $document => $label)
+                <x-form.field id="field-players-{{ $i }}-{{ $document }}" name="players.{{ $i }}.{{ $document }}" label="{{ $label }} pemain {{ $i + 1 }}" hint="Wajib. JPG, PNG, atau WebP, maksimal 2 MB dan 4096 × 4096 px. Hanya admin berwenang dapat mengakses." required>
+                  <input id="field-players-{{ $i }}-{{ $document }}" name="players.{{ $i }}.{{ $document }}" type="file" wire:model="players.{{ $i }}.{{ $document }}" accept="image/jpeg,image/png,image/webp" required
+                         aria-invalid="{{ $errors->has('players.'.$i.'.'.$document) ? 'true' : 'false' }}"
+                         aria-describedby="field-players-{{ $i }}-{{ $document }}-hint{{ $errors->has('players.'.$i.'.'.$document) ? ' field-players-'.$i.'-'.$document.'-error' : '' }}"
+                         class="block min-h-12 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-midnight file:mr-3 file:rounded-full file:border-0 file:bg-line-subtle file:px-3 file:py-2 file:text-midnight aria-[invalid=true]:border-danger">
+                  <p wire:loading wire:target="players.{{ $i }}.{{ $document }}" class="mt-2 text-sm text-muted" role="status">Mengunggah {{ strtolower($label) }}…</p>
+                  @if (isset($player[$document]) && $player[$document] instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile)
+                    <p class="mt-2 break-words text-sm text-success" role="status">File dipilih: {{ $player[$document]->getClientOriginalName() }}</p>
+                  @endif
+                </x-form.field>
+              @endforeach
+            </div>
           </div>
         @endforeach
 
@@ -154,7 +171,7 @@
           <p class="num rounded-xl bg-line-subtle p-3 text-sm text-midnight" role="status">Pengiriman dibatasi sementara. Coba lagi sekitar {{ ceil($retryAfter / 60) }} menit lagi. Data Anda tetap di formulir.</p>
         @endif
 
-        <x-ui.button type="submit" class="w-full sm:w-auto" wire:loading.attr="disabled" wire:target="submit,team_logo">
+        <x-ui.button type="submit" class="w-full sm:w-auto" wire:loading.attr="disabled" wire:target="submit,team_logo,players">
           <span wire:loading.remove wire:target="submit">Kirim pengajuan</span>
           <span wire:loading wire:target="submit">Mengirim…</span>
         </x-ui.button>

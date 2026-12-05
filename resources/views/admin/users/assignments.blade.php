@@ -76,7 +76,7 @@
             <th scope="col" class="p-4">Role</th>
             <th scope="col" class="p-4">Masa berlaku</th>
             <th scope="col" class="p-4">Status</th>
-            <th scope="col" class="p-4">Tindakan</th>
+            <th scope="col" class="p-4">Aksi</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-line-subtle">
@@ -102,12 +102,14 @@
               </td>
               <td class="p-4">
                 @if($canManage && $assignment->status === 'active')
+                  <x-ui.action-menu :id="'assignment-actions-'.$assignment->id" :label="'Aksi penugasan '.$assignment->user?->name">
                   <form method="POST" action="{{ route('internal.event-assignments.revoke', $assignment) }}">
                     @csrf
                     <button type="submit" class="inline-flex min-h-11 items-center rounded-full border border-danger px-4 text-xs font-semibold text-danger hover:bg-danger/10">
                       Cabut akses
                     </button>
                   </form>
+                  </x-ui.action-menu>
                 @else
                   <span class="text-xs text-muted">—</span>
                 @endif

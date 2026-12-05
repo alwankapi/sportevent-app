@@ -33,7 +33,7 @@
             <th scope="col" class="p-4">Email</th>
             <th scope="col" class="p-4">Role Platform</th>
             <th scope="col" class="p-4">Status</th>
-            <th scope="col" class="p-4">Tindakan</th>
+            <th scope="col" class="p-4">Aksi</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-line-subtle">
@@ -58,7 +58,8 @@
                 </span>
               </td>
               <td class="p-4">
-                <div class="flex flex-wrap items-center gap-3">
+                @if(auth()->user()->hasPermission('users.update') || (auth()->user()->hasPermission('users.deactivate') && $managed->id !== auth()->id()))
+                <x-ui.action-menu :id="'user-actions-'.$managed->id" :label="'Aksi '.$managed->name">
                   @if(auth()->user()->hasPermission('users.update'))
                     <a href="{{ route('internal.users.edit', $managed) }}" class="inline-flex min-h-11 items-center font-semibold text-midnight underline hover:text-muted">Ubah</a>
                   @endif
@@ -70,7 +71,10 @@
                       </button>
                     </form>
                   @endif
-                </div>
+                </x-ui.action-menu>
+                @else
+                  <span class="text-muted">—</span>
+                @endif
               </td>
             </tr>
           @endforeach

@@ -60,7 +60,7 @@
                 </span>
               </td>
               <td class="p-4">
-                <div class="flex flex-wrap items-center gap-2">
+                <x-ui.action-menu :id="'competition-actions-'.$competition->id" :label="'Aksi '.$competition->name">
                   <a href="{{ route('internal.competitions.structure', $competition) }}" class="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-xs font-semibold text-midnight hover:bg-line-subtle">
                     Struktur <span class="visually-hidden">{{ $competition->name }}</span>
                   </a>
@@ -70,7 +70,7 @@
                   <a href="{{ route('internal.competitions.edit', $competition) }}" class="inline-flex min-h-11 items-center font-semibold text-midnight underline hover:text-muted">
                     Edit <span class="visually-hidden">{{ $competition->name }}</span>
                   </a>
-                </div>
+                </x-ui.action-menu>
               </td>
             </tr>
           @endforeach

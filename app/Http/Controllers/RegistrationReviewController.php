@@ -63,6 +63,20 @@ class RegistrationReviewController extends Controller
         ]);
     }
 
+    public function playerDocument(Request $request, TeamRegistrationSubmission $submission, int $player, string $document): StreamedResponse
+    {
+        $this->authorizeSubmission($request, $submission);
+        abort_unless(in_array($document, ['photo', 'ktp'], true), 404);
+        $submissionPlayer = $submission->players()->findOrFail($player);
+        $path = $submissionPlayer->getAttribute($document.'_path');
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path, null, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function approve(Request $request, TeamRegistrationSubmission $submission): RedirectResponse
     {
         $this->authorizeSubmission($request, $submission, 'review');

@@ -38,7 +38,9 @@
       @endforeach
     </nav>
     <div class="flex shrink-0 items-center gap-2">
-      <x-ui.button variant="ghost" class="hidden whitespace-nowrap lg:inline-flex" href="{{ Route::has('login') ? route('login') : '#' }}" wire:navigate>Masuk</x-ui.button>
+      <div class="hidden lg:block">
+        <x-ui.button variant="ghost" class="whitespace-nowrap" href="{{ Route::has('login') ? route('login') : '#' }}" wire:navigate>Masuk</x-ui.button>
+      </div>
       <button type="button" class="btn-tactile inline-flex size-12 items-center justify-center rounded-full border border-white/25 hover:border-lime lg:hidden" aria-label="Menu" aria-controls="public-mobile-menu" x-bind:aria-expanded="mobileMenuOpen" x-on:click="mobileMenuOpen = !mobileMenuOpen">
         <svg x-show="!mobileMenuOpen" class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         <svg x-show="mobileMenuOpen" x-cloak class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
