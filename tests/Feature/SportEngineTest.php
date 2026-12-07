@@ -76,7 +76,7 @@ class SportEngineTest extends TestCase
         $this->assertSame(3, $revision->previous_result['home_score']);
         $this->assertSame(1, $revision->previous_result['away_score']);
         $this->assertSame($match->home_team_competition_id, $revision->previous_result['winner_team_competition_id']);
-        $this->assertSame($previousSets, $revision->previous_result['sets']);
+        $this->assertSame($this->sortSetKeys($previousSets), $this->sortSetKeys($revision->previous_result['sets']));
         $this->assertSame(0, $revision->new_result['home_score']);
         $this->assertSame(3, $revision->new_result['away_score']);
         $this->assertSame($match->away_team_competition_id, $revision->new_result['winner_team_competition_id']);
@@ -177,6 +177,21 @@ class SportEngineTest extends TestCase
         $this->assertSame($before, $match->fresh()->getAttributes());
         $this->assertSame($beforeSets, $match->fresh()->sets->toArray());
         $this->assertDatabaseCount('match_result_revisions', 1);
+    }
+
+    /**
+     * Normalize set snapshots because JSON columns (e.g. MySQL) may reorder object keys.
+     *
+     * @param  list<array<string, mixed>>  $sets
+     * @return list<array<string, mixed>>
+     */
+    private function sortSetKeys(array $sets): array
+    {
+        return array_map(function (array $set): array {
+            ksort($set);
+
+            return $set;
+        }, $sets);
     }
 
     private function confirmedVolleyball(): array

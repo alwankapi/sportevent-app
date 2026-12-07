@@ -12,9 +12,11 @@ use App\Models\User;
 use Database\Seeders\CoreMasterSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use RuntimeException;
 use Tests\TestCase;
 
 class CoreMasterTest extends TestCase
@@ -152,7 +154,11 @@ class CoreMasterTest extends TestCase
     public function test_audit_failure_rolls_back_master_write(): void
     {
         $this->actingAs($this->admin());
-        DB::statement("CREATE TRIGGER reject_audit BEFORE INSERT ON activity_logs BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END");
+        DB::beforeExecuting(function (string $query): void {
+            if (str_starts_with(strtolower(ltrim($query)), 'insert') && str_contains($query, 'activity_logs')) {
+                throw new RuntimeException('audit unavailable');
+            }
+        });
         $this->postJson('/admin/core/v1/players', ['full_name' => 'Rollback player', 'status' => 'active'])->assertStatus(500);
         $this->assertDatabaseCount('players', 0);
     }
@@ -163,8 +169,8 @@ class CoreMasterTest extends TestCase
         try {
             Team::factory()->create(['slug' => $team->slug]);
             $this->fail('Duplicate slug accepted');
-        } catch (QueryException $exception) {
-            $this->assertStringContainsString('UNIQUE', $exception->getMessage());
+        } catch (UniqueConstraintViolationException) {
+            $this->addToAssertionCount(1);
         }
         try {
             EventUserAssignment::create(['event_id' => 999, 'user_id' => 999, 'role_id' => 999]);

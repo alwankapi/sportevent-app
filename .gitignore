@@ -28,6 +28,7 @@ Thumbs.db
 
 .env.*
 !.env.example
+!.env.production.example
 
 # Local SQLite database dumps
 /bananusport_db

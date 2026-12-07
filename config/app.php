@@ -123,4 +123,21 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Trusted Proxies
+    |--------------------------------------------------------------------------
+    |
+    | Comma-separated proxy IP addresses or CIDR ranges (or "*" to trust the
+    | immediate upstream) placed in front of the application, such as Nginx,
+    | a load balancer, or Cloudflare. Required so request IPs, HTTPS scheme,
+    | and IP-based rate limiting reflect the real client. Empty trusts none.
+    |
+    */
+
+    'trusted_proxies' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('TRUSTED_PROXIES', '')),
+    ))),
+
 ];
