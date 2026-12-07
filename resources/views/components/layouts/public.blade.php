@@ -24,6 +24,7 @@
   ];
 @endphp
 <header class="on-dark bg-midnight text-white" x-data="{ mobileMenuOpen: false }">
+  <div class="relative z-30">
   <div class="mx-auto flex max-w-300 items-center justify-between gap-4 px-5 py-5">
     <a href="{{ route('public.home') }}" wire:navigate class="group flex shrink-0 items-center gap-2 text-[17px] font-bold whitespace-nowrap transition hover:text-lime" @if(request()->routeIs('public.home')) aria-current="page" @endif>
       <img src="{{ asset('media/logo-bananusportevent.svg') }}?v=2" alt="" class="h-9 w-auto shrink-0 transition-transform duration-200 group-hover:scale-105" aria-hidden="true">
@@ -55,7 +56,8 @@
        x-transition:leave="transition ease-in duration-150"
        x-transition:leave-start="opacity-100 translate-y-0"
        x-transition:leave-end="opacity-0 -translate-y-2"
-       x-on:keydown.escape.window="mobileMenuOpen = false" class="border-t border-white/10 px-5 py-4 lg:hidden">
+       x-on:click.outside="mobileMenuOpen = false"
+       x-on:keydown.escape.window="mobileMenuOpen = false" class="absolute inset-x-0 top-full max-h-[calc(100dvh-88px)] overflow-y-auto border-t border-white/10 bg-midnight px-5 py-4 shadow-md lg:hidden">
     <div class="mx-auto grid max-w-300 gap-1">
       @foreach ($nav as [$label, $route, $patterns])
         @if (Route::has($route))
@@ -66,9 +68,11 @@
       <x-ui.button variant="ghost" class="mt-2 w-full justify-center" href="{{ Route::has('login') ? route('login') : '#' }}" wire:navigate x-on:click="mobileMenuOpen = false">Masuk</x-ui.button>
     </div>
   </nav>
+  </div>
   {{ $hero ?? '' }}
 </header>
 <main id="content" tabindex="-1" class="motion-page-enter flex-1">{{ $slot }}</main>
+@unless (request()->routeIs('login'))
 <footer class="on-dark bg-midnight text-on-dark-muted">
   <div class="mx-auto grid max-w-300 gap-8 px-5 py-12 text-sm sm:grid-cols-2 lg:grid-cols-4">
     <div>
@@ -96,5 +100,6 @@
     <div><b class="text-white">Ikuti</b><p class="mt-2 leading-8">@bananusportevent_org</p></div>
   </div>
 </footer>
+@endunless
 </body>
 </html>

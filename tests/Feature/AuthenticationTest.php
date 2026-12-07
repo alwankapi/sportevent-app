@@ -25,7 +25,16 @@ class AuthenticationTest extends TestCase
             ->assertSee('Login')
             ->assertSee('type="email"', false)
             ->assertSee('autocomplete="username"', false)
-            ->assertSee('autocomplete="current-password"', false);
+            ->assertSee('autocomplete="current-password"', false)
+            ->assertSee('data-password-toggle', false)
+            ->assertSee('aria-controls="password"', false)
+            ->assertSee('aria-pressed="false"', false)
+            ->assertSee('Tampilkan password')
+            ->assertSee('Sembunyikan password')
+            ->assertDontSee('<footer', false);
+
+        $this->get(route('public.home'))->assertOk()
+            ->assertSee('<footer', false);
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void
@@ -176,6 +185,27 @@ class AuthenticationTest extends TestCase
 
         $response->assertSessionHasErrors('email');
         $this->assertGuest();
+    }
+
+    public function test_dashboard_shows_logout_confirmation_without_logging_user_out(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $user = User::factory()->create(['status' => 'active']);
+        $user->roles()->attach(Role::where('code', 'super_admin')->firstOrFail());
+
+        $response = $this->actingAs($user)->get(route('internal.dashboard'));
+
+        $response->assertOk()
+            ->assertSee('aria-controls="logout-dialog"', false)
+            ->assertSee('<dialog id="logout-dialog"', false)
+            ->assertSee('aria-labelledby="logout-title"', false)
+            ->assertSee('aria-describedby="logout-description"', false)
+            ->assertSee('Keluar dari akun?')
+            ->assertSee('Batal')
+            ->assertSee('Ya, keluar')
+            ->assertSee('method="POST" action="'.route('logout').'"', false)
+            ->assertSee('name="_token"', false);
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_authenticated_users_can_logout(): void

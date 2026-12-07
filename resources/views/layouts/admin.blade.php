@@ -10,7 +10,7 @@
     @livewireScriptConfig
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-page font-sans text-midnight lg:grid lg:grid-cols-[16rem_1fr]">
+<body x-data class="min-h-screen bg-page font-sans text-midnight lg:grid lg:grid-cols-[16rem_1fr]">
     <a href="#content" class="skip-link visually-hidden">Lewati ke konten utama</a>
     @php
         $user = auth()->user();
@@ -97,15 +97,12 @@
                         </li>
                     @endif
                     <li class="pt-3 border-t border-white/10 mt-3">
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="inline-flex min-h-11 w-full items-center gap-3 rounded-full px-4 py-2.5 text-left text-white hover:bg-graphite hover:text-lime transition-colors">
+                            <button type="button" @click="$refs.logoutDialog.showModal()" aria-haspopup="dialog" aria-controls="logout-dialog" class="inline-flex min-h-11 w-full items-center gap-3 rounded-full px-4 py-2.5 text-left text-white hover:bg-graphite hover:text-lime transition-colors">
                                 <svg class="size-5 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                                     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 m7 14 5-5-5-5 M21 12H9" />
                                 </svg>
                                 Logout
                             </button>
-                        </form>
                     </li>
                 </ul>
             </nav>
@@ -120,5 +117,15 @@
         </header>
         <main id="content" tabindex="-1" class="motion-page-enter min-w-0 flex-1 p-4 sm:p-6 xl:p-8">@yield('content')</main>
     </div>
+    <dialog id="logout-dialog" x-ref="logoutDialog" aria-labelledby="logout-title" aria-describedby="logout-description"
+            class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-card border border-line bg-white p-6 text-midnight backdrop:bg-midnight/70 sm:p-8">
+        <h2 id="logout-title" class="text-lg font-semibold">Keluar dari akun?</h2>
+        <p id="logout-description" class="mt-2 text-sm text-muted">Pastikan perubahan Anda sudah tersimpan. Anda perlu masuk kembali untuk mengakses area pengelola.</p>
+        <form method="POST" action="{{ route('logout') }}" class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            @csrf
+            <x-ui.button variant="secondary" autofocus @click="$refs.logoutDialog.close()">Batal</x-ui.button>
+            <x-ui.button type="submit">Ya, keluar</x-ui.button>
+        </form>
+    </dialog>
 </body>
 </html>

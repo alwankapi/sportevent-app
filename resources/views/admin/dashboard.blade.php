@@ -17,14 +17,14 @@
   </div>
 
   <section data-stagger aria-label="Metrik operasional" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-    <x-ui.stat-card label="Pendaftaran menunggu" :value="$pendingRegistrationsCount" :highlight="$pendingRegistrationsCount > 0">
+    <x-ui.stat-card :href="route('internal.registration-submissions.index')" label="Pendaftaran menunggu" :value="$pendingRegistrationsCount" :highlight="$pendingRegistrationsCount > 0">
       <x-slot:icon>
         <svg class="size-6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M9 2h6v4H9z M8 12h8 M8 16h5" />
         </svg>
       </x-slot:icon>
     </x-ui.stat-card>
-    <x-ui.stat-card label="Pertandingan live" :value="$liveMatchesCount">
+    <x-ui.stat-card :href="route('internal.operator.home')" label="Pertandingan live" :value="$liveMatchesCount">
       <x-slot:icon>
         <svg class="size-6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <circle cx="12" cy="12" r="2" />
@@ -32,14 +32,14 @@
         </svg>
       </x-slot:icon>
     </x-ui.stat-card>
-    <x-ui.stat-card label="Event dipublikasikan" :value="$publishedEventsCount">
+    <x-ui.stat-card :href="route('internal.masters.index', 'events')" label="Event dipublikasikan" :value="$publishedEventsCount">
       <x-slot:icon>
         <svg class="size-6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <path d="M8 2v4 M16 2v4 M3 10h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z m4 12 2 2 4-4" />
         </svg>
       </x-slot:icon>
     </x-ui.stat-card>
-    <x-ui.stat-card label="Total kompetisi" :value="$competitionsCount">
+    <x-ui.stat-card :href="route('internal.competitions.index')" label="Total kompetisi" :value="$competitionsCount">
       <x-slot:icon>
         <svg class="size-6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <path d="M8 2h8v7a4 4 0 0 1-8 0V2Z M8 4H5a1 1 0 0 0-1 1v1a4 4 0 0 0 4 4 M16 4h3a1 1 0 0 1 1 1v1a4 4 0 0 1-4 4 M12 13v4 M8 21h8 M8 21v-2a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />

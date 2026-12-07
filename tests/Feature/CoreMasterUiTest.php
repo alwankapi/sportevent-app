@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\EventUserAssignment;
+use App\Models\Player;
 use App\Models\Role;
 use App\Models\Team;
 use App\Models\User;
@@ -53,6 +54,37 @@ class CoreMasterUiTest extends TestCase
             $this->post($url.'/'.$model->id.'/archive', ['confirm_archive' => 1])->assertRedirect($url);
             $this->assertDatabaseHas($resource, ['id' => $model->id] + ($resource === 'sports' ? ['is_active' => false] : ['status' => 'archived']));
         }
+    }
+
+    public function test_team_and_player_lists_show_profiles_and_missing_values_without_private_email(): void
+    {
+        $this->actingAs($this->admin());
+        Team::factory()->create([
+            'short_name' => 'GRD',
+            'organization_name' => '<script>Organisasi</script>',
+            'city' => 'Bandung',
+            'founded_year' => 2005,
+            'contact_email' => 'private-team@example.com',
+            'contact_phone' => '081234567890',
+        ]);
+        Team::factory()->create();
+        Player::factory()->create([
+            'nationality' => 'Indonesia',
+            'date_of_birth' => '2001-08-17',
+            'external_reference' => 'private-player-reference',
+        ]);
+        Player::factory()->create();
+
+        $this->get('/admin/masters/teams')->assertOk()
+            ->assertSee('Kontak manajer')->assertSee('Organisasi')->assertSee('Kota')
+            ->assertSee('081234567890')->assertSee('<script>Organisasi</script>')->assertSee('Bandung')
+            ->assertDontSee('Nama singkat')->assertDontSee('Tahun berdiri')->assertDontSee('GRD')
+            ->assertSee('>-</td>', false)->assertDontSee('Belum diisi')->assertDontSee('<script>Organisasi</script>', false)
+            ->assertDontSee('private-team@example.com');
+        $this->get('/admin/masters/players')->assertOk()
+            ->assertSee('Kewarganegaraan')->assertSee('Tanggal lahir')->assertSee('(privat)')
+            ->assertSee('Indonesia')->assertSee('17/08/2001')->assertSee('>-</td>', false)->assertDontSee('Belum diisi')
+            ->assertDontSee('private-player-reference')->assertDontSee('Tahun berdiri');
     }
 
     public function test_validation_preserves_input_and_renders_linked_errors(): void

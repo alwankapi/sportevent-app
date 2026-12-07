@@ -37,6 +37,14 @@
         <thead class="border-b border-line text-xs uppercase tracking-wider text-muted">
           <tr>
             <th scope="col" class="p-4">Nama</th>
+            @if($resource === 'teams')
+              <th scope="col" class="p-4">Kontak manajer</th>
+              <th scope="col" class="p-4">Organisasi</th>
+              <th scope="col" class="p-4">Kota</th>
+            @elseif($resource === 'players')
+              <th scope="col" class="p-4">Kewarganegaraan</th>
+              <th scope="col" class="p-4">Tanggal lahir <span class="normal-case tracking-normal">(privat)</span></th>
+            @endif
             <th scope="col" class="p-4">Status</th>
             <th scope="col" class="p-4">Aksi</th>
           </tr>
@@ -53,6 +61,14 @@
             @endphp
             <tr class="align-top">
               <th scope="row" class="p-4 font-semibold text-midnight break-words">{{ $item->name ?? $item->full_name }}</th>
+              @if($resource === 'teams')
+                <td @class(['num whitespace-nowrap p-4 text-muted', 'text-center' => ! $item->contact_phone])>{{ $item->contact_phone ?: '-' }}</td>
+                <td @class(['p-4 text-muted', 'text-center' => ! $item->organization_name])>{{ $item->organization_name ?: '-' }}</td>
+                <td @class(['p-4 text-muted', 'text-center' => ! $item->city])>{{ $item->city ?: '-' }}</td>
+              @elseif($resource === 'players')
+                <td @class(['p-4 text-muted', 'text-center' => ! $item->nationality])>{{ $item->nationality ?: '-' }}</td>
+                <td @class(['num whitespace-nowrap p-4 text-muted', 'text-center' => ! $item->date_of_birth])>{{ $item->date_of_birth?->format('d/m/Y') ?? '-' }}</td>
+              @endif
               <td class="p-4">
                 <span @class([
                   'inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold',

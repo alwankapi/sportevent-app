@@ -95,6 +95,32 @@ class PhaseBOperationalDashboardTest extends TestCase
         return compact('event', 'competition', 'match');
     }
 
+    public function test_dashboard_kpi_cards_link_to_accessible_pages(): void
+    {
+        $response = $this->actingAs($this->createSuperAdmin())
+            ->get(route('internal.dashboard'))
+            ->assertOk();
+
+        $document = new \DOMDocument;
+        @$document->loadHTML($response->getContent());
+        $links = (new \DOMXPath($document))->query('//section[@aria-label="Metrik operasional"]/a');
+        $destinations = [
+            'Pendaftaran menunggu' => route('internal.registration-submissions.index'),
+            'Pertandingan live' => route('internal.operator.home'),
+            'Event dipublikasikan' => route('internal.masters.index', 'events'),
+            'Total kompetisi' => route('internal.competitions.index'),
+        ];
+
+        $this->assertCount(4, $links);
+
+        foreach ($links as $link) {
+            $label = trim($link->getElementsByTagName('p')->item(0)->textContent);
+            $this->assertArrayHasKey($label, $destinations);
+            $this->assertSame($destinations[$label], $link->getAttribute('href'));
+            $this->get($link->getAttribute('href'))->assertOk();
+        }
+    }
+
     public function test_operational_dashboard_displays_real_metrics_and_scoping_via_event_switcher(): void
     {
         $admin = $this->createSuperAdmin();
