@@ -28,3 +28,9 @@ Thumbs.db
 
 .env.*
 !.env.example
+
+# Local SQLite database dumps
+/bananusport_db
+/bananusportevent_dev
+*.sqlite
+*.sqlite-journal

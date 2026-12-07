@@ -16,9 +16,9 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RolePermissionSeeder::class);
         $this->call(CoreMasterSeeder::class);
-        $this->call(DemoPublicSeeder::class);
 
         if (app()->isLocal()) {
+            $this->call(DemoPublicSeeder::class);
             $this->call(DemoAdminSeeder::class);
             $this->call(DemoOperatorSeeder::class);
         }
