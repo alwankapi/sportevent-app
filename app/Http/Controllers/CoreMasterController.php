@@ -6,6 +6,7 @@ use App\Http\Requests\CoreMasterRequest;
 use App\Http\Resources\CoreMasterResource;
 use App\Models\Event;
 use App\Support\CoreAccess;
+use App\Support\SlugGenerator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,8 +39,10 @@ class CoreMasterController extends Controller
 
         try {
             $model = DB::transaction(function () use ($request, $resource, $newPosterPath): Model {
+                $validated = $request->validated();
                 $model = new (CoreAccess::MODELS[$resource]);
-                $model->fill($request->validated());
+                $model->fill($validated);
+                $this->assignSlug($model, $resource, $validated);
                 if ($model instanceof Event) {
                     $model->created_by = $request->user()->id;
                     if ($newPosterPath !== null) {
@@ -75,7 +78,9 @@ class CoreMasterController extends Controller
                 Gate::authorize('update', $model);
                 $before = $model->getAttributes();
                 $oldStatus = $model->status;
-                $model->fill($request->validated());
+                $validated = $request->validated();
+                $model->fill($validated);
+                $this->assignSlug($model, $resource, $validated);
                 if (($resource === 'sports' && ! $model->is_active) || ($resource !== 'sports' && $model->status === 'archived')) {
                     Gate::authorize('archive', $model);
                 }
@@ -121,6 +126,31 @@ class CoreMasterController extends Controller
         });
 
         return new CoreMasterResource($model);
+    }
+
+    /**
+     * Populate a unique slug from the submitted value or the record name when left blank.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function assignSlug(Model $model, string $resource, array $validated): void
+    {
+        if (! in_array($resource, ['events', 'teams'], true)) {
+            return;
+        }
+
+        $requestedSlug = array_key_exists('slug', $validated)
+            ? $validated['slug']
+            : ($model->exists ? $model->slug : null);
+
+        $model->setAttribute('slug', SlugGenerator::unique(
+            $resource,
+            (string) $model->getAttribute('name'),
+            is_string($requestedSlug) ? $requestedSlug : null,
+            $model->exists ? (int) $model->getKey() : null,
+            191,
+            $resource === 'events' ? 'event' : 'tim',
+        ));
     }
 
     private function publication(Event $event, string $oldStatus): void

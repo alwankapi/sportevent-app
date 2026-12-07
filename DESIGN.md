@@ -60,7 +60,7 @@ Aturan kontras (wajib):
 
 Semua di `resources/views/components/`. Komponen menerima data lewat props, tidak query database.
 
-`x-ui.button` (primary/secondary/ghost) · `x-ui.stat-card` · `x-ui.empty-state` · `x-match.status-badge` · `x-match.team-logo` · `x-match.card` (sorotan) · `x-match.fixture-card` · `x-event.card` · `x-standings.table` · `x-admin.sidebar-link` · `x-form.field` / `x-form.input` / `x-form.validation-summary`.
+`x-ui.button` (primary/secondary/ghost) · `x-ui.icon` · `x-ui.icon-button` · `x-ui.action-menu` · `x-ui.stat-card` · `x-ui.empty-state` · `x-match.status-badge` · `x-match.team-logo` · `x-match.card` (sorotan) · `x-match.fixture-card` · `x-event.card` · `x-standings.table` · `x-admin.sidebar-link` · `x-admin.competition-tabs` · `x-form.field` / `x-form.input` / `x-form.validation-summary`.
 
 Aturan:
 - Tombol aksi utama = `x-ui.button` varian primary (lime). Maksimal **satu** tombol primary per area.

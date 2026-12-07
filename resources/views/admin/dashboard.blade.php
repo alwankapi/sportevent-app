@@ -10,7 +10,7 @@
       @if(auth()->user()->hasPermission('events.create'))
         <x-ui.button href="{{ route('internal.masters.create', 'events') }}" class="min-h-11 px-5 text-sm">+ Buat Event</x-ui.button>
       @endif
-      @if(auth()->user()->hasPermission('competitions.create'))
+      @if(\App\Support\CompetitionAccess::allowsAny(auth()->user(), 'create'))
         <x-ui.button variant="secondary" href="{{ route('internal.competitions.create') }}" class="min-h-11 px-5 text-sm">+ Buat Kompetisi</x-ui.button>
       @endif
     </div>

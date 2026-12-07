@@ -19,7 +19,7 @@
       <form method="POST" action="{{ route('internal.event-assignments.store') }}" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         @csrf
         <label class="block text-sm font-medium text-midnight">
-          Event
+          Event <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>
           <select name="event_id" required class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-3">
             <option value="">Pilih event</option>
             @foreach($events as $event)
@@ -29,7 +29,7 @@
         </label>
 
         <label class="block text-sm font-medium text-midnight">
-          Pengguna
+          Pengguna <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>
           <select name="user_id" required class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-3">
             <option value="">Pilih akun</option>
             @foreach($users as $account)
@@ -39,7 +39,7 @@
         </label>
 
         <label class="block text-sm font-medium text-midnight">
-          Role event
+          Role event <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>
           <select name="role_id" required class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-3">
             @foreach($eventRoles as $role)
               <option value="{{ $role->id }}" @selected((string) old('role_id') === (string) $role->id)>{{ $role->name }}</option>
@@ -103,12 +103,13 @@
               <td class="p-4">
                 @if($canManage && $assignment->status === 'active')
                   <x-ui.action-menu :id="'assignment-actions-'.$assignment->id" :label="'Aksi penugasan '.$assignment->user?->name">
-                  <form method="POST" action="{{ route('internal.event-assignments.revoke', $assignment) }}">
-                    @csrf
-                    <button type="submit" class="inline-flex min-h-11 items-center rounded-full border border-danger px-4 text-xs font-semibold text-danger hover:bg-danger/10">
-                      Cabut akses
-                    </button>
-                  </form>
+                    <form method="POST" action="{{ route('internal.event-assignments.revoke', $assignment) }}">
+                      @csrf
+                      <button type="submit" class="inline-flex min-h-11 items-center gap-3 rounded-full px-4 text-left text-sm font-medium text-danger transition-colors hover:bg-danger/10">
+                        <x-ui.icon name="user-x" />
+                        <span>Cabut akses</span>
+                      </button>
+                    </form>
                   </x-ui.action-menu>
                 @else
                   <span class="text-xs text-muted">—</span>

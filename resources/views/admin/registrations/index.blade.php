@@ -45,9 +45,10 @@
               <td class="num p-4 text-muted">{{ $submission->submitted_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</td>
               <td class="p-4">
                 <x-ui.action-menu :id="'registration-actions-'.$submission->id" :label="'Aksi '.$submission->team_name">
-                <a class="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-xs font-semibold text-midnight hover:bg-line-subtle" href="{{ route('internal.registration-submissions.show', $submission) }}">
-                  Detail <span class="visually-hidden">{{ $submission->team_name }}</span>
-                </a>
+                  <a href="{{ route('internal.registration-submissions.show', $submission) }}">
+                    <x-ui.icon name="eye" class="text-muted" />
+                    <span>Detail <span class="visually-hidden">{{ $submission->team_name }}</span></span>
+                  </a>
                 </x-ui.action-menu>
               </td>
             </tr>

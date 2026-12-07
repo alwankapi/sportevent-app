@@ -3,6 +3,8 @@
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\CompetitionController;
+use App\Http\Controllers\CompetitionRosterController;
+use App\Http\Controllers\CompetitionRuleSetController;
 use App\Http\Controllers\CompetitionStructureController;
 use App\Http\Controllers\CoreMasterController;
 use App\Http\Controllers\CoreMasterPageController;
@@ -108,10 +110,25 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             Route::get('/{competition}/edit', [CompetitionController::class, 'edit'])->name('edit');
             Route::put('/{competition}', [CompetitionController::class, 'update'])->name('update');
             Route::get('/{competition}/structure', [CompetitionStructureController::class, 'index'])->name('structure');
+            Route::get('/{competition}/rules', [CompetitionRuleSetController::class, 'index'])->name('rules.index');
+            Route::post('/{competition}/rules', [CompetitionRuleSetController::class, 'store'])->name('rules.store');
+            Route::post('/{competition}/rules/{ruleSet}/activate', [CompetitionRuleSetController::class, 'activate'])->name('rules.activate');
+            Route::get('/{competition}/roster', [CompetitionRosterController::class, 'index'])->name('roster.index');
+            Route::post('/{competition}/teams', [CompetitionRosterController::class, 'storeTeam'])->name('teams.store');
+            Route::post('/{competition}/roster', [CompetitionRosterController::class, 'storeRoster'])->name('roster.store');
+            Route::put('/{competition}/roster/{roster}', [CompetitionRosterController::class, 'updateRoster'])->name('roster.update');
             Route::post('/{competition}/stages', [CompetitionStructureController::class, 'storeStage'])->name('stages.store');
+            Route::put('/{competition}/stages/{stage}', [CompetitionStructureController::class, 'updateStage'])->name('stages.update');
+            Route::delete('/{competition}/stages/{stage}', [CompetitionStructureController::class, 'destroyStage'])->name('stages.destroy');
             Route::post('/{competition}/groups', [CompetitionStructureController::class, 'storeGroup'])->name('groups.store');
+            Route::put('/{competition}/groups/{group}', [CompetitionStructureController::class, 'updateGroup'])->name('groups.update');
+            Route::delete('/{competition}/groups/{group}', [CompetitionStructureController::class, 'destroyGroup'])->name('groups.destroy');
             Route::post('/{competition}/venues', [CompetitionStructureController::class, 'storeVenue'])->name('venues.store');
+            Route::put('/{competition}/venues/{competitionVenue}', [CompetitionStructureController::class, 'updateVenue'])->name('venues.update');
+            Route::delete('/{competition}/venues/{competitionVenue}', [CompetitionStructureController::class, 'destroyVenue'])->name('venues.destroy');
             Route::post('/{competition}/group-teams', [CompetitionStructureController::class, 'placeTeam'])->name('group-teams.store');
+            Route::put('/{competition}/group-teams/{placement}', [CompetitionStructureController::class, 'updatePlacement'])->name('group-teams.update');
+            Route::delete('/{competition}/group-teams/{placement}', [CompetitionStructureController::class, 'destroyPlacement'])->name('group-teams.destroy');
             Route::get('/{competition}/matches', [MatchScheduleController::class, 'index'])->name('matches.index');
             Route::post('/{competition}/matches', [MatchScheduleController::class, 'store'])->name('matches.store');
             Route::put('/{competition}/matches/{match}', [MatchScheduleController::class, 'update'])->name('matches.update');
@@ -121,6 +138,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             Route::post('/matches/{match}/lineup', [MatchLineupController::class, 'store'])->name('matches.lineup.store');
             Route::get('/matches/{match}/lineup/export', [MatchLineupController::class, 'export'])->name('matches.lineup.export');
             Route::post('/{competition}/bracket', [MatchScheduleController::class, 'generateBracket'])->name('matches.bracket.store');
+            Route::post('/{competition}/round-robin', [MatchScheduleController::class, 'generateRoundRobin'])->name('matches.round-robin.store');
         });
         Route::prefix('scores')->name('scores.')->group(function (): void {
             Route::get('/{match}', [MatchScoreController::class, 'show'])->name('show');

@@ -7,9 +7,12 @@ use App\Models\MatchGame;
 use App\Models\MatchLineup;
 use App\Models\MatchLineupPlayer;
 use App\Models\MatchUserAssignment;
-use App\Support\CoreAccess;
+use App\Models\User;
+use App\Support\CompetitionAccess;
+use App\Support\DspPdfExporter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -36,6 +39,7 @@ class MatchLineupController extends Controller
             'title' => 'DSP Pertandingan',
             'match' => $match,
             'lineups' => $lineups,
+            'canExportPdf' => $this->allowsMatch($request->user(), $match, 'export_pdf'),
         ]);
     }
 
@@ -146,7 +150,7 @@ class MatchLineupController extends Controller
         return back()->with('status', 'DSP berhasil disimpan sebagai snapshot.');
     }
 
-    public function export(Request $request, MatchGame $match): View
+    public function export(Request $request, MatchGame $match, DspPdfExporter $exporter): View|Response
     {
         $this->authorizeMatch($request, $match, 'export_pdf');
 
@@ -160,33 +164,48 @@ class MatchLineupController extends Controller
             ->orderBy('team_competition_id')
             ->get();
 
-        return view('admin.matches.lineup-print', [
-            'title' => 'DSP '.$match->match_number,
-            'match' => $match,
-            'lineups' => $lineups,
-            'printed_at' => now(),
+        $printedAt = now();
+
+        if ($request->query('format') === 'print') {
+            return view('admin.matches.lineup-print', [
+                'title' => 'DSP '.($match->match_number ?: 'Pertandingan #'.$match->id),
+                'match' => $match,
+                'lineups' => $lineups,
+                'printed_at' => $printedAt,
+            ]);
+        }
+
+        $pdfBinary = $exporter->render($match, $lineups, $printedAt);
+
+        return response($pdfBinary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="dsp-match-'.$match->id.'.pdf"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
     private function authorizeMatch(Request $request, MatchGame $match, string $ability): void
     {
+        abort_unless($this->allowsMatch($request->user(), $match, $ability), 403);
+    }
+
+    private function allowsMatch(User $user, MatchGame $match, string $ability): bool
+    {
+        if (! $user->isActive()) {
+            return false;
+        }
+
         $match->loadMissing('competition.event');
 
-        if ($request->user()->hasRole('super_admin') && $request->user()->hasPermission('match_lineups.'.$ability)) {
-            return;
+        if (CompetitionAccess::allowsEventPermission($user, $match->competition->event_id, 'match_lineups.'.$ability)) {
+            return true;
         }
 
-        if (CoreAccess::allows($request->user(), 'events', 'view', $match->competition->event_id)
-            && $request->user()->hasPermission('match_lineups.'.$ability)) {
-            return;
-        }
-
-        $assigned = MatchUserAssignment::where('match_id', $match->id)
-            ->where('user_id', $request->user()->id)
+        return MatchUserAssignment::where('match_id', $match->id)
+            ->where('user_id', $user->id)
             ->where('status', 'active')
             ->whereHas('role', fn ($q) => $q->where('scope', 'match')->whereHas('permissions', fn ($p) => $p->where('code', 'match_lineups.'.$ability)))
             ->exists();
-
-        abort_unless($assigned, 403);
     }
 }

@@ -17,12 +17,101 @@ use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PublicHomeTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_future_published_event_shows_coming_soon_until_local_start_date(): void
+    {
+        $event = Event::factory()->create([
+            'name' => 'Event Segera Dimulai',
+            'status' => 'published',
+            'published_at' => '2027-01-01 00:00:00',
+            'timezone' => 'Asia/Jayapura',
+            'starts_on' => '2027-02-02',
+            'ends_on' => '2027-02-03',
+        ]);
+
+        $this->travelTo(Carbon::parse('2027-02-01 14:59:59', 'UTC'), function () use ($event): void {
+            foreach (['public.home', 'public.event'] as $route) {
+                $this->get(route($route))
+                    ->assertOk()
+                    ->assertSee($event->name)
+                    ->assertSee('Segera hadir');
+            }
+        });
+
+        $this->travelTo(Carbon::parse('2027-02-01 15:00:00', 'UTC'), function () use ($event): void {
+            foreach (['public.home', 'public.event'] as $route) {
+                $this->get(route($route))
+                    ->assertOk()
+                    ->assertSee($event->name)
+                    ->assertDontSee('Segera hadir');
+            }
+        });
+
+        $this->assertSame('published', $event->fresh()->status);
+    }
+
+    public function test_only_events_within_local_date_range_have_clickable_home_cards(): void
+    {
+        $event = Event::factory()->create([
+            'name' => 'Event Dengan Batas Tanggal',
+            'status' => 'published',
+            'published_at' => '2027-01-01 00:00:00',
+            'timezone' => 'Asia/Jayapura',
+            'starts_on' => '2027-02-02',
+            'ends_on' => '2027-02-03',
+        ]);
+
+        foreach ([
+            ['2027-02-01 14:59:59', false],
+            ['2027-02-01 15:00:00', true],
+            ['2027-02-03 14:59:59', true],
+            ['2027-02-03 15:00:00', false],
+        ] as [$time, $isClickable]) {
+            $this->travelTo(Carbon::parse($time, 'UTC'), function () use ($event, $isClickable): void {
+                $response = $this->get(route('public.home'));
+
+                $response->assertOk()->assertSee($event->name);
+                $this->assertSame(
+                    $isClickable ? route('public.event') : null,
+                    $response->viewData('featuredEvents')[0]['url'],
+                );
+                $this->assertMatchesRegularExpression(
+                    $isClickable
+                        ? '/<a\s+href="[^"]+"[^>]*class="[^"]*card-interactive[^>]*>.*?Event Dengan Batas Tanggal.*?<\/a>/s'
+                        : '/<article\s+class="[^"]*"\s*>.*?Event Dengan Batas Tanggal.*?<\/article>/s',
+                    $response->getContent(),
+                );
+            });
+        }
+    }
+
+    public function test_future_draft_and_archived_events_stay_hidden_from_public_pages(): void
+    {
+        $this->travelTo(Carbon::parse('2027-02-01 00:00:00', 'UTC'), function (): void {
+            foreach (['draft', 'archived'] as $status) {
+                Event::factory()->create([
+                    'name' => 'Event Tersembunyi '.$status,
+                    'status' => $status,
+                    'starts_on' => '2027-02-02',
+                    'ends_on' => '2027-02-03',
+                ]);
+            }
+
+            foreach (['public.home', 'public.event'] as $route) {
+                $this->get(route($route))
+                    ->assertOk()
+                    ->assertDontSee('Event Tersembunyi')
+                    ->assertDontSee('Segera hadir');
+            }
+        });
+    }
 
     public function test_home_shows_registration_button_when_competitions_open(): void
     {

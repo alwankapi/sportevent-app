@@ -7,7 +7,9 @@
       <h1 id="content" tabindex="-1" class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
       <p class="mt-2 text-sm text-muted">Kelola struktur grup/tahap, jadwal pertandingan, bracket, dan status setiap kompetisi.</p>
     </div>
-    <x-ui.button href="{{ route('internal.competitions.create') }}" class="min-h-11 px-5 text-sm">+ Tambah Kompetisi</x-ui.button>
+    @if(\App\Support\CompetitionAccess::allowsAny(auth()->user(), 'create'))
+      <x-ui.button href="{{ route('internal.competitions.create') }}" class="min-h-11 px-5 text-sm">+ Tambah Kompetisi</x-ui.button>
+    @endif
   </div>
 
   @if(session('status'))
@@ -61,15 +63,28 @@
               </td>
               <td class="p-4">
                 <x-ui.action-menu :id="'competition-actions-'.$competition->id" :label="'Aksi '.$competition->name">
-                  <a href="{{ route('internal.competitions.structure', $competition) }}" class="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-xs font-semibold text-midnight hover:bg-line-subtle">
-                    Struktur <span class="visually-hidden">{{ $competition->name }}</span>
+                  <a href="{{ route('internal.competitions.structure', $competition) }}">
+                    <x-ui.icon name="layers" class="text-muted" />
+                    <span>Struktur <span class="visually-hidden">{{ $competition->name }}</span></span>
                   </a>
-                  <a href="{{ route('internal.competitions.matches.index', $competition) }}" class="inline-flex min-h-11 items-center rounded-full bg-lime px-4 text-xs font-semibold text-midnight hover:bg-lime-hover">
-                    Jadwal <span class="visually-hidden">{{ $competition->name }}</span>
+                  <a href="{{ route('internal.competitions.rules.index', $competition) }}">
+                    <x-ui.icon name="sliders" class="text-muted" />
+                    <span>Aturan <span class="visually-hidden">{{ $competition->name }}</span></span>
                   </a>
-                  <a href="{{ route('internal.competitions.edit', $competition) }}" class="inline-flex min-h-11 items-center font-semibold text-midnight underline hover:text-muted">
-                    Edit <span class="visually-hidden">{{ $competition->name }}</span>
+                  <a href="{{ route('internal.competitions.roster.index', $competition) }}">
+                    <x-ui.icon name="users" class="text-muted" />
+                    <span>Roster <span class="visually-hidden">{{ $competition->name }}</span></span>
                   </a>
+                  <a href="{{ route('internal.competitions.matches.index', $competition) }}">
+                    <x-ui.icon name="calendar" class="text-muted" />
+                    <span>Jadwal <span class="visually-hidden">{{ $competition->name }}</span></span>
+                  </a>
+                  @if(\App\Support\CompetitionAccess::allowsEvent(auth()->user(), $competition->event_id, 'update'))
+                    <a href="{{ route('internal.competitions.edit', $competition) }}">
+                      <x-ui.icon name="edit" class="text-muted" />
+                      <span>Edit <span class="visually-hidden">{{ $competition->name }}</span></span>
+                    </a>
+                  @endif
                 </x-ui.action-menu>
               </td>
             </tr>

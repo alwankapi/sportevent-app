@@ -46,6 +46,9 @@ class CoreMasterUiTest extends TestCase
                 ->assertSee('>Aksi</th>', false)
                 ->assertSee('popovertarget="master-actions-'.$resource.'-'.$model->id.'"', false)
                 ->assertSee('id="master-actions-'.$resource.'-'.$model->id.'" popover="auto"', false)
+                ->assertSee('Ubah')
+                ->when($resource === 'events', fn ($response) => $response->assertSee('Pengaturan'))
+                ->assertSee($resource === 'sports' ? 'Nonaktifkan' : 'Arsipkan')
                 ->assertDontSee('>Tindakan</th>', false)
                 ->assertDontSee('<script>Sport</script>', false);
             $this->get($url.'/'.$model->id.'/edit')->assertOk()->assertSee('name="_method"', false);
@@ -154,5 +157,28 @@ class CoreMasterUiTest extends TestCase
         $this->assertDatabaseCount('events', 0);
         $this->assertDatabaseCount('teams', 0);
         $this->assertDatabaseCount('players', 0);
+    }
+
+    public function test_ui_forms_allow_empty_slug_and_generate_it_from_name(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->post('/admin/masters/events', [
+            'name' => 'Turnamen Musim Panas',
+            'slug' => '',
+            'timezone' => 'Asia/Jakarta',
+            'starts_on' => '2027-06-01',
+            'ends_on' => '2027-06-05',
+            'status' => 'draft',
+        ])->assertRedirect('/admin/masters/events')->assertSessionHas('status');
+
+        $this->post('/admin/masters/teams', [
+            'name' => 'Rajawali FC',
+            'slug' => '',
+            'status' => 'active',
+        ])->assertRedirect('/admin/masters/teams')->assertSessionHas('status');
+
+        $this->assertDatabaseHas('events', ['name' => 'Turnamen Musim Panas', 'slug' => 'turnamen-musim-panas']);
+        $this->assertDatabaseHas('teams', ['name' => 'Rajawali FC', 'slug' => 'rajawali-fc']);
     }
 }

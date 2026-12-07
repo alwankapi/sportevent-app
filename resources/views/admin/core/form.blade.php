@@ -3,8 +3,8 @@
 @php
     $fields = match($resource) {
         'sports' => ['name' => ['Nama', 'text', 100, true], 'code' => ['Kode', 'text', 40, true], 'description' => ['Deskripsi', 'textarea', 10000, false]],
-        'events' => ['name' => ['Nama', 'text', 180, true], 'slug' => ['Slug', 'text', 191, true], 'description' => ['Deskripsi', 'textarea', 10000, false], 'organizer_name' => ['Penyelenggara', 'text', 180, false], 'location' => ['Lokasi', 'text', 255, false], 'timezone' => ['Zona waktu IANA (contoh: Asia/Jakarta)', 'text', 64, true], 'starts_on' => ['Tanggal mulai', 'date', null, true], 'ends_on' => ['Tanggal selesai', 'date', null, true], 'contact_name' => ['Nama kontak privat', 'text', 150, false], 'contact_email' => ['Email kontak privat', 'email', 191, false], 'contact_phone' => ['Telepon kontak privat', 'tel', 30, false], 'website_url' => ['Situs web (https:// atau http://)', 'url', 500, false]],
-        'teams' => ['name' => ['Nama', 'text', 180, true], 'slug' => ['Slug', 'text', 191, true], 'short_name' => ['Nama singkat', 'text', 40, false], 'organization_name' => ['Organisasi', 'text', 180, false], 'city' => ['Kota', 'text', 120, false], 'founded_year' => ['Tahun berdiri', 'number', null, false], 'manager_name' => ['Nama manajer privat', 'text', 150, false], 'contact_email' => ['Email kontak privat', 'email', 191, false], 'contact_phone' => ['Telepon kontak privat', 'tel', 30, false]],
+        'events' => ['name' => ['Nama', 'text', 180, true], 'slug' => ['Slug (opsional)', 'text', 191, false], 'description' => ['Deskripsi', 'textarea', 10000, false], 'organizer_name' => ['Penyelenggara', 'text', 180, false], 'location' => ['Lokasi', 'text', 255, false], 'timezone' => ['Zona waktu IANA (contoh: Asia/Jakarta)', 'text', 64, true], 'starts_on' => ['Tanggal mulai', 'date', null, true], 'ends_on' => ['Tanggal selesai', 'date', null, true], 'contact_name' => ['Nama kontak privat', 'text', 150, false], 'contact_email' => ['Email kontak privat', 'email', 191, false], 'contact_phone' => ['Telepon kontak privat', 'tel', 30, false], 'website_url' => ['Situs web (https:// atau http://)', 'url', 500, false]],
+        'teams' => ['name' => ['Nama', 'text', 180, true], 'slug' => ['Slug (opsional)', 'text', 191, false], 'short_name' => ['Nama singkat', 'text', 40, false], 'organization_name' => ['Organisasi', 'text', 180, false], 'city' => ['Kota', 'text', 120, false], 'founded_year' => ['Tahun berdiri', 'number', null, false], 'manager_name' => ['Nama manajer privat', 'text', 150, false], 'contact_email' => ['Email kontak privat', 'email', 191, false], 'contact_phone' => ['Telepon kontak privat', 'tel', 30, false]],
         'players' => ['full_name' => ['Nama lengkap', 'text', 160, true], 'date_of_birth' => ['Tanggal lahir privat', 'date', null, false], 'nationality' => ['Kewarganegaraan', 'text', 100, false], 'external_reference' => ['Referensi eksternal privat', 'text', 100, false]],
     };
     $eventStatuses = ['draft' => 'Draft', 'published' => 'Dipublikasikan', 'ongoing' => 'Berlangsung', 'completed' => 'Selesai', 'archived' => 'Diarsipkan'];
@@ -34,7 +34,7 @@
     $identifierFields = ['code', 'slug', 'timezone', 'website_url', 'contact_email'];
     $hints = [
         'code' => 'Diawali huruf kecil, diikuti huruf kecil, angka, atau garis bawah. Contoh: sepak_bola.',
-        'slug' => 'Huruf kecil, angka, dan tanda hubung. Contoh: piala-kota-2027.',
+        'slug' => 'Kosongkan untuk dibuat otomatis dari nama. Huruf kecil, angka, dan tanda hubung. Contoh: piala-kota-2027.',
     ];
 @endphp
 <div class="mx-auto max-w-3xl space-y-6">
@@ -43,7 +43,7 @@
   <div>
     <p class="label">{{ \App\Http\Controllers\CoreMasterPageController::LABELS[$resource] }}</p>
     <h1 id="content" tabindex="-1" class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
-    <p class="mt-2 text-sm text-muted">Kolom bertanda (wajib) harus diisi. Data privat hanya untuk pengelola berizin.</p>
+    <p class="mt-2 text-sm text-muted">Kolom bertanda <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span> harus diisi. Data privat hanya untuk pengelola berizin.</p>
   </div>
 
   @if($errors->any())
@@ -76,11 +76,11 @@
           if ($errors->has($field)) { $describedBy[] = $field.'-error'; }
       @endphp
       <div>
-        <label for="{{ $field }}" class="block text-sm font-semibold text-midnight">{{ $label }}{{ $required ? ' (wajib)' : '' }}</label>
+        <label for="{{ $field }}" class="block text-sm font-semibold text-midnight">{{ $label }}@if($required) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>@endif</label>
         @if($type === 'textarea')
           <textarea id="{{ $field }}" name="{{ $field }}" rows="5" maxlength="{{ $max }}" class="mt-2 w-full rounded-xl border border-line bg-white p-3" @if($errors->has($field)) aria-invalid="true" aria-describedby="{{ $field }}-error" @endif>{{ $value }}</textarea>
         @else
-          <input id="{{ $field }}" name="{{ $field }}" type="{{ $type }}" value="{{ $value }}" @required($required) @if($max) maxlength="{{ $max }}" @endif @if($field === 'founded_year') min="1901" max="{{ date('Y') }}" @endif @if($field === 'date_of_birth') max="{{ date('Y-m-d') }}" @endif @if($field === 'slug') pattern="[a-z0-9]+(-[a-z0-9]+)*" @elseif($field === 'code') pattern="[a-z][a-z0-9_]*" @endif @if(in_array($field, $identifierFields, true)) autocorrect="off" autocapitalize="none" spellcheck="false" @endif @if($describedBy) aria-describedby="{{ implode(' ', $describedBy) }}" @endif @if($errors->has($field)) aria-invalid="true" @endif class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
+          <input id="{{ $field }}" name="{{ $field }}" type="{{ $type }}" value="{{ $value }}" @required($required) @if($max) maxlength="{{ $max }}" @endif @if($field === 'founded_year') min="1901" max="{{ date('Y') }}" @endif @if($field === 'date_of_birth') max="{{ date('Y-m-d') }}" @endif @if($field === 'slug') pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="Otomatis dari nama jika kosong" @elseif($field === 'code') pattern="[a-z][a-z0-9_]*" @endif @if(in_array($field, $identifierFields, true)) autocorrect="off" autocapitalize="none" spellcheck="false" @endif @if($describedBy) aria-describedby="{{ implode(' ', $describedBy) }}" @endif @if($errors->has($field)) aria-invalid="true" @endif class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
         @endif
         @if(isset($hints[$field]))<p id="{{ $field }}-hint" class="mt-1.5 text-xs text-muted">{{ $hints[$field] }}</p>@endif
         @error($field)<p id="{{ $field }}-error" class="mt-1.5 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
@@ -89,7 +89,7 @@
 
     @foreach($selects as $field => [$label, $options])
       <div>
-        <label for="{{ $field }}" class="block text-sm font-semibold text-midnight">{{ $label }} (wajib)</label>
+        <label for="{{ $field }}" class="block text-sm font-semibold text-midnight">{{ $label }} <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
         <select id="{{ $field }}" name="{{ $field }}" required class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-3" @if($field === 'status') aria-describedby="status-hint{{ $errors->has($field) ? ' status-error' : '' }}" @elseif($errors->has($field)) aria-describedby="{{ $field }}-error" @endif @if($errors->has($field)) aria-invalid="true" @endif>
           @foreach($options as $value => $text)
             <option value="{{ $value }}" @selected((string) old($field, $field === 'is_active' && $model->exists ? (int) $model->is_active : ($model->$field ?? array_key_first($options))) === (string) $value)>{{ $text }}</option>

@@ -38,7 +38,7 @@
                 @error('team_logo')<p id="team_logo-error" class="mt-2 text-sm font-semibold text-danger">{{ $message }}</p>@enderror
             </div>
             <div>
-                <label for="team_name" class="block text-sm font-medium">Nama tim (wajib)</label>
+                <label for="team_name" class="block text-sm font-medium">Nama tim <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
                 <input id="team_name" name="team_name" value="{{ old('team_name') }}" required maxlength="160" @if($errors->has('team_name')) aria-invalid="true" aria-describedby="team_name-error" @endif class="mt-2 block min-h-12 w-full rounded-xl border-2 @if($errors->has('team_name')) border-danger @else border-line @endif bg-white px-4 py-3 transition-colors duration-200 focus:border-midnight focus:outline-none focus:ring-2 focus:ring-midnight/20">
                 @error('team_name')<p id="team_name-error" class="mt-2 text-sm font-semibold text-danger">{{ $message }}</p>@enderror
             </div>
@@ -61,12 +61,12 @@
             <p class="text-sm text-muted">Kontak ini bersifat privat dan hanya ditinjau oleh administrator berwenang.</p>
             <div class="grid gap-5 sm:grid-cols-2">
                 <div>
-                    <label for="contact_name" class="block text-sm font-medium">Nama (wajib)</label>
+                    <label for="contact_name" class="block text-sm font-medium">Nama <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
                     <input id="contact_name" name="contact_name" value="{{ old('contact_name') }}" required maxlength="150" @if($errors->has('contact_name')) aria-invalid="true" aria-describedby="contact_name-error" @endif class="mt-2 block min-h-12 w-full rounded-xl border-2 @if($errors->has('contact_name')) border-danger @else border-line @endif bg-white px-4 py-3">
                     @error('contact_name')<p id="contact_name-error" class="mt-2 text-sm font-semibold text-danger">{{ $message }}</p>@enderror
                 </div>
                 <div>
-                    <label for="contact_phone" class="block text-sm font-medium">Telepon/WhatsApp (wajib)</label>
+                    <label for="contact_phone" class="block text-sm font-medium">Telepon/WhatsApp <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
                     <input id="contact_phone" name="contact_phone" value="{{ old('contact_phone') }}" required maxlength="30" @if($errors->has('contact_phone')) aria-invalid="true" aria-describedby="contact_phone-error" @endif class="mt-2 block min-h-12 w-full rounded-xl border-2 @if($errors->has('contact_phone')) border-danger @else border-line @endif bg-white px-4 py-3">
                     @error('contact_phone')<p id="contact_phone-error" class="mt-2 text-sm font-semibold text-danger">{{ $message }}</p>@enderror
                 </div>
@@ -100,17 +100,17 @@
                 <template x-for="(player, index) in players" :key="index">
                     <div class="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-[2fr_1fr_2fr_auto]">
                         <div>
-                            <label :for="'player_name_' + index" class="block text-sm font-medium">Nama pemain <span x-text="index + 1"></span> (wajib)</label>
+                            <label :for="'player_name_' + index" class="block text-sm font-medium">Nama pemain <span x-text="index + 1"></span> <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
                             <input :id="'player_name_' + index" :name="'players[' + index + '][full_name]'" x-model="player.full_name" required maxlength="160" :aria-invalid="hasError('full_name', index)" :aria-describedby="hasError('full_name', index) ? 'player_name_' + index + '-error' : null" :class="hasError('full_name', index) ? 'border-danger' : 'border-line'" class="mt-2 min-h-12 w-full rounded-xl border-2 bg-white px-3 py-3">
                             <p x-show="hasError('full_name', index)" :id="'player_name_' + index + '-error'" x-text="errorText('full_name', index)" class="mt-1 text-sm font-semibold text-danger"></p>
                         </div>
                         <div>
-                            <label :for="'jersey_' + index" class="block text-sm font-medium">Nomor (wajib)</label>
+                            <label :for="'jersey_' + index" class="block text-sm font-medium">Nomor <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
                             <input :id="'jersey_' + index" :name="'players[' + index + '][jersey_number]'" x-model="player.jersey_number" required maxlength="10" pattern="[A-Z0-9-]+" title="Gunakan huruf kapital, angka, atau tanda hubung" :aria-invalid="hasError('jersey_number', index)" :aria-describedby="hasError('jersey_number', index) ? 'jersey_' + index + '-error' : null" :class="hasError('jersey_number', index) ? 'border-danger' : 'border-line'" class="mt-2 min-h-12 w-full rounded-xl border-2 bg-white px-3 py-3">
                             <p x-show="hasError('jersey_number', index)" :id="'jersey_' + index + '-error'" x-text="errorText('jersey_number', index)" class="mt-1 text-sm font-semibold text-danger"></p>
                         </div>
                         <div>
-                            <label :for="'position_' + index" class="block text-sm font-medium">Posisi (wajib)</label>
+                            <label :for="'position_' + index" class="block text-sm font-medium">Posisi <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
                             <input :id="'position_' + index" :name="'players[' + index + '][position]'" x-model="player.position" required maxlength="60" :aria-invalid="hasError('position', index)" :aria-describedby="hasError('position', index) ? 'position_' + index + '-error' : null" :class="hasError('position', index) ? 'border-danger' : 'border-line'" class="mt-2 min-h-12 w-full rounded-xl border-2 bg-white px-3 py-3">
                             <p x-show="hasError('position', index)" :id="'position_' + index + '-error'" x-text="errorText('position', index)" class="mt-1 text-sm font-semibold text-danger"></p>
                         </div>

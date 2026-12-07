@@ -7,7 +7,6 @@ use App\Models\Event;
 use App\Models\MatchGame;
 use App\Models\TeamCompetition;
 use App\Support\StandingEngine;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -59,14 +58,16 @@ class PublicHomeController extends Controller
             ->map(fn (MatchGame $match): array => $this->formatFixtureCard($match))
             ->all();
 
-        $standings = $this->resolveFeaturedStandings($standingEngine);
+        $featuredStandings = $this->resolveFeaturedStandings($standingEngine);
 
         return view('public.home', [
             'title' => 'Beranda',
             'liveMatch' => $liveRecord ? $this->formatLiveMatch($liveRecord) : null,
             'featuredEvents' => $featuredEvents,
             'upcoming' => $upcoming,
-            'standings' => $standings,
+            'standings' => $featuredStandings['rows'],
+            'standingsColumns' => $featuredStandings['columns'],
+            'standingsLegend' => $featuredStandings['legend'],
             'openRegistrations' => $openRegistrations,
         ]);
     }
@@ -90,12 +91,13 @@ class PublicHomeController extends Controller
         }
 
         return [
-            'url' => route('public.event'),
+            'url' => $event->isInProgress() ? route('public.event') : null,
             'poster' => ($event->poster_path && Storage::disk('local')->exists($event->poster_path))
                 ? route('public.events.poster', $event)
                 : null,
             'sport' => $sports->isNotEmpty() ? $sports->take(2)->implode(', ') : 'Olahraga',
             'name' => $event->name,
+            'is_coming_soon' => $event->isComingSoon(),
             'meta' => collect([$event->location, $dateRange])->filter()->implode(' · ') ?: 'Jadwal segera diperbarui',
         ];
     }
@@ -164,39 +166,31 @@ class PublicHomeController extends Controller
     }
 
     /**
-     * @return array<int, array<string, int|string>>
+     * @return array{rows: array<int, array<string, int|string|float|null>>, columns: array<int, array{0: string, 1: string}>|null, legend: ?string}
      */
     private function resolveFeaturedStandings(StandingEngine $standingEngine): array
     {
         $competition = Competition::query()
             ->with(['sport', 'groups', 'teamCompetitions'])
             ->whereHas('event', fn ($query) => $query->where('status', 'published'))
-            ->whereHas('sport', fn ($query) => $query->where('scoring_model', 'goal_based'))
             ->whereHas('teamCompetitions')
             ->orderByDesc('id')
             ->first();
 
         if (! $competition) {
-            return [];
+            return [
+                'rows' => [],
+                'columns' => null,
+                'legend' => null,
+            ];
         }
 
         $groupId = $competition->groups->first()?->id;
-        /** @var Collection<int, array<string, mixed>> $calculated */
-        $calculated = $standingEngine->calculate($competition, $groupId);
 
-        return $calculated
-            ->take(8)
-            ->values()
-            ->map(fn (array $row, int $index): array => [
-                'position' => $index + 1,
-                'team' => $row['team']?->name ?? 'Tim',
-                'played' => (int) $row['played'],
-                'won' => (int) $row['won'],
-                'drawn' => (int) $row['drawn'],
-                'lost' => (int) $row['lost'],
-                'gd' => (int) $row['goal_difference'],
-                'points' => (int) $row['points'],
-            ])
-            ->all();
+        return [
+            'rows' => $standingEngine->tableRows($competition, $groupId, 8),
+            'columns' => $standingEngine->columnsFor($competition),
+            'legend' => $standingEngine->legendFor($competition),
+        ];
     }
 }

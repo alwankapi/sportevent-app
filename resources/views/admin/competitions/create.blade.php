@@ -26,7 +26,7 @@
 
       <div class="grid gap-4 sm:grid-cols-2">
         <div>
-          <label for="event_id" class="block text-sm font-semibold text-midnight">Event (wajib)</label>
+          <label for="event_id" class="block text-sm font-semibold text-midnight">Event <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
           <select id="event_id" name="event_id" required class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-3">
             <option value="">Pilih event</option>
             @foreach($events as $event)
@@ -37,7 +37,7 @@
         </div>
 
         <div>
-          <label for="sport_id" class="block text-sm font-semibold text-midnight">Cabang Olahraga (wajib)</label>
+          <label for="sport_id" class="block text-sm font-semibold text-midnight">Cabang Olahraga <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
           <select id="sport_id" name="sport_id" required class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-3">
             <option value="">Pilih cabang olahraga</option>
             @foreach($sports as $sport)
@@ -49,7 +49,7 @@
       </div>
 
       <div>
-        <label for="name" class="block text-sm font-semibold text-midnight">Nama Kompetisi (wajib)</label>
+        <label for="name" class="block text-sm font-semibold text-midnight">Nama Kompetisi <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
         <input type="text" id="name" name="name" value="{{ old('name') }}" required maxlength="255" class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
         @error('name')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
       </div>
@@ -68,7 +68,7 @@
 
       <div class="grid gap-4 sm:grid-cols-2">
         <div>
-          <label for="format" class="block text-sm font-semibold text-midnight">Format (wajib)</label>
+          <label for="format" class="block text-sm font-semibold text-midnight">Format <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
           <select id="format" name="format" required class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-3">
             <option value="group_stage" @selected(old('format', 'group_stage') === 'group_stage')>Group Stage</option>
             <option value="knockout" @selected(old('format') === 'knockout')>Knockout</option>
@@ -78,7 +78,7 @@
         </div>
 
         <div>
-          <label for="status" class="block text-sm font-semibold text-midnight">Status (wajib)</label>
+          <label for="status" class="block text-sm font-semibold text-midnight">Status <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
           <select id="status" name="status" required class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-3">
             <option value="draft" @selected(old('status', 'draft') === 'draft')>Draft</option>
             <option value="registration_open" @selected(old('status') === 'registration_open')>Pendaftaran Dibuka</option>

@@ -81,6 +81,11 @@ class Competition extends Model
         return $this->hasMany(CompetitionRuleSet::class);
     }
 
+    public function activeRuleSet(): BelongsTo
+    {
+        return $this->belongsTo(CompetitionRuleSet::class, 'active_rule_set_id');
+    }
+
     public function isRegistrationOpen(): bool
     {
         return $this->status === 'registration_open'

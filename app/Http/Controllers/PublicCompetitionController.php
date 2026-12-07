@@ -74,9 +74,11 @@ class PublicCompetitionController extends Controller
 
             return [
                 'competition' => $competition,
+                'columns' => $engine->columnsFor($competition),
+                'legend' => $engine->legendFor($competition),
                 'tables' => $groups->isNotEmpty()
-                    ? $groups->map(fn (CompetitionGroup $group) => ['group' => $group, 'rows' => $engine->calculate($competition, $group->id)])
-                    : collect([['group' => null, 'rows' => $engine->calculate($competition)]]),
+                    ? $groups->map(fn (CompetitionGroup $group) => ['group' => $group, 'rows' => $engine->tableRows($competition, $group->id)])
+                    : collect([['group' => null, 'rows' => $engine->tableRows($competition)]]),
             ];
         });
 

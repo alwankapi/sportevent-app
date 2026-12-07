@@ -22,14 +22,7 @@
                 ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))
                 ->whereHas('role', fn ($r) => $r->where('scope', 'event')->whereHas('permissions', fn ($p) => $p->where('code', 'registrations.view')))
                 ->exists();
-        $canCompetitions = $user->hasPermission('competitions.view')
-            || \App\Models\EventUserAssignment::query()
-                ->where('user_id', $user->id)
-                ->where('status', 'active')
-                ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
-                ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))
-                ->whereHas('role', fn ($r) => $r->where('scope', 'event')->whereHas('permissions', fn ($p) => $p->where('code', 'competitions.view')))
-                ->exists();
+        $canCompetitions = \App\Support\CompetitionAccess::allowsAny($user, 'view');
         $canOperator = \App\Support\AdminEventContext::hasOperatorAccess($user);
     @endphp
     <aside data-admin-nav class="admin-aside on-dark bg-midnight text-on-dark-muted p-4 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:p-6">

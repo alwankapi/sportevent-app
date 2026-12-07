@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Support\AdminEventContext;
+use App\Support\CompetitionAccess;
 use App\Support\CoreAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,10 @@ class AuthenticatedSessionController extends Controller
 
             if (CoreAccess::allows($request->user(), 'events', 'view')) {
                 return redirect()->route('internal.masters.index', 'events');
+            }
+
+            if (CompetitionAccess::allowsAny($request->user(), 'view')) {
+                return redirect()->route('internal.competitions.index');
             }
 
             if (AdminEventContext::hasOperatorAccess($request->user())) {

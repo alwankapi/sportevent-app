@@ -11,10 +11,15 @@
       @endif
     </div>
 
-    @if(auth()->user()->hasPermission('match_lineups.export_pdf') || auth()->user()->hasRole('super_admin'))
-      <x-ui.button variant="secondary" href="{{ route('internal.competitions.matches.lineup.export', $match) }}" target="_blank" class="min-h-11 px-5 text-sm">
-        Buka cetak DSP
-      </x-ui.button>
+    @if($canExportPdf ?? false)
+      <div class="flex flex-wrap gap-2">
+        <x-ui.button variant="secondary" href="{{ route('internal.competitions.matches.lineup.export', $match) }}" target="_blank" class="min-h-11 px-5 text-sm">
+          Unduh PDF DSP
+        </x-ui.button>
+        <x-ui.button variant="secondary" href="{{ route('internal.competitions.matches.lineup.export', [$match, 'format' => 'print']) }}" target="_blank" class="min-h-11 px-4 text-sm">
+          Versi Cetak
+        </x-ui.button>
+      </div>
     @endif
   </div>
 

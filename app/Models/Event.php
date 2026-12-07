@@ -63,6 +63,24 @@ class Event extends Model
         return $this->hasMany(ActivityLog::class);
     }
 
+    public function isInProgress(): bool
+    {
+        $today = now($this->timezone ?: 'Asia/Jakarta')->toDateString();
+
+        return $this->isPublished()
+            && $this->starts_on !== null
+            && $this->ends_on !== null
+            && $this->starts_on->toDateString() <= $today
+            && $this->ends_on->toDateString() >= $today;
+    }
+
+    public function isComingSoon(): bool
+    {
+        return $this->isPublished()
+            && $this->starts_on !== null
+            && $this->starts_on->toDateString() > now($this->timezone ?: 'Asia/Jakarta')->toDateString();
+    }
+
     public function isPublished(): bool
     {
         return $this->status === 'published' && $this->published_at !== null;

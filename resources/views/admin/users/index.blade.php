@@ -59,19 +59,27 @@
               </td>
               <td class="p-4">
                 @if(auth()->user()->hasPermission('users.update') || (auth()->user()->hasPermission('users.deactivate') && $managed->id !== auth()->id()))
-                <x-ui.action-menu :id="'user-actions-'.$managed->id" :label="'Aksi '.$managed->name">
-                  @if(auth()->user()->hasPermission('users.update'))
-                    <a href="{{ route('internal.users.edit', $managed) }}" class="inline-flex min-h-11 items-center font-semibold text-midnight underline hover:text-muted">Ubah</a>
-                  @endif
-                  @if(auth()->user()->hasPermission('users.deactivate') && $managed->id !== auth()->id())
-                    <form method="POST" action="{{ route('internal.users.toggle-status', $managed) }}">
-                      @csrf
-                      <button type="submit" class="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-xs font-semibold text-midnight hover:bg-line-subtle">
-                        {{ $managed->status === 'active' ? 'Nonaktifkan' : 'Aktifkan' }}
-                      </button>
-                    </form>
-                  @endif
-                </x-ui.action-menu>
+                  <x-ui.action-menu :id="'user-actions-'.$managed->id" :label="'Aksi '.$managed->name">
+                    @if(auth()->user()->hasPermission('users.update'))
+                      <a href="{{ route('internal.users.edit', $managed) }}">
+                        <x-ui.icon name="edit" class="text-muted" />
+                        <span>Ubah</span>
+                      </a>
+                    @endif
+                    @if(auth()->user()->hasPermission('users.deactivate') && $managed->id !== auth()->id())
+                      <form method="POST" action="{{ route('internal.users.toggle-status', $managed) }}" @class(['border-t border-line-subtle pt-1' => auth()->user()->hasPermission('users.update')])>
+                        @csrf
+                        <button type="submit" @class([
+                          'inline-flex min-h-11 items-center gap-3 rounded-full px-4 text-left text-sm font-medium transition-colors',
+                          'text-danger hover:bg-danger/10' => $managed->status === 'active',
+                          'text-midnight hover:bg-page' => $managed->status !== 'active',
+                        ])>
+                          <x-ui.icon :name="$managed->status === 'active' ? 'user-x' : 'user-check'" @class(['text-muted' => $managed->status !== 'active']) />
+                          <span>{{ $managed->status === 'active' ? 'Nonaktifkan' : 'Aktifkan' }}</span>
+                        </button>
+                      </form>
+                    @endif
+                  </x-ui.action-menu>
                 @else
                   <span class="text-muted">—</span>
                 @endif

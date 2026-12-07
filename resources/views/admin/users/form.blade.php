@@ -20,13 +20,13 @@
     @if($isEdit) @method('PUT') @endif
 
     <div>
-      <label for="name" class="block text-sm font-semibold text-midnight">Nama lengkap</label>
+      <label for="name" class="block text-sm font-semibold text-midnight">Nama lengkap <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
       <input id="name" name="name" type="text" value="{{ old('name', $managedUser->name) }}" required maxlength="150" class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
       @error('name')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
     </div>
 
     <div>
-      <label for="email" class="block text-sm font-semibold text-midnight">Email</label>
+      <label for="email" class="block text-sm font-semibold text-midnight">Email <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
       <input id="email" name="email" type="email" value="{{ old('email', $managedUser->email) }}" required maxlength="191" class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
       @error('email')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
     </div>
@@ -65,14 +65,14 @@
     <div class="grid gap-4 sm:grid-cols-2">
       <div>
         <label for="password" class="block text-sm font-semibold text-midnight">
-          {{ $isEdit ? 'Password baru (kosongkan jika tetap)' : 'Password (min. 12 karakter)' }}
+          {{ $isEdit ? 'Password baru (kosongkan jika tetap)' : 'Password (min. 12 karakter)' }}@if(!$isEdit) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>@endif
         </label>
         <input id="password" name="password" type="password" @if(!$isEdit) required @endif minlength="12" maxlength="72" autocomplete="new-password" class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
         @error('password')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
       </div>
 
       <div>
-        <label for="password_confirmation" class="block text-sm font-semibold text-midnight">Konfirmasi password</label>
+        <label for="password_confirmation" class="block text-sm font-semibold text-midnight">Konfirmasi password@if(!$isEdit) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>@endif</label>
         <input id="password_confirmation" name="password_confirmation" type="password" @if(!$isEdit) required @endif minlength="12" maxlength="72" autocomplete="new-password" class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
       </div>
     </div>

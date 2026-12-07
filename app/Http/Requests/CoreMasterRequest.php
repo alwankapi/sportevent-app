@@ -17,7 +17,7 @@ class CoreMasterRequest extends FormRequest
     {
         $resource = $this->route('resource');
         $model = $this->route('record') ? CoreAccess::query($this->user(), $resource, 'update')->findOrFail($this->route('record')) : null;
-        $slug = ['required', 'string', 'max:191', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique($resource, 'slug')->ignore($model)];
+        $slug = ['nullable', 'string', 'max:191', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique($resource, 'slug')->ignore($model)];
         $status = ['required', Rule::in($model ? ['active', 'inactive', 'archived'] : ['active', 'inactive'])];
 
         return match ($resource) {

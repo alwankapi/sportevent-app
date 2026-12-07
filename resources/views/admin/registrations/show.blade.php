@@ -162,10 +162,10 @@
           <form method="POST" action="{{ route('internal.registration-submissions.'.$action, $submission) }}" class="space-y-4 rounded-card border border-line bg-white p-6">
             @csrf
             <label for="review-reason-{{ $action }}" class="block text-sm font-semibold text-midnight">
-              Alasan {{ $action === 'approve' ? 'persetujuan (opsional)' : 'penolakan (wajib)' }}
+              Alasan {{ $action === 'approve' ? 'persetujuan (opsional)' : 'penolakan' }}@if($action !== 'approve') <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>@endif
             </label>
             <p id="reason-help-{{ $action }}" class="text-xs text-muted">
-              {{ $action === 'approve' ? 'Opsional. Jika diisi, minimal 3–2000 karakter.' : 'Wajib diisi. Isi alasan keputusan, 3–2000 karakter.' }}
+              {{ $action === 'approve' ? 'Opsional. Jika diisi, minimal 3–2000 karakter.' : 'Isi alasan keputusan, 3–2000 karakter.' }}
             </p>
             <textarea
               id="review-reason-{{ $action }}"

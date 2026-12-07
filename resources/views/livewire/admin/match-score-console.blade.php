@@ -186,11 +186,11 @@
       <p class="mt-1 text-sm text-muted">Setelah dikunci, klasemen dan bagan diperbarui otomatis. Perubahan selanjutnya hanya lewat koreksi berizin.</p>
       <form wire:submit="finalizeMatch" class="mt-4 grid max-w-xl gap-4 sm:grid-cols-2">
         <label class="block text-sm font-medium text-midnight">
-          Skor {{ $match->homeTeam?->team?->name ?? 'Home' }}
+          Skor {{ $match->homeTeam?->team?->name ?? 'Home' }} <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>
           <input type="number" min="0" wire:model="homeScore" required class="num mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
         </label>
         <label class="block text-sm font-medium text-midnight">
-          Skor {{ $match->awayTeam?->team?->name ?? 'Away' }}
+          Skor {{ $match->awayTeam?->team?->name ?? 'Away' }} <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>
           <input type="number" min="0" wire:model="awayScore" required class="num mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
         </label>
         <div class="sm:col-span-2">
@@ -206,7 +206,7 @@
       <h2 id="event-heading" class="text-lg font-semibold text-midnight">Catat event pertandingan</h2>
       <form wire:submit="recordEvent" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <label class="block text-sm font-medium text-midnight">
-          Tim
+          Tim <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>
           <select wire:model.live="eventTeamId" required class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-3">
             <option value="">Pilih tim</option>
             @if($match->home_team_competition_id)
@@ -219,7 +219,7 @@
         </label>
 
         <label class="block text-sm font-medium text-midnight">
-          Jenis event
+          Jenis event <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>
           <select wire:model="eventType" required class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-3">
             <option value="goal">Gol</option>
             <option value="yellow_card">Kartu kuning</option>
@@ -307,17 +307,17 @@
           @endforeach
         @else
           <label class="block text-sm font-medium text-midnight">
-            Skor home
+            Skor home <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>
             <input type="number" min="0" wire:model="correctionHomeScore" required class="num mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
           </label>
           <label class="block text-sm font-medium text-midnight">
-            Skor away
+            Skor away <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>
             <input type="number" min="0" wire:model="correctionAwayScore" required class="num mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
           </label>
         @endif
 
         <label class="block text-sm font-medium text-midnight sm:col-span-2">
-          Alasan koreksi (wajib)
+          Alasan koreksi <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>
           <textarea wire:model="correctionReason" minlength="5" maxlength="2000" required rows="3" class="mt-2 w-full rounded-xl border border-line bg-white p-3"></textarea>
         </label>
 

@@ -64,7 +64,7 @@
 
       <section>
         <h2 data-reveal class="display mb-6 text-5xl">Klasemen</h2>
-        <x-standings.table :rows="$standings" legend="P main · W menang · D seri · L kalah · GD selisih gol · Pts poin" />
+        <x-standings.table :rows="$standings" :columns="$standingsColumns" :legend="$standingsLegend" />
       </section>
     </div>
   </div>

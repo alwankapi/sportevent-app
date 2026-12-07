@@ -32,13 +32,13 @@
 
     <div class="grid gap-4 sm:grid-cols-2">
       <div>
-        <label for="default_match_duration_minutes" class="block text-sm font-semibold text-midnight">Durasi pertandingan default (menit)</label>
+        <label for="default_match_duration_minutes" class="block text-sm font-semibold text-midnight">Durasi pertandingan default (menit) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
         <input id="default_match_duration_minutes" name="default_match_duration_minutes" type="number" min="10" max="240" required value="{{ old('default_match_duration_minutes', $settings['default_match_duration_minutes'] ?? 60) }}" class="num mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
         @error('default_match_duration_minutes')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
       </div>
 
       <div>
-        <label for="max_roster_size" class="block text-sm font-semibold text-midnight">Batas maksimal daftar pemain</label>
+        <label for="max_roster_size" class="block text-sm font-semibold text-midnight">Batas maksimal daftar pemain <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
         <input id="max_roster_size" name="max_roster_size" type="number" min="1" max="60" required value="{{ old('max_roster_size', $settings['max_roster_size'] ?? 18) }}" class="num mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
         @error('max_roster_size')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
       </div>

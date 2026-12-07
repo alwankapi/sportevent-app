@@ -80,40 +80,41 @@
               </td>
               <td class="p-4">
                 @if(auth()->user()->can('update', $item) || (auth()->user()->can('archive', $item) && ($resource === 'sports' ? $item->is_active : $item->status !== 'archived')))
-                <x-ui.action-menu :id="'master-actions-'.$resource.'-'.$item->id" :label="'Aksi '.($item->name ?? $item->full_name)">
-                <div class="space-y-1">
-                  @can('update', $item)
-                    <a class="inline-flex min-h-11 items-center font-semibold text-midnight underline hover:text-muted" href="{{ route('internal.masters.edit', [$resource, $item->id]) }}">
-                      Ubah <span class="visually-hidden">{{ $item->name ?? $item->full_name }}</span>
-                    </a>
-                    @if($resource === 'events')
-                      <a class="inline-flex min-h-11 items-center font-semibold text-midnight underline hover:text-muted" href="{{ route('internal.events.settings.index', $item->id) }}">
-                        Pengaturan <span class="visually-hidden">{{ $item->name }}</span>
+                  <x-ui.action-menu :id="'master-actions-'.$resource.'-'.$item->id" :label="'Aksi '.($item->name ?? $item->full_name)">
+                    @can('update', $item)
+                      <a href="{{ route('internal.masters.edit', [$resource, $item->id]) }}">
+                        <x-ui.icon name="edit" class="text-muted" />
+                        <span>Ubah <span class="visually-hidden">{{ $item->name ?? $item->full_name }}</span></span>
                       </a>
-                    @endif
-                  @endcan
-                </div>
-                @can('archive', $item)
-                  @if($resource === 'sports' ? $item->is_active : $item->status !== 'archived')
-                    <details class="mt-2">
-                      <summary class="inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-danger underline">
-                        {{ $resource === 'sports' ? 'Nonaktifkan' : 'Arsipkan' }}
-                      </summary>
-                      <form method="POST" action="{{ route('internal.masters.archive', [$resource, $item->id]) }}" class="mt-2 space-y-3 rounded-xl border border-danger/30 bg-danger/5 p-4">
-                        @csrf
-                        <p class="text-xs text-midnight">Arsipkan {{ $item->name ?? $item->full_name }}? Data tidak dihapus; riwayat tetap tersimpan.</p>
-                        <label class="flex min-h-11 items-center gap-3 text-xs font-medium text-midnight">
-                          <input type="checkbox" name="confirm_archive" value="1" required class="size-4">
-                          Saya mengonfirmasi pengarsipan.
-                        </label>
-                        <button class="min-h-11 rounded-full border border-danger px-4 text-xs font-semibold text-danger hover:bg-danger/10" type="submit">
-                          Konfirmasi arsip
-                        </button>
-                      </form>
-                    </details>
-                  @endif
-                @endcan
-                </x-ui.action-menu>
+                      @if($resource === 'events')
+                        <a href="{{ route('internal.events.settings.index', $item->id) }}">
+                          <x-ui.icon name="settings" class="text-muted" />
+                          <span>Pengaturan <span class="visually-hidden">{{ $item->name }}</span></span>
+                        </a>
+                      @endif
+                    @endcan
+                    @can('archive', $item)
+                      @if($resource === 'sports' ? $item->is_active : $item->status !== 'archived')
+                        <details @class(['border-t border-line-subtle pt-1' => auth()->user()->can('update', $item)])>
+                          <summary class="cursor-pointer text-sm font-medium text-danger transition-colors hover:bg-danger/10">
+                            <x-ui.icon name="archive" />
+                            <span>{{ $resource === 'sports' ? 'Nonaktifkan' : 'Arsipkan' }}</span>
+                          </summary>
+                          <form method="POST" action="{{ route('internal.masters.archive', [$resource, $item->id]) }}" class="mt-2 space-y-3 rounded-xl border border-danger/30 bg-danger/5 p-3.5">
+                            @csrf
+                            <p class="text-xs text-midnight">{{ $resource === 'sports' ? 'Nonaktifkan' : 'Arsipkan' }} {{ $item->name ?? $item->full_name }}? Data tidak dihapus; riwayat tetap tersimpan.</p>
+                            <label class="flex min-h-11 items-center gap-3 text-xs font-medium text-midnight">
+                              <input type="checkbox" name="confirm_archive" value="1" required class="size-4">
+                              Saya mengonfirmasi pengarsipan.
+                            </label>
+                            <button class="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-danger px-4 text-xs font-semibold text-danger hover:bg-danger/10" type="submit">
+                              Konfirmasi arsip
+                            </button>
+                          </form>
+                        </details>
+                      @endif
+                    @endcan
+                  </x-ui.action-menu>
                 @else
                   <span class="text-muted">—</span>
                 @endif

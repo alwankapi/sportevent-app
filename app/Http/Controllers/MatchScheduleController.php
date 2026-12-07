@@ -3,12 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Models\Competition;
+use App\Models\GroupTeam;
 use App\Models\MatchGame;
 use App\Models\MatchUserAssignment;
 use App\Models\Role;
+use App\Models\TeamCompetition;
 use App\Models\User;
 use App\Support\BracketEngine;
+use App\Support\CompetitionAccess;
 use App\Support\CoreAccess;
+use App\Support\RoundRobinScheduler;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +27,7 @@ class MatchScheduleController extends Controller
     {
         $this->authorizeView($request, $competition);
         $competition->load([
+            'event', 'sport', 'activeRuleSet',
             'stages.groups', 'competitionVenues.venue', 'teamCompetitions.team',
             'ruleSets' => fn ($query) => $query->orderByDesc('version'),
         ]);
@@ -36,6 +42,9 @@ class MatchScheduleController extends Controller
             'title' => 'Jadwal '.$competition->name,
             'competition' => $competition,
             'matches' => $matches,
+            'readiness' => $this->buildReadinessChecklist($competition),
+            'canUpdate' => CoreAccess::allows($request->user(), 'events', 'update', $competition->event_id)
+                || CompetitionAccess::allowsEvent($request->user(), $competition->event_id, 'update'),
         ]);
     }
 
@@ -78,6 +87,7 @@ class MatchScheduleController extends Controller
             'competition_venue_id' => ['nullable', 'integer', Rule::exists('competition_venues', 'id')->where('competition_id', $competition->id)],
             'round_name' => ['nullable', 'string', 'max:80'],
             'match_number' => ['nullable', 'string', 'max:40'],
+            'status' => ['nullable', Rule::in(['scheduled', 'postponed', 'cancelled'])],
             'starts_at' => ['required', 'date'],
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
         ]);
@@ -85,9 +95,12 @@ class MatchScheduleController extends Controller
         DB::transaction(function () use ($request, $competition, $match, $data): void {
             $match = MatchGame::whereKey($match->id)->lockForUpdate()->firstOrFail();
             abort_unless(! $match->is_result_confirmed, 422);
-            $this->assertNoScheduleConflict((int) $competition->id, $data, $match->id);
+            $nextStatus = $data['status'] ?? $match->status;
+            if (! in_array($nextStatus, ['cancelled', 'postponed'], true)) {
+                $this->assertNoScheduleConflict((int) $competition->id, $data, $match->id);
+            }
             $before = $match->getAttributes();
-            $match->fill($data)->save();
+            $match->fill($data + ['status' => $nextStatus])->save();
             $this->audit($request, $competition, 'match.schedule.update', $match->id, $before);
         });
 
@@ -150,6 +163,99 @@ class MatchScheduleController extends Controller
         return back()->with('status', 'Bracket single elimination berhasil dibuat.');
     }
 
+    public function generateRoundRobin(Request $request, Competition $competition, RoundRobinScheduler $scheduler): RedirectResponse
+    {
+        $this->authorizeUpdate($request, $competition);
+        $competition->loadMissing('event');
+
+        $data = $request->validate([
+            'stage_id' => [
+                'required',
+                'integer',
+                Rule::exists('competition_stages', 'id')
+                    ->where('competition_id', $competition->id)
+                    ->whereNot('stage_type', 'knockout'),
+            ],
+            'group_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('competition_groups', 'id')
+                    ->where('competition_id', $competition->id)
+                    ->when($request->filled('stage_id'), fn ($rule) => $rule->where('stage_id', $request->input('stage_id'))),
+            ],
+            'rule_set_id' => ['required', 'integer', Rule::exists('competition_rule_sets', 'id')->where('competition_id', $competition->id)],
+            'competition_venue_id' => ['nullable', 'integer', Rule::exists('competition_venues', 'id')->where('competition_id', $competition->id)],
+            'starts_at' => ['required', 'date'],
+            'match_duration_minutes' => ['required', 'integer', 'between:10,240'],
+            'interval_minutes' => ['required', 'integer', 'between:15,10080'],
+            'double_round_robin' => ['nullable', 'boolean'],
+        ]);
+
+        $groupId = ! empty($data['group_id']) ? (int) $data['group_id'] : null;
+
+        $teamIds = $groupId !== null
+            ? GroupTeam::where('competition_id', $competition->id)
+                ->where('competition_group_id', $groupId)
+                ->orderByRaw('seed_number IS NULL')
+                ->orderBy('seed_number')
+                ->pluck('team_competition_id')
+                ->all()
+            : TeamCompetition::where('competition_id', $competition->id)
+                ->whereIn('status', ['approved', 'active'])
+                ->orderByRaw('seed_number IS NULL')
+                ->orderBy('seed_number')
+                ->pluck('id')
+                ->all();
+
+        $pairings = $scheduler->generatePairings($teamIds, (bool) ($data['double_round_robin'] ?? false));
+        $timezone = $competition->event?->timezone ?: 'Asia/Jakarta';
+        $firstStart = CarbonImmutable::parse($data['starts_at'], $timezone);
+        $duration = (int) $data['match_duration_minutes'];
+        $interval = (int) $data['interval_minutes'];
+
+        $createdCount = DB::transaction(function () use ($request, $competition, $data, $groupId, $pairings, $firstStart, $duration, $interval): int {
+            $alreadyExists = MatchGame::where('competition_id', $competition->id)
+                ->where('stage_id', (int) $data['stage_id'])
+                ->when($groupId !== null, fn ($q) => $q->where('group_id', $groupId), fn ($q) => $q->whereNull('group_id'))
+                ->lockForUpdate()
+                ->exists();
+
+            if ($alreadyExists) {
+                throw ValidationException::withMessages(['stage_id' => 'Tahap/grup ini sudah memiliki pertandingan terjadwal.']);
+            }
+
+            foreach ($pairings as $index => $pairing) {
+                $startsAt = $firstStart->addMinutes($index * $interval);
+                $endsAt = $startsAt->addMinutes($duration);
+
+                $payload = [
+                    'stage_id' => (int) $data['stage_id'],
+                    'group_id' => $groupId,
+                    'rule_set_id' => (int) $data['rule_set_id'],
+                    'home_team_competition_id' => $pairing['home_team_competition_id'],
+                    'away_team_competition_id' => $pairing['away_team_competition_id'],
+                    'competition_venue_id' => $data['competition_venue_id'] ?? null,
+                    'round_name' => $pairing['round_name'],
+                    'match_number' => 'RR-'.($index + 1),
+                    'starts_at' => $startsAt->format('Y-m-d H:i:s'),
+                    'ends_at' => $endsAt->format('Y-m-d H:i:s'),
+                    'status' => 'scheduled',
+                    'competition_id' => $competition->id,
+                    'created_by' => $request->user()->id,
+                ];
+
+                $this->assertNoScheduleConflict((int) $competition->id, $payload);
+                MatchGame::create($payload);
+            }
+
+            $this->audit($request, $competition, 'match.schedule.round_robin_generated', (int) $data['stage_id']);
+
+            return count($pairings);
+        });
+
+        return back()->with('status', $createdCount.' jadwal round robin berhasil dibuat.');
+    }
+
     private function assertNoScheduleConflict(int $competitionId, array $data, ?int $exceptMatchId = null): void
     {
         $start = new \DateTimeImmutable($data['starts_at']);
@@ -203,12 +309,20 @@ class MatchScheduleController extends Controller
 
     private function authorizeView(Request $request, Competition $competition): void
     {
-        abort_unless(CoreAccess::allows($request->user(), 'events', 'view', $competition->event_id), 403);
+        abort_unless(
+            CoreAccess::allows($request->user(), 'events', 'view', $competition->event_id)
+                || CompetitionAccess::allowsEvent($request->user(), $competition->event_id, 'view'),
+            403,
+        );
     }
 
     private function authorizeUpdate(Request $request, Competition $competition): void
     {
-        abort_unless(CoreAccess::allows($request->user(), 'events', 'update', $competition->event_id), 403);
+        abort_unless(
+            CoreAccess::allows($request->user(), 'events', 'update', $competition->event_id)
+                || CompetitionAccess::allowsEvent($request->user(), $competition->event_id, 'update'),
+            403,
+        );
     }
 
     private function audit(Request $request, Competition $competition, string $action, int $subjectId, ?array $before = null): void
@@ -225,5 +339,56 @@ class MatchScheduleController extends Controller
             'user_agent' => mb_substr($request->userAgent() ?? '', 0, 500),
             'occurred_at' => now(),
         ]);
+    }
+
+    /**
+     * @return array<int, array{label: string, ready: bool, detail: string}>
+     */
+    private function buildReadinessChecklist(Competition $competition): array
+    {
+        $activeMatches = MatchGame::where('competition_id', $competition->id)
+            ->where('status', '!=', 'cancelled')
+            ->withCount(['assignments as active_operators_count' => fn ($q) => $q->where('status', 'active')])
+            ->get();
+
+        $scheduledCount = $activeMatches->count();
+        $completeMatchesCount = $activeMatches->filter(
+            fn (MatchGame $match): bool => $match->starts_at !== null
+                && $match->competition_venue_id !== null
+                && $match->active_operators_count > 0,
+        )->count();
+
+        $activeRuleExists = $competition->active_rule_set_id !== null
+            || $competition->ruleSets->contains('status', 'active');
+
+        return [
+            [
+                'label' => 'Event dipublikasikan',
+                'ready' => $competition->event?->status === 'published',
+                'detail' => $competition->event?->status === 'published' ? 'Event terbit' : 'Status event masih '.$competition->event?->status,
+            ],
+            [
+                'label' => 'Aturan aktif tersedia',
+                'ready' => $activeRuleExists,
+                'detail' => $activeRuleExists ? 'Rule set aktif siap' : 'Belum ada rule set aktif',
+            ],
+            [
+                'label' => 'Minimal 2 tim peserta',
+                'ready' => $competition->teamCompetitions->count() >= 2,
+                'detail' => $competition->teamCompetitions->count().' tim terdaftar',
+            ],
+            [
+                'label' => 'Tahap & venue tersedia',
+                'ready' => $competition->stages->isNotEmpty() && $competition->competitionVenues->isNotEmpty(),
+                'detail' => $competition->stages->count().' tahap · '.$competition->competitionVenues->count().' venue',
+            ],
+            [
+                'label' => 'Kelengkapan jadwal, venue & operator',
+                'ready' => $scheduledCount > 0 && $completeMatchesCount === $scheduledCount,
+                'detail' => $scheduledCount === 0
+                    ? 'Belum ada pertandingan terjadwal'
+                    : $completeMatchesCount.' dari '.$scheduledCount.' pertandingan lengkap',
+            ],
+        ];
     }
 }

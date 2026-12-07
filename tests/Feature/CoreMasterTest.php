@@ -195,4 +195,49 @@ class CoreMasterTest extends TestCase
         $this->assertDatabaseCount('teams', 0);
         $this->assertDatabaseCount('players', 0);
     }
+
+    public function test_slug_is_auto_generated_and_deduplicated_when_omitted_for_events_and_teams(): void
+    {
+        $this->actingAs($this->admin());
+
+        $firstEventId = $this->postJson('/admin/core/v1/events', [
+            'name' => 'Piala Kota 2027',
+            'timezone' => 'Asia/Jakarta',
+            'starts_on' => '2027-01-01',
+            'ends_on' => '2027-01-02',
+            'status' => 'draft',
+        ])->assertCreated()->json('data.id');
+
+        $secondEventId = $this->postJson('/admin/core/v1/events', [
+            'name' => 'Piala Kota 2027',
+            'slug' => '',
+            'timezone' => 'Asia/Jakarta',
+            'starts_on' => '2027-02-01',
+            'ends_on' => '2027-02-02',
+            'status' => 'draft',
+        ])->assertCreated()->json('data.id');
+
+        $this->assertDatabaseHas('events', ['id' => $firstEventId, 'slug' => 'piala-kota-2027']);
+        $this->assertDatabaseHas('events', ['id' => $secondEventId, 'slug' => 'piala-kota-2027-2']);
+
+        $firstTeamId = $this->postJson('/admin/core/v1/teams', [
+            'name' => 'Garuda Muda',
+            'status' => 'active',
+        ])->assertCreated()->json('data.id');
+
+        $secondTeamId = $this->postJson('/admin/core/v1/teams', [
+            'name' => 'Garuda Muda',
+            'status' => 'active',
+        ])->assertCreated()->json('data.id');
+
+        $this->assertDatabaseHas('teams', ['id' => $firstTeamId, 'slug' => 'garuda-muda']);
+        $this->assertDatabaseHas('teams', ['id' => $secondTeamId, 'slug' => 'garuda-muda-2']);
+
+        $this->putJson('/admin/core/v1/teams/'.$firstTeamId, [
+            'name' => 'Garuda Muda',
+            'slug' => null,
+            'status' => 'active',
+        ])->assertOk();
+        $this->assertDatabaseHas('teams', ['id' => $firstTeamId, 'slug' => 'garuda-muda']);
+    }
 }

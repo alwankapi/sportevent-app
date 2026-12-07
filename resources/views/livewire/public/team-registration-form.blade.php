@@ -137,7 +137,7 @@
                 <x-form.input id="field-players-{{ $i }}-nik" name="players.{{ $i }}.nik" wire:model.blur="players.{{ $i }}.nik" inputmode="numeric" autocomplete="off" minlength="16" maxlength="16" pattern="[0-9]{16}" has-hint required />
               </x-form.field>
               @foreach (['photo' => 'Pas foto', 'ktp' => 'Foto KTP'] as $document => $label)
-                <x-form.field id="field-players-{{ $i }}-{{ $document }}" name="players.{{ $i }}.{{ $document }}" label="{{ $label }} pemain {{ $i + 1 }}" hint="Wajib. JPG, PNG, atau WebP, maksimal 2 MB dan 4096 × 4096 px. Hanya admin berwenang dapat mengakses." required>
+                <x-form.field id="field-players-{{ $i }}-{{ $document }}" name="players.{{ $i }}.{{ $document }}" label="{{ $label }} pemain {{ $i + 1 }}" hint="JPG, PNG, atau WebP, maksimal 2 MB dan 4096 × 4096 px. Hanya admin berwenang dapat mengakses." required>
                   <input id="field-players-{{ $i }}-{{ $document }}" name="players.{{ $i }}.{{ $document }}" type="file" wire:model="players.{{ $i }}.{{ $document }}" accept="image/jpeg,image/png,image/webp" required
                          aria-invalid="{{ $errors->has('players.'.$i.'.'.$document) ? 'true' : 'false' }}"
                          aria-describedby="field-players-{{ $i }}-{{ $document }}-hint{{ $errors->has('players.'.$i.'.'.$document) ? ' field-players-'.$i.'-'.$document.'-error' : '' }}"
