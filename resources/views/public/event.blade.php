@@ -12,10 +12,10 @@
 <div data-stagger class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
 @foreach($events as $event)
 @php($hasPoster = $event->poster_path && \Illuminate\Support\Facades\Storage::disk('local')->exists($event->poster_path))
-<article class="overflow-hidden rounded-card border border-line bg-white">
+<a href="{{ route('public.events.registration', $event) }}" wire:navigate class="card-interactive block overflow-hidden rounded-card border border-line bg-white transition-colors hover:border-midnight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-midnight">
     @if($hasPoster)
         <div class="aspect-[4/3] w-full overflow-hidden bg-graphite">
-            <img src="{{ route('public.events.poster', $event) }}" alt="Poster {{ $event->name }}" class="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]">
+            <img src="{{ route('public.events.poster', $event) }}" alt="Poster {{ $event->name }}" class="size-full object-cover">
         </div>
     @endif
     <div class="p-6">
@@ -35,8 +35,9 @@
             <span>{{ $event->ends_on?->format('d/m/Y') }}</span>
         </div>
         <p class="mt-5 text-sm text-muted font-medium">{{ $event->competitions->count() }} kompetisi · {{ $event->competitions->sum(fn ($competition) => $competition->teamCompetitions->count()) }} tim peserta</p>
+        <p class="mt-5 text-sm font-semibold text-midnight underline underline-offset-4">Daftarkan Tim</p>
     </div>
-</article>
+</a>
 @endforeach
 </div>
 @endif

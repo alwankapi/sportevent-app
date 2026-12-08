@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Database\Factories\CompetitionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,6 +31,15 @@ class Competition extends Model
             'registration_opens_at' => 'datetime',
             'registration_closes_at' => 'datetime',
         ];
+    }
+
+    #[Scope]
+    protected function openForRegistration(Builder $query): void
+    {
+        $query->where('status', 'registration_open')
+            ->whereHas('event', fn (Builder $eventQuery) => $eventQuery->where('status', 'published'))
+            ->where('registration_opens_at', '<=', now())
+            ->where('registration_closes_at', '>', now());
     }
 
     public function event(): BelongsTo
