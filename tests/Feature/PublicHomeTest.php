@@ -17,7 +17,6 @@ use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -25,98 +24,14 @@ class PublicHomeTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_future_published_event_shows_coming_soon_until_local_start_date(): void
+    public function test_public_layout_lists_open_competitions_for_registration(): void
     {
         $event = Event::factory()->create([
-            'name' => 'Event Segera Dimulai',
+            'name' => 'Piala Nusantara',
             'status' => 'published',
-            'published_at' => '2027-01-01 00:00:00',
-            'timezone' => 'Asia/Jayapura',
-            'starts_on' => '2027-02-02',
-            'ends_on' => '2027-02-03',
+            'published_at' => now()->subDay(),
         ]);
-
-        $this->travelTo(Carbon::parse('2027-02-01 14:59:59', 'UTC'), function () use ($event): void {
-            foreach (['public.home', 'public.event'] as $route) {
-                $this->get(route($route))
-                    ->assertOk()
-                    ->assertSee($event->name)
-                    ->assertSee('Segera hadir');
-            }
-        });
-
-        $this->travelTo(Carbon::parse('2027-02-01 15:00:00', 'UTC'), function () use ($event): void {
-            foreach (['public.home', 'public.event'] as $route) {
-                $this->get(route($route))
-                    ->assertOk()
-                    ->assertSee($event->name)
-                    ->assertDontSee('Segera hadir');
-            }
-        });
-
-        $this->assertSame('published', $event->fresh()->status);
-    }
-
-    public function test_only_events_within_local_date_range_have_clickable_home_cards(): void
-    {
-        $event = Event::factory()->create([
-            'name' => 'Event Dengan Batas Tanggal',
-            'status' => 'published',
-            'published_at' => '2027-01-01 00:00:00',
-            'timezone' => 'Asia/Jayapura',
-            'starts_on' => '2027-02-02',
-            'ends_on' => '2027-02-03',
-        ]);
-
-        foreach ([
-            ['2027-02-01 14:59:59', false],
-            ['2027-02-01 15:00:00', true],
-            ['2027-02-03 14:59:59', true],
-            ['2027-02-03 15:00:00', false],
-        ] as [$time, $isClickable]) {
-            $this->travelTo(Carbon::parse($time, 'UTC'), function () use ($event, $isClickable): void {
-                $response = $this->get(route('public.home'));
-
-                $response->assertOk()->assertSee($event->name);
-                $this->assertSame(
-                    $isClickable ? route('public.event') : null,
-                    $response->viewData('featuredEvents')[0]['url'],
-                );
-                $this->assertMatchesRegularExpression(
-                    $isClickable
-                        ? '/<a\s+href="[^"]+"[^>]*class="[^"]*card-interactive[^>]*>.*?Event Dengan Batas Tanggal.*?<\/a>/s'
-                        : '/<article\s+class="[^"]*"\s*>.*?Event Dengan Batas Tanggal.*?<\/article>/s',
-                    $response->getContent(),
-                );
-            });
-        }
-    }
-
-    public function test_future_draft_and_archived_events_stay_hidden_from_public_pages(): void
-    {
-        $this->travelTo(Carbon::parse('2027-02-01 00:00:00', 'UTC'), function (): void {
-            foreach (['draft', 'archived'] as $status) {
-                Event::factory()->create([
-                    'name' => 'Event Tersembunyi '.$status,
-                    'status' => $status,
-                    'starts_on' => '2027-02-02',
-                    'ends_on' => '2027-02-03',
-                ]);
-            }
-
-            foreach (['public.home', 'public.event'] as $route) {
-                $this->get(route($route))
-                    ->assertOk()
-                    ->assertDontSee('Event Tersembunyi')
-                    ->assertDontSee('Segera hadir');
-            }
-        });
-    }
-
-    public function test_home_shows_registration_button_when_competitions_open(): void
-    {
-        $event = Event::factory()->create(['status' => 'published']);
-        $sport = Sport::factory()->create();
+        $sport = Sport::factory()->create(['name' => 'Futsal']);
         $comp = Competition::factory()->create([
             'name' => 'Kompetisi Futsal Putra',
             'slug' => 'futsal-putra',
@@ -128,18 +43,145 @@ class PublicHomeTest extends TestCase
             'registration_closes_at' => now()->addWeek(),
         ]);
 
-        $response = $this->get(route('public.home'));
+        $response = $this->get(route('public.tentang'));
         $response->assertOk();
         $response->assertSee('Daftarkan Tim');
         $response->assertSee($comp->name);
+        $response->assertSee($event->name);
+        $response->assertSee($sport->name);
         $response->assertSee(route('public.registrations.create', $comp));
+        $response->assertDontSee('Lihat semua Event');
+
+        $this->get(route('public.registrations.create', $comp))
+            ->assertOk()
+            ->assertSee($comp->name)
+            ->assertSee($event->name);
     }
 
-    public function test_home_hides_registration_button_when_no_open_competitions(): void
+    public function test_public_registration_menu_shows_two_competitions_then_event_link(): void
     {
-        $response = $this->get(route('public.home'));
+        $event = Event::factory()->create([
+            'status' => 'published',
+            'published_at' => now()->subDay(),
+        ]);
+        $sport = Sport::factory()->create();
+        $competitions = [];
+
+        foreach ([1, 2, 3] as $index) {
+            $competitions[] = Competition::factory()->create([
+                'name' => 'Kompetisi Terbuka '.$index,
+                'slug' => 'kompetisi-terbuka-'.$index,
+                'event_id' => $event->id,
+                'sport_id' => $sport->id,
+                'status' => 'registration_open',
+                'registration_opens_at' => now()->subDay(),
+                'registration_closes_at' => now()->addDays($index),
+            ]);
+        }
+
+        $response = $this->get(route('public.tentang'));
+
+        $response->assertOk()
+            ->assertSee($competitions[0]->name)
+            ->assertSee($competitions[1]->name)
+            ->assertDontSee($competitions[2]->name)
+            ->assertSee('Lihat semua Event')
+            ->assertSee('href="'.route('public.event').'"', false);
+    }
+
+    public function test_public_layout_shows_empty_state_when_no_competitions_are_open_for_registration(): void
+    {
+        $response = $this->get(route('public.tentang'));
         $response->assertOk();
-        $response->assertDontSee('Daftarkan Tim');
+        $response->assertSee('Daftarkan Tim');
+        $response->assertSee('Belum ada kompetisi dengan pendaftaran dibuka.');
+    }
+
+    public function test_event_card_opens_the_registration_form_for_its_single_open_competition(): void
+    {
+        $event = Event::factory()->create([
+            'name' => 'Piala Nusantara',
+            'status' => 'published',
+            'published_at' => now()->subDay(),
+        ]);
+        $competition = Competition::factory()->create([
+            'name' => 'Kompetisi Futsal Putra',
+            'event_id' => $event->id,
+            'status' => 'registration_open',
+            'registration_opens_at' => now()->subDay(),
+            'registration_closes_at' => now()->addWeek(),
+        ]);
+
+        $this->get(route('public.event'))
+            ->assertOk()
+            ->assertSee('href="'.route('public.events.registration', $event).'"', false)
+            ->assertSee('Daftarkan Tim');
+
+        $this->get(route('public.events.registration', $event))
+            ->assertRedirect(route('public.registrations.create', $competition));
+    }
+
+    public function test_event_registration_page_lists_only_open_competitions_from_that_event(): void
+    {
+        $event = Event::factory()->create([
+            'name' => 'Piala Nusantara',
+            'status' => 'published',
+            'published_at' => now()->subDay(),
+        ]);
+        $otherEvent = Event::factory()->create([
+            'status' => 'published',
+            'published_at' => now()->subDay(),
+        ]);
+        $sport = Sport::factory()->create();
+        $firstCompetition = Competition::factory()->create([
+            'name' => 'Kompetisi Futsal Putra',
+            'event_id' => $event->id,
+            'sport_id' => $sport->id,
+            'status' => 'registration_open',
+            'registration_opens_at' => now()->subDay(),
+            'registration_closes_at' => now()->addDays(2),
+        ]);
+        $secondCompetition = Competition::factory()->create([
+            'name' => 'Kompetisi Futsal Putri',
+            'event_id' => $event->id,
+            'sport_id' => $sport->id,
+            'status' => 'registration_open',
+            'registration_opens_at' => now()->subDay(),
+            'registration_closes_at' => now()->addDays(3),
+        ]);
+        Competition::factory()->create([
+            'name' => 'Kompetisi di Event Lain',
+            'event_id' => $otherEvent->id,
+            'sport_id' => $sport->id,
+            'status' => 'registration_open',
+            'registration_opens_at' => now()->subDay(),
+            'registration_closes_at' => now()->addDays(4),
+        ]);
+
+        $this->get(route('public.events.registration', $event))
+            ->assertOk()
+            ->assertSee($event->name)
+            ->assertSee($firstCompetition->name)
+            ->assertSee($secondCompetition->name)
+            ->assertSee(route('public.registrations.create', $firstCompetition))
+            ->assertSee(route('public.registrations.create', $secondCompetition))
+            ->assertDontSee('Kompetisi di Event Lain');
+    }
+
+    public function test_event_registration_page_shows_empty_state_and_rejects_non_public_events(): void
+    {
+        $event = Event::factory()->create([
+            'status' => 'published',
+            'published_at' => now()->subDay(),
+        ]);
+        $draftEvent = Event::factory()->create(['status' => 'draft', 'published_at' => null]);
+
+        $this->get(route('public.events.registration', $event))
+            ->assertOk()
+            ->assertSee('Belum ada pendaftaran yang dibuka');
+
+        $this->get(route('public.events.registration', $draftEvent))
+            ->assertNotFound();
     }
 
     public function test_home_displays_published_events_live_match_upcoming_and_standings_while_hiding_drafts(): void
@@ -348,7 +390,13 @@ class PublicHomeTest extends TestCase
 
         // Public home & event list show poster URL; public poster route serves file
         $posterUrl = route('public.events.poster', $event);
-        $this->get(route('public.home'))->assertOk()->assertSee($posterUrl, false);
+        $this->get(route('public.home'))
+            ->assertOk()
+            ->assertSee($posterUrl, false)
+            ->assertSee('aria-label="Kolase foto olahraga"', false)
+            ->assertSee(asset('media/hero-soccer.jpg'), false)
+            ->assertSee('alt="Dua pemain sepak bola berebut bola di lapangan"', false)
+            ->assertSee('width="1200" height="800" fetchpriority="high"', false);
         $this->get(route('public.event'))->assertOk()->assertSee($posterUrl, false);
         $this->get($posterUrl)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
 

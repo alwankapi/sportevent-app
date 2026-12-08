@@ -31,12 +31,12 @@ Route::name('public.')->group(function (): void {
     Route::get('/', PublicHomeController::class)->name('home');
 
     Route::get('/event', [PublicCompetitionController::class, 'event'])->name('event');
+    Route::get('/event/{event}/pendaftaran', [PublicCompetitionController::class, 'eventRegistration'])->name('events.registration');
     Route::get('/event/{event}/poster', [PublicCompetitionController::class, 'eventPoster'])->name('events.poster');
     Route::get('/pertandingan', [PublicCompetitionController::class, 'matches'])->name('pertandingan');
     Route::get('/live', [PublicCompetitionController::class, 'live'])->name('live');
     Route::get('/live/poll', [PublicCompetitionController::class, 'livePayload'])->middleware('throttle:60,1')->name('live.poll');
     Route::get('/klasemen', [PublicCompetitionController::class, 'standings'])->name('klasemen');
-    Route::get('/statistik', [PublicCompetitionController::class, 'statistics'])->name('statistik');
     Route::get('/bracket', [PublicCompetitionController::class, 'bracket'])->name('bracket');
     Route::view('/tentang', 'public.about')->name('tentang');
     Route::view('/privasi', 'public.privacy')->name('privacy');

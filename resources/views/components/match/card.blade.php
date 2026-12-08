@@ -1,19 +1,43 @@
 {{-- Kartu sorotan. $match = view model dari controller; komponen tidak query DB. --}}
 @props(['match'])
 <article {{ $attributes->class('on-dark card-interactive rounded-[28px] border border-graphite-soft/60 bg-midnight p-8 text-white') }}>
-  <div class="grid grid-cols-1 items-center gap-6 text-center sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-    <div class="transition-transform duration-200 hover:scale-[1.03]"><x-match.team-logo :team="$match['home']" :size="88" /><b class="mt-3 block">{{ $match['home']['name'] }}</b></div>
-    <div>
-      <x-match.status-badge :status="$match['status']" />
-      @if (isset($match['score']))
-        <p class="display num my-3 text-7xl sm:text-8xl">{{ $match['score'][0] }} – {{ $match['score'][1] }}</p>
-      @else
-        <p class="display my-4 text-5xl text-lime">VS</p>
-      @endif
-      <p class="text-sm text-on-dark-muted">{{ $match['meta'] }}</p>
-      @isset($match['updated_at'])<p class="mt-1 text-xs text-on-dark-muted">Diperbarui {{ $match['updated_at'] }}</p>@endisset
-      <x-ui.button class="mt-4" href="{{ $match['url'] }}">Lihat pertandingan</x-ui.button>
+
+  <div class="flex items-center justify-center">
+    <x-match.status-badge :status="$match['status']" />
+  </div>
+
+  <div class="flex items-center justify-between gap-4">
+    <div class="flex-1 text-center">
+      <x-match.team-logo :team="$match['home']" :size="72" />
+      <b class="mt-3 block text-sm line-clamp-2">{{ $match['home']['name'] }}</b>
     </div>
-    <div class="transition-transform duration-200 hover:scale-[1.03]"><x-match.team-logo :team="$match['away']" :size="88" /><b class="mt-3 block">{{ $match['away']['name'] }}</b></div>
+    
+    <div class="flex flex-col items-center">
+      @if (isset($match['score']))
+        <div class="num flex items-center gap-2 display num my-3 text-5xl sm:text-8xl">
+          <span>{{ $match['score'][0] }}</span>
+          <span class="text-on-dark-muted">—</span>
+          <span>{{ $match['score'][1] }}</span>
+        </div>
+      @else
+        <div class="flex size-12 items-center justify-center rounded-full bg-lime text-sm font-bold text-midnight">VS</div>
+      @endif
+    </div>
+    
+    <div class="flex-1 text-center">
+      <x-match.team-logo :team="$match['away']" :size="72" />
+      <b class="mt-3 block text-sm line-clamp-2">{{ $match['away']['name'] }}</b>
+    </div>
+  </div>
+
+  <div class="pt-4 text-xs text-on-dark-muted text-center">
+    <p>{{ $match['meta'] }}</p>
+    @isset($match['updated_at'])<p class="num">{{ $match['updated_at'] }}</p>@endisset
+  </div>
+  
+  <div class="mt-6 flex items-center justify-between border-t border-graphite-soft/60 pt-4"></div>
+  
+  <div class="mt-4 flex items-center justify-center">
+    <x-ui.button size="sm" href="{{ $match['url'] }}">Lihat pertandingan</x-ui.button>
   </div>
 </article>

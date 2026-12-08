@@ -39,8 +39,56 @@
       @endforeach
     </nav>
     <div class="flex shrink-0 items-center gap-2">
-      <div class="hidden lg:block">
-        <x-ui.button variant="ghost" class="whitespace-nowrap" href="{{ Route::has('login') ? route('login') : '#' }}" wire:navigate>Masuk</x-ui.button>
+      <div class="hidden items-center gap-2 lg:flex">
+        <div class="relative" x-data="{ registrationMenuOpen: false }" x-on:click.outside="registrationMenuOpen = false" x-on:keydown.escape.window="registrationMenuOpen = false">
+          <x-ui.button
+            variant="ghost"
+            class="min-h-11 whitespace-nowrap"
+            aria-controls="public-registration-options"
+            x-bind:aria-expanded="registrationMenuOpen"
+            x-on:click="registrationMenuOpen = !registrationMenuOpen"
+          >
+            Daftarkan Tim
+            <svg class="size-4 transition-transform duration-200 motion-reduce:transition-none" x-bind:class="registrationMenuOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m6 9 6 6 6-6"/>
+            </svg>
+          </x-ui.button>
+          <div
+            id="public-registration-options"
+            x-show="registrationMenuOpen"
+            x-cloak
+            x-transition:enter="transition ease-out duration-150 origin-top-right"
+            x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+            x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+            x-transition:leave="transition ease-in duration-100 origin-top-right"
+            x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+            x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
+            class="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2.5rem)] rounded-xl border border-white/25 bg-midnight p-2 shadow-md motion-reduce:transition-none"
+          >
+            @forelse ($openRegistrations->take(2) as $competition)
+              <a
+                href="{{ route('public.registrations.create', $competition) }}"
+                wire:navigate
+                x-on:click="registrationMenuOpen = false"
+                class="block min-h-11 rounded-lg px-4 py-3 text-sm text-white transition-colors duration-150 hover:bg-graphite focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+              >
+                <strong class="block font-semibold">{{ $competition->name }}</strong>
+                <span class="mt-1 block text-xs text-on-dark-muted">{{ $competition->event->name }} · {{ $competition->sport->name }}</span>
+              </a>
+            @empty
+              <p class="px-4 py-3 text-sm text-on-dark-muted">Belum ada kompetisi dengan pendaftaran dibuka.</p>
+            @endforelse
+            @if ($openRegistrations->count() > 2)
+              <a
+                href="{{ route('public.event') }}"
+                wire:navigate
+                x-on:click="registrationMenuOpen = false"
+                class="block min-h-11 rounded-lg px-4 py-3 text-sm font-semibold text-lime transition-colors duration-150 hover:bg-graphite focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+              >Lihat semua Event</a>
+            @endif
+          </div>
+        </div>
+        <x-ui.button variant="secondary" class="min-h-11 whitespace-nowrap" href="{{ Route::has('login') ? route('login') : '#' }}" wire:navigate>Masuk</x-ui.button>
       </div>
       <button type="button" class="btn-tactile inline-flex size-12 items-center justify-center rounded-full border border-white/25 hover:border-lime lg:hidden" aria-label="Menu" aria-controls="public-mobile-menu" x-bind:aria-expanded="mobileMenuOpen" x-on:click="mobileMenuOpen = !mobileMenuOpen">
         <svg x-show="!mobileMenuOpen" class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -65,6 +113,54 @@
           <a href="{{ route($route) }}" wire:navigate x-on:click="mobileMenuOpen = false" @class(['rounded-lg px-4 py-3 text-sm font-semibold transition-colors duration-150', 'bg-graphite text-lime' => $isActive, 'hover:bg-graphite' => !$isActive]) @if($isActive) aria-current="page" @endif>{{ $label }}</a>
         @endif
       @endforeach
+      <div class="mt-2" x-data="{ registrationMenuOpen: false }" x-on:click.outside="registrationMenuOpen = false" x-on:keydown.escape.window="registrationMenuOpen = false">
+        <x-ui.button
+          variant="ghost"
+          class="min-h-11 w-full justify-center"
+          aria-controls="public-mobile-registration-options"
+          x-bind:aria-expanded="registrationMenuOpen"
+          x-on:click="registrationMenuOpen = !registrationMenuOpen"
+        >
+          Daftarkan Tim
+          <svg class="size-4 transition-transform duration-200 motion-reduce:transition-none" x-bind:class="registrationMenuOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m6 9 6 6 6-6"/>
+          </svg>
+        </x-ui.button>
+        <div
+          id="public-mobile-registration-options"
+          x-show="registrationMenuOpen"
+          x-cloak
+          x-transition:enter="transition ease-out duration-150"
+          x-transition:enter-start="opacity-0 -translate-y-1"
+          x-transition:enter-end="opacity-100 translate-y-0"
+          x-transition:leave="transition ease-in duration-100"
+          x-transition:leave-start="opacity-100 translate-y-0"
+          x-transition:leave-end="opacity-0 -translate-y-1"
+          class="mt-2 rounded-xl border border-white/25 bg-graphite p-2 motion-reduce:transition-none"
+        >
+          @forelse ($openRegistrations->take(2) as $competition)
+            <a
+              href="{{ route('public.registrations.create', $competition) }}"
+              wire:navigate
+              x-on:click="registrationMenuOpen = false; mobileMenuOpen = false"
+              class="block min-h-11 rounded-lg px-4 py-3 text-sm text-white transition-colors duration-150 hover:bg-midnight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+            >
+              <strong class="block font-semibold">{{ $competition->name }}</strong>
+              <span class="mt-1 block text-xs text-on-dark-muted">{{ $competition->event->name }} · {{ $competition->sport->name }}</span>
+            </a>
+          @empty
+            <p class="px-4 py-3 text-sm text-on-dark-muted">Belum ada kompetisi dengan pendaftaran dibuka.</p>
+          @endforelse
+          @if ($openRegistrations->count() > 2)
+            <a
+              href="{{ route('public.event') }}"
+              wire:navigate
+              x-on:click="registrationMenuOpen = false; mobileMenuOpen = false"
+              class="block min-h-11 rounded-lg px-4 py-3 text-sm font-semibold text-lime transition-colors duration-150 hover:bg-midnight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+            >Lihat semua Event</a>
+          @endif
+        </div>
+      </div>
       <x-ui.button variant="ghost" class="mt-2 w-full justify-center" href="{{ Route::has('login') ? route('login') : '#' }}" wire:navigate x-on:click="mobileMenuOpen = false">Masuk</x-ui.button>
     </div>
   </nav>

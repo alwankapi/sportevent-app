@@ -2,12 +2,15 @@
 
 namespace App\Providers;
 
+use App\Models\Competition;
 use App\Models\User;
 use App\Policies\CoreMasterPolicy;
 use App\Support\CoreAccess;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\View as ViewInstance;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -25,6 +28,17 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureTrustedProxies();
+
+        View::composer('components.layouts.public', function (ViewInstance $view): void {
+            $openRegistrations = Competition::query()
+                ->openForRegistration()
+                ->with(['event', 'sport'])
+                ->orderBy('registration_closes_at')
+                ->limit(3)
+                ->get();
+
+            $view->with('openRegistrations', $openRegistrations);
+        });
 
         foreach (CoreAccess::MODELS as $model) {
             Gate::policy($model, CoreMasterPolicy::class);

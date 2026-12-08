@@ -10,6 +10,7 @@ use App\Models\MatchGame;
 use App\Models\Player;
 use App\Models\TeamCompetition;
 use App\Support\StandingEngine;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
@@ -28,6 +29,27 @@ class PublicCompetitionController extends Controller
         return view('public.event', ['title' => 'Event', 'events' => $events]);
     }
 
+    public function eventRegistration(Event $event): View|RedirectResponse
+    {
+        abort_unless($event->status === 'published', 404);
+
+        $competitions = $event->competitions()
+            ->openForRegistration()
+            ->with('sport')
+            ->orderBy('registration_closes_at')
+            ->get();
+
+        if ($competitions->count() === 1) {
+            return redirect()->route('public.registrations.create', $competitions->first());
+        }
+
+        return view('public.event-registration', [
+            'title' => 'Pendaftaran Tim',
+            'event' => $event,
+            'competitions' => $competitions,
+        ]);
+    }
+
     public function eventPoster(Event $event): StreamedResponse
     {
         abort_unless($event->status === 'published' && $event->poster_path && Storage::disk('local')->exists($event->poster_path), 404);
@@ -44,9 +66,11 @@ class PublicCompetitionController extends Controller
             ->whereHas('competition.event', fn ($query) => $query->where('status', 'published'))
             ->orderByDesc('starts_at')
             ->limit(100)
-            ->get();
+            ->get()
+            ->groupBy(fn (MatchGame $match) => $match->starts_at?->format('Y-m-d') ?? 'unknown')
+            ->map(fn ($group) => $group->map(fn (MatchGame $match) => $this->formatMatchCard($match)));
 
-        return view('public.matches', ['title' => 'Pertandingan', 'matches' => $matches]);
+        return view('public.matches', ['title' => 'Pertandingan', 'matchesByDate' => $matches]);
     }
 
     public function live(): View
@@ -270,6 +294,47 @@ class PublicCompetitionController extends Controller
             'matches' => $matches,
         ]);
     }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formatMatchCard(MatchGame $match): array
+    {
+        $tz = $match->competition->event->timezone ?: 'Asia/Jakarta';
+
+        return [
+            'url' => route('public.matches.show', $match),
+            'home' => $this->formatTeam($match->homeTeam, 'TBD'),
+            'away' => $this->formatTeam($match->awayTeam, 'TBD'),
+            'sport' => $match->competition->sport->name,
+            'time' => $match->starts_at ? $match->starts_at->timezone($tz)->format('H:i') : '—',
+            'score' => $match->is_result_confirmed
+                ? [(int) $match->home_score, (int) $match->away_score]
+                : null,
+            'status' => $match->is_result_confirmed ? 'finished' : $match->status,
+        ];
+    }
+
+    /**
+     * @return array{name: string, initials: string, logo: ?string}
+     */
+    private function formatTeam(?TeamCompetition $teamCompetition, string $fallbackName): array
+    {
+        $team = $teamCompetition?->team;
+        $name = $team?->name ?? $fallbackName;
+        $initials = $team?->short_name
+            ? mb_strtoupper(mb_substr($team->short_name, 0, 3))
+            : mb_strtoupper(mb_substr($name, 0, 2));
+
+        return [
+            'name' => $name,
+            'initials' => $initials,
+            'logo' => ($teamCompetition && $team?->logo_path)
+                ? route('public.teams.logo', $teamCompetition)
+                : null,
+        ];
+    }
+
 
     public function playerDetail(Player $player): View
     {
