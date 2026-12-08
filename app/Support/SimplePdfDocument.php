@@ -27,6 +27,11 @@ class SimplePdfDocument
     /** @var ?callable */
     private $headerCallback = null;
 
+    /** @var array<int, array{id: int, data: string, width: int, height: int}> */
+    private array $images = [];
+
+    private int $nextImageId = 1;
+
     public function __construct()
     {
         $this->addPage();
@@ -154,6 +159,45 @@ class SimplePdfDocument
         );
     }
 
+    /** Draw supported raster bytes inside a box, preserving aspect ratio. */
+    public function drawImage(float $x, float $y, float $width, float $height, string $raw): bool
+    {
+        if (! function_exists('imagecreatefromstring') || strlen($raw) > 5 * 1024 * 1024) {
+            return false;
+        }
+
+        $size = @getimagesizefromstring($raw);
+        if (! $size || ! in_array($size[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)
+            || $size[0] * $size[1] > 16000000) {
+            return false;
+        }
+
+        $source = @imagecreatefromstring($raw);
+        if ($source === false) {
+            return false;
+        }
+
+        $scale = min($width / $size[0], $height / $size[1]);
+        $width = $size[0] * $scale;
+        $height = $size[1] * $scale;
+        $pixelWidth = max(1, (int) round($width * 3));
+        $pixelHeight = max(1, (int) round($height * 3));
+        $image = imagecreatetruecolor($pixelWidth, $pixelHeight);
+        imagefill($image, 0, 0, imagecolorallocate($image, 255, 255, 255));
+        imagecopyresampled($image, $source, 0, 0, 0, 0, $pixelWidth, $pixelHeight, $size[0], $size[1]);
+        ob_start();
+        imagejpeg($image, null, 90);
+        $data = ob_get_clean();
+        imagedestroy($source);
+        imagedestroy($image);
+
+        $id = $this->nextImageId++;
+        $this->images[] = ['id' => $id, 'data' => $data, 'width' => $pixelWidth, 'height' => $pixelHeight];
+        $this->currentStream .= sprintf("q %.2f 0 0 %.2f %.2f %.2f cm /Im%d Do Q\n", $width, $height, $x, $y - $height, $id);
+
+        return true;
+    }
+
     /**
      * Wrap text into lines fitting within the given point width.
      *
@@ -233,6 +277,12 @@ class SimplePdfDocument
 
         $pageObjectIds = [];
         $nextId = 5;
+        $imageResources = '';
+        foreach ($this->images as $image) {
+            $imageObjectId = $nextId++;
+            $imageResources .= '/Im'.$image['id'].' '.$imageObjectId.' 0 R ';
+            $objects[$imageObjectId] = sprintf('<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length %d >>', $image['width'], $image['height'], strlen($image['data']))."\nstream\n".$image['data']."\nendstream";
+        }
         foreach ($allPages as $stream) {
             $contentId = $nextId++;
             $pageId = $nextId++;
@@ -240,9 +290,10 @@ class SimplePdfDocument
 
             $objects[$contentId] = '<< /Length '.strlen($stream)." >>\nstream\n".$stream.'endstream';
             $objects[$pageId] = sprintf(
-                '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents %d 0 R >>',
+                '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << %s >> >> /Contents %d 0 R >>',
                 self::PAGE_WIDTH,
                 self::PAGE_HEIGHT,
+                $imageResources,
                 $contentId,
             );
         }

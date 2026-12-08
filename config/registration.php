@@ -9,8 +9,8 @@ return [
     'roster_max' => 30,
 
     // Batas laju (percobaan kirim valid): per IP per kompetisi, dan per nomor kontak per kompetisi.
-    'limit_ip' => ['attempts' => 5, 'seconds' => 600],
-    'limit_phone' => ['attempts' => 3, 'seconds' => 3600],
+    'limit_ip' => ['attempts' => 5, 'seconds' => 60],
+    'limit_phone' => ['attempts' => 3, 'seconds' => 60],
 
     // Pilihan posisi per kode/slug cabang olahraga.
     'positions' => [

@@ -144,16 +144,50 @@ class PublicCompetitionController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        $brackets = $competitions->map(function (Competition $competition): array {
-            $matches = MatchGame::with(['stage', 'homeTeam.team', 'awayTeam.team'])
+        $brackets = $competitions->flatMap(function (Competition $competition) {
+            $matches = MatchGame::with(['stage', 'homeTeam.team', 'awayTeam.team', 'venue.venue'])
                 ->where('competition_id', $competition->id)
                 ->whereNotNull('bracket_round')
                 ->orderBy('bracket_round')
                 ->orderBy('bracket_position')
                 ->get();
 
-            return ['competition' => $competition, 'matches' => $matches];
-        })->filter(fn (array $bracket) => $bracket['matches']->isNotEmpty());
+            if ($matches->isEmpty()) {
+                return [];
+            }
+
+            $timezone = $competition->event?->timezone ?: 'Asia/Jakarta';
+            $timezoneSuffix = $timezone === 'Asia/Jakarta' ? 'WIB' : $timezone;
+            $sourceLabels = $matches
+                ->mapWithKeys(fn (MatchGame $match): array => [$match->id => $match->match_number ?: 'Pertandingan #'.$match->id])
+                ->all();
+
+            return $matches->groupBy('stage_id')
+                ->map(function ($stageMatches) use ($competition, $timezone, $timezoneSuffix, $sourceLabels): array {
+                    $rounds = $stageMatches->groupBy('bracket_round')
+                        ->map(fn ($roundMatches, $round): array => [
+                            'name' => $roundMatches->first()->round_name ?: 'Ronde '.$round,
+                            'matches' => $roundMatches->values(),
+                        ])
+                        ->values();
+
+                    $final = $rounds->last()['matches']->first();
+                    $champion = $final?->is_result_confirmed && $final->winner_team_competition_id !== null
+                        ? ($final->winner_team_competition_id === $final->home_team_competition_id ? $final->homeTeam?->team?->name : $final->awayTeam?->team?->name)
+                        : null;
+
+                    return [
+                        'competition' => $competition,
+                        'stage' => $stageMatches->first()->stage,
+                        'rounds' => $rounds,
+                        'source_labels' => $sourceLabels,
+                        'champion' => $champion,
+                        'timezone' => $timezone,
+                        'timezone_suffix' => $timezoneSuffix,
+                    ];
+                })
+                ->values();
+        })->values();
 
         return view('public.bracket', ['title' => 'Bracket', 'brackets' => $brackets]);
     }

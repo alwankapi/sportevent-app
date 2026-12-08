@@ -75,6 +75,7 @@ class TeamRegistrationForm extends Component
                 'full_name' => (string) ($player['full_name'] ?? ''),
                 'jersey_number' => (string) ($player['jersey_number'] ?? ''),
                 'position' => (string) ($player['position'] ?? ''),
+                'is_starter' => $player['is_starter'] ?? true,
                 'nik' => (string) ($player['nik'] ?? ''),
                 'photo' => null,
                 'ktp' => null,
@@ -95,7 +96,7 @@ class TeamRegistrationForm extends Component
      */
     private function blankPlayer(): array
     {
-        return ['full_name' => '', 'jersey_number' => '', 'position' => '', 'nik' => '', 'photo' => null, 'ktp' => null, 'key' => (string) Str::uuid()];
+        return ['full_name' => '', 'jersey_number' => '', 'position' => '', 'is_starter' => true, 'nik' => '', 'photo' => null, 'ktp' => null, 'key' => (string) Str::uuid()];
     }
 
     public function isOpen(): bool
@@ -170,6 +171,7 @@ class TeamRegistrationForm extends Component
             'players.*.full_name' => ['required', 'string', 'min:2', 'max:160'],
             'players.*.jersey_number' => ['required', 'integer', 'between:0,99', 'distinct'],
             'players.*.position' => ['required', Rule::in($this->positions())],
+            'players.*.is_starter' => ['sometimes', 'boolean'],
             'consent' => ['accepted'],
         ];
     }
@@ -196,6 +198,7 @@ class TeamRegistrationForm extends Component
             $attributes["players.{$i}.full_name"] = "nama pemain {$n}";
             $attributes["players.{$i}.jersey_number"] = "nomor punggung pemain {$n}";
             $attributes["players.{$i}.position"] = "posisi pemain {$n}";
+            $attributes["players.{$i}.is_starter"] = "status pemain {$n}";
             $attributes["players.{$i}.nik"] = "NIK pemain {$n}";
             $attributes["players.{$i}.photo"] = "pas foto pemain {$n}";
             $attributes["players.{$i}.ktp"] = "foto KTP pemain {$n}";
@@ -227,6 +230,7 @@ class TeamRegistrationForm extends Component
             'players.*.jersey_number.distinct' => 'Nomor punggung tidak boleh sama dengan pemain lain.',
             'players.*.jersey_number.between' => 'Nomor punggung harus antara 0 dan 99.',
             'players.*.position.in' => 'Pilih posisi dari daftar.',
+            'players.*.is_starter.boolean' => 'Pilih status pemain Inti atau Cadangan.',
             'players.min' => 'Daftar pemain minimal :min pemain.',
             'players.max' => 'Daftar pemain maksimal :max pemain.',
             'consent.accepted' => 'Setujui pemberitahuan privasi untuk melanjutkan.',
@@ -344,6 +348,7 @@ class TeamRegistrationForm extends Component
                 'full_name' => trim((string) $player['full_name']),
                 'jersey_number' => (string) (int) $player['jersey_number'],
                 'position' => (string) $player['position'],
+                'is_starter' => (bool) ($player['is_starter'] ?? true),
                 'nik' => $player['nik'],
                 'photo_hash' => hash_file('sha256', $player['photo']->getRealPath()),
                 'ktp_hash' => hash_file('sha256', $player['ktp']->getRealPath()),
@@ -397,6 +402,7 @@ class TeamRegistrationForm extends Component
                         'full_name' => trim((string) $player['full_name']),
                         'jersey_number' => (string) (int) $player['jersey_number'],
                         'position' => (string) $player['position'],
+                        'is_starter' => (bool) ($player['is_starter'] ?? true),
                         'nik' => $player['nik'],
                         ...$paths,
                     ]);

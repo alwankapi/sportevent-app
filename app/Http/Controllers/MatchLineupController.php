@@ -7,13 +7,18 @@ use App\Models\MatchGame;
 use App\Models\MatchLineup;
 use App\Models\MatchLineupPlayer;
 use App\Models\MatchUserAssignment;
+use App\Models\TeamCompetition;
 use App\Models\User;
+use App\Support\AdminEventContext;
 use App\Support\CompetitionAccess;
+use App\Support\CoreAccess;
 use App\Support\DspPdfExporter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -24,23 +29,67 @@ class MatchLineupController extends Controller
         $this->authorizeMatch($request, $match, 'view');
 
         $match->load([
-            'competition.event', 'competition.sport', 'stage', 'group',
-            'homeTeam.team', 'homeTeam.rosters.player',
-            'awayTeam.team', 'awayTeam.rosters.player',
+            'competition.event', 'competition.sport', 'stage', 'group', 'ruleSet',
+            'homeTeam.team', 'homeTeam.rosters' => fn ($query) => $query->whereIn('status', ['approved', 'active'])->orderBy('jersey_number')->with('player'),
+            'awayTeam.team', 'awayTeam.rosters' => fn ($query) => $query->whereIn('status', ['approved', 'active'])->orderBy('jersey_number')->with('player'),
             'venue.venue',
         ]);
 
         $lineups = MatchLineup::where('match_id', $match->id)
-            ->with(['teamCompetition.team', 'players.roster.player'])
+            ->with(['teamCompetition.team', 'players.roster.player', 'updatedBy'])
             ->orderBy('team_competition_id')
             ->get();
+
+        $user = $request->user();
+        $eventId = $match->competition->event_id;
+        $sportCode = $match->competition->sport?->code ?? 'default';
+        $positions = config('registration.positions.'.$sportCode, config('registration.positions.default', []));
+
+        $eventPublished = $match->competition->event?->status === 'published';
 
         return view('admin.matches.lineup', [
             'title' => 'DSP Pertandingan',
             'match' => $match,
             'lineups' => $lineups,
-            'canExportPdf' => $this->allowsMatch($request->user(), $match, 'export_pdf'),
+            'positions' => $positions,
+            'canManage' => ! $match->is_result_confirmed && $this->allowsMatch($user, $match, 'manage'),
+            'canExportPdf' => $this->allowsMatch($user, $match, 'export_pdf'),
+            'hasOperatorAccess' => AdminEventContext::hasOperatorAccess($user),
+            'canViewCompetition' => $user->hasPermission('competitions.view') || CoreAccess::allows($user, 'events', 'view', $eventId),
+            'canScoreConsole' => AdminEventContext::allowsMatch($user, $match, 'matches.score.update'),
+            'teamVisuals' => [
+                'home' => $this->buildTeamVisual($match->homeTeam, 'Tim Kandang', $eventPublished),
+                'away' => $this->buildTeamVisual($match->awayTeam, 'Tim Tandang', $eventPublished),
+            ],
         ]);
+    }
+
+    /**
+     * @return array{name: string, initials: string, logo: ?string}
+     */
+    private function buildTeamVisual(?TeamCompetition $teamCompetition, string $fallbackName, bool $eventPublished): array
+    {
+        $team = $teamCompetition?->team;
+        $name = $team?->name ?? $fallbackName;
+        $initials = $team?->short_name
+            ? mb_strtoupper(mb_substr($team->short_name, 0, 3))
+            : mb_strtoupper(mb_substr($name, 0, 2));
+
+        $logo = null;
+        $logoPath = $team?->logo_path;
+        if ($teamCompetition && $logoPath && ! str_contains($logoPath, '..') && ! str_starts_with($logoPath, '/')) {
+            if ($eventPublished && in_array($teamCompetition->status, ['approved', 'active'], true) && Storage::disk('local')->exists($logoPath)) {
+                $logo = route('public.teams.logo', $teamCompetition);
+            } elseif (Storage::disk('public')->exists($logoPath)) {
+                $logo = Storage::disk('public')->url($logoPath);
+            }
+        }
+
+        return [
+            'name' => $name,
+            'initials' => $initials,
+            'logo' => $logo,
+        ];
     }
 
     public function store(Request $request, MatchGame $match): RedirectResponse
@@ -68,7 +117,9 @@ class MatchLineupController extends Controller
 
         DB::transaction(function () use ($request, $match, $data): void {
             $match = MatchGame::whereKey($match->id)->lockForUpdate()->firstOrFail();
-            abort_unless(! $match->is_result_confirmed, 422);
+            if ($match->is_result_confirmed) {
+                throw ValidationException::withMessages(['players' => 'DSP terkunci karena hasil pertandingan sudah dikonfirmasi.']);
+            }
 
             $teamId = (int) $data['team_competition_id'];
             abort_unless(in_array($teamId, [$match->home_team_competition_id, $match->away_team_competition_id], true), 422);
@@ -154,10 +205,16 @@ class MatchLineupController extends Controller
     {
         $this->authorizeMatch($request, $match, 'export_pdf');
 
+        $data = $request->validate([
+            'team_competition_id' => ['required', 'integer', Rule::in(array_filter([$match->home_team_competition_id, $match->away_team_competition_id]))],
+            'format' => ['nullable', Rule::in(['pdf', 'print'])],
+        ]);
+
         $match->load([
             'competition.event', 'competition.sport', 'stage', 'group',
             'homeTeam.team', 'awayTeam.team', 'venue.venue',
         ]);
+        $selectedTeam = (int) $data['team_competition_id'] === $match->home_team_competition_id ? $match->homeTeam : $match->awayTeam;
 
         $lineups = MatchLineup::where('match_id', $match->id)
             ->with(['teamCompetition.team', 'players'])
@@ -172,10 +229,11 @@ class MatchLineupController extends Controller
                 'match' => $match,
                 'lineups' => $lineups,
                 'printed_at' => $printedAt,
+                'selectedTeam' => $selectedTeam,
             ]);
         }
 
-        $pdfBinary = $exporter->render($match, $lineups, $printedAt);
+        $pdfBinary = $exporter->render($match, $lineups, $printedAt, $selectedTeam);
 
         return response($pdfBinary, 200, [
             'Content-Type' => 'application/pdf',

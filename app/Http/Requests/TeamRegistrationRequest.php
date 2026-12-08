@@ -45,6 +45,7 @@ class TeamRegistrationRequest extends FormRequest
             'players.*.full_name' => ['required', 'string', 'max:160'],
             'players.*.jersey_number' => ['required', 'string', 'max:10', 'regex:/^[A-Z0-9-]+$/', 'distinct'],
             'players.*.position' => ['required', 'string', 'max:60'],
+            'players.*.is_starter' => ['sometimes', 'boolean'],
         ];
     }
 }

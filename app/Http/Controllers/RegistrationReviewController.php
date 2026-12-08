@@ -103,8 +103,11 @@ class RegistrationReviewController extends Controller
                     'city' => $submission->city,
                     'contact_email' => $submission->contact_email,
                     'contact_phone' => $submission->contact_phone,
+                    'manager_name' => trim($submission->contact_name),
                     'status' => 'active',
                 ]);
+            } else {
+                $team->update(['manager_name' => trim($submission->contact_name)]);
             }
 
             $teamCompetition = TeamCompetition::create([
@@ -128,6 +131,7 @@ class RegistrationReviewController extends Controller
                     'player_id' => $player->id,
                     'jersey_number' => $submissionPlayer->jersey_number,
                     'position' => $submissionPlayer->position,
+                    'is_starter' => $submissionPlayer->is_starter,
                     'status' => 'active',
                     'registered_on' => now()->toDateString(),
                     'approved_by' => $request->user()->id,

@@ -9,6 +9,7 @@ use App\Models\EventUserAssignment;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Sport;
+use App\Models\Team;
 use App\Models\TeamRegistrationSubmission;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -225,6 +226,40 @@ class Phase5RegistrationTest extends TestCase
         $this->assertDatabaseCount('submission_players', 2);
     }
 
+    public function test_player_status_is_preserved_on_approval_and_missing_status_defaults_to_starter(): void
+    {
+        Storage::fake('local');
+        $this->seed(RolePermissionSeeder::class);
+        $admin = User::factory()->create();
+        $admin->roles()->attach(Role::where('code', 'super_admin')->firstOrFail());
+        $competition = $this->competition();
+        $payload = $this->payload((string) Str::uuid());
+        $payload['players'][1]['is_starter'] = '0';
+
+        $this->post(route('public.registrations.store', $competition), $payload)
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $submission = TeamRegistrationSubmission::firstOrFail();
+        $this->assertTrue($submission->players[0]->is_starter);
+        $this->assertFalse($submission->players[1]->is_starter);
+        $this->actingAs($admin)->post(route('internal.registration-submissions.approve', $submission))
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        foreach ($submission->players as $player) {
+            $this->assertSame($player->is_starter, $player->fresh()->approvedRoster->is_starter);
+        }
+    }
+
+    public function test_player_status_rejects_non_boolean_input(): void
+    {
+        $competition = $this->competition();
+        $payload = $this->payload((string) Str::uuid());
+        $payload['players'][0]['is_starter'] = 'reserve';
+
+        $this->post(route('public.registrations.store', $competition), $payload)
+            ->assertRedirect()->assertSessionHasErrors('players.0.is_starter');
+        $this->assertDatabaseCount('team_registration_submissions', 0);
+    }
+
     public function test_super_admin_can_approve_submission_atomically(): void
     {
         $this->seed(RolePermissionSeeder::class);
@@ -242,10 +277,41 @@ class Phase5RegistrationTest extends TestCase
         $submission->refresh();
         $this->assertSame('approved', $submission->status);
         $this->assertDatabaseCount('teams', 1);
+        $this->assertDatabaseHas('teams', ['manager_name' => 'Andi Wijaya']);
         $this->assertDatabaseCount('players', 2);
         $this->assertDatabaseCount('team_competitions', 1);
         $this->assertDatabaseCount('competition_rosters', 2);
         $this->assertDatabaseHas('activity_logs', ['subject_id' => $submission->id, 'action' => 'team_registration_submissions.approved']);
+    }
+
+    public function test_approval_updates_existing_team_manager_from_contact_without_changing_private_contacts(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $admin = User::factory()->create();
+        $admin->roles()->attach(Role::where('code', 'super_admin')->firstOrFail());
+        $competition = $this->competition();
+        $payload = $this->payload((string) Str::uuid());
+        $team = Team::factory()->create([
+            'name' => $payload['team_name'],
+            'manager_name' => 'Manajer Lama',
+            'contact_email' => 'private@example.test',
+            'contact_phone' => '081234567890',
+        ]);
+        $this->post(route('public.registrations.store', $competition), $payload)->assertRedirect();
+        $submission = TeamRegistrationSubmission::firstOrFail();
+        $this->assertSame('Manajer Lama', $team->fresh()->manager_name);
+
+        $this->actingAs($admin)->post(route('internal.registration-submissions.approve', $submission))
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('teams', 1);
+        $this->assertSame($team->id, $submission->fresh()->approvedTeamCompetition->team_id);
+        $this->assertDatabaseHas('teams', [
+            'id' => $team->id,
+            'manager_name' => 'Andi Wijaya',
+            'contact_email' => 'private@example.test',
+            'contact_phone' => '081234567890',
+        ]);
     }
 
     public function test_rejected_submission_creates_no_team_or_roster_and_cannot_be_approved_again(): void

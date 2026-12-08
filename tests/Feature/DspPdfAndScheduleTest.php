@@ -22,8 +22,11 @@ use App\Models\Team;
 use App\Models\TeamCompetition;
 use App\Models\User;
 use App\Models\Venue;
+use App\Support\SimplePdfDocument;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class DspPdfAndScheduleTest extends TestCase
@@ -68,8 +71,12 @@ class DspPdfAndScheduleTest extends TestCase
             'status' => 'active',
         ]);
 
+        Storage::fake('public');
+        $logo = UploadedFile::fake()->image('logo.png', 80, 40)->store('logos', 'public');
         $homeTeamModel = Team::factory()->create([
             'name' => 'Garuda Nusantara FC',
+            'manager_name' => 'Manajer Garuda',
+            'logo_path' => $logo,
             'contact_phone' => '081234000111',
             'contact_email' => 'manager-home@example.test',
         ]);
@@ -158,7 +165,7 @@ class DspPdfAndScheduleTest extends TestCase
         $longNamePlayer->update(['full_name' => 'Nama Global Baru']);
         $starterRoster->update(['jersey_number' => '99', 'position' => 'Bek']);
 
-        $exportUrl = route('internal.competitions.matches.lineup.export', $match);
+        $exportUrl = route('internal.competitions.matches.lineup.export', ['match' => $match, 'team_competition_id' => $homeTeam->id]);
 
         // Guest redirected
         $this->get($exportUrl)->assertRedirect(route('login'));
@@ -185,7 +192,7 @@ class DspPdfAndScheduleTest extends TestCase
             ->get(route('internal.competitions.matches.lineup', $match))
             ->assertOk()
             ->assertSee('Unduh PDF DSP')
-            ->assertSee($exportUrl, false);
+            ->assertSee('team_competition_id', false);
 
         $pdfResponse = $this->get($exportUrl);
         $pdfResponse->assertOk()
@@ -201,9 +208,18 @@ class DspPdfAndScheduleTest extends TestCase
         $this->assertStringContainsString('Garuda Nusantara FC', $pdfContent);
         $this->assertStringContainsString('Belum ditetapkan', $pdfContent);
         $this->assertStringContainsString('Versi DSP 2', $pdfContent);
+        $this->assertStringContainsString('Manajer: Manajer Garuda', $pdfContent);
+        $this->assertStringContainsString('/Subtype /Image', $pdfContent);
+        $this->assertStringNotContainsString('Belum ada DSP tersimpan untuk tim ini.', $pdfContent);
         $this->assertStringContainsString('Muhammad Pratama Wijaya Kusumawardhana', $pdfContent);
         $this->assertStringContainsString('(Putra)', $pdfContent);
-        $this->assertStringContainsString('Gelandang Serang', $pdfContent);
+        $this->assertMatchesRegularExpression('/\(No\.\) Tj.*?\(Nama Pemain\) Tj.*?\(Posisi\) Tj.*?\(No\. Punggung\) Tj.*?\(Status\) Tj/s', $pdfContent);
+        $this->assertStringNotContainsString('(Peran)', $pdfContent);
+        $this->assertStringNotContainsString('(captain)', $pdfContent);
+        $this->assertMatchesRegularExpression('/\(1\) Tj.*?\(Muhammad.*?\(Gelandang Serang\) Tj.*?\(10\) Tj/s', $pdfContent);
+        $this->assertMatchesRegularExpression('/\(2\) Tj.*?\(Budi Cadangan\) Tj.*?\(Penjaga Gawang\) Tj.*?\(21\) Tj/s', $pdfContent);
+        $this->assertStringNotContainsString('(99) Tj', $pdfContent);
+        $this->assertStringContainsString('(Gelandang Serang)', $pdfContent);
         $this->assertStringContainsString('Budi Cadangan', $pdfContent);
         $this->assertStringContainsString('Inti', $pdfContent);
         $this->assertStringContainsString('Cadangan', $pdfContent);
@@ -213,9 +229,34 @@ class DspPdfAndScheduleTest extends TestCase
         $this->assertStringNotContainsString('secret-event@example.test', $pdfContent);
 
         // HTML print view remains available via ?format=print
-        $this->get($exportUrl.'?format=print')
+        $this->get($exportUrl.'&format=print')
             ->assertOk()
-            ->assertSee('Daftar Susunan Pemain');
+            ->assertSee('Daftar Susunan Pemain')
+            ->assertSee('Manajer Garuda')
+            ->assertSeeInOrder(['No.', 'Nama', 'Posisi', 'No. Punggung', 'Status'])
+            ->assertDontSee('Peran')
+            ->assertDontSee('captain')
+            ->assertSeeInOrder(['>1</td>', 'Muhammad', 'Gelandang Serang', '>10</td>', '>2</td>', 'Budi Cadangan', 'Penjaga Gawang', '>21</td>'], false)
+            ->assertDontSee('Elang Perkasa FC');
+
+        $this->getJson(route('internal.competitions.matches.lineup.export', $match))
+            ->assertUnprocessable()->assertJsonValidationErrors('team_competition_id');
+        $this->getJson($exportUrl.'&team_competition_id=999999')
+            ->assertUnprocessable()->assertJsonValidationErrors('team_competition_id');
+
+        $awayPdf = $this->get(route('internal.competitions.matches.lineup.export', ['match' => $match, 'team_competition_id' => $awayTeam->id]))->assertOk()->getContent();
+        $this->assertStringNotContainsString('Budi Cadangan', $awayPdf);
+        $this->assertStringNotContainsString('Manajer Garuda', $awayPdf);
+        $this->assertStringContainsString('Manajer: Belum ditetapkan', $awayPdf);
+        $this->assertStringContainsString('Belum ada DSP tersimpan untuk tim ini.', $awayPdf);
+
+        $homeTeamModel->update(['logo_path' => 'logos/missing.png']);
+        $missingLogoPdf = $this->get($exportUrl)->assertOk()->getContent();
+        $this->assertStringNotContainsString('/Subtype /Image', $missingLogoPdf);
+        Storage::disk('public')->put('logos/unsupported.svg', '<svg></svg>');
+        $homeTeamModel->update(['logo_path' => 'logos/unsupported.svg']);
+        $unsupportedLogoPdf = $this->get($exportUrl)->assertOk()->getContent();
+        $this->assertStringNotContainsString('/Subtype /Image', $unsupportedLogoPdf);
 
         // Revoking operator assignment blocks download immediately
         $assignment->update(['status' => 'revoked']);
@@ -299,13 +340,30 @@ class DspPdfAndScheduleTest extends TestCase
         $admin->roles()->attach(Role::where('code', 'super_admin')->firstOrFail());
 
         $pdf = $this->actingAs($admin)
-            ->get(route('internal.competitions.matches.lineup.export', $match))
+            ->get(route('internal.competitions.matches.lineup.export', ['match' => $match, 'team_competition_id' => $home->id]))
             ->assertOk()
             ->getContent();
 
         $this->assertStringContainsString('Halaman 1 dari 2', $pdf);
         $this->assertStringContainsString('Halaman 2 dari 2', $pdf);
         $this->assertStringContainsString('Tim Besar A \\(lanjutan\\)', $pdf);
+    }
+
+    public function test_pdf_images_preserve_aspect_ratio_and_ignore_invalid_bytes(): void
+    {
+        $pdf = new SimplePdfDocument;
+        $image = imagecreatetruecolor(80, 40);
+        foreach (['imagejpeg', 'imagepng', 'imagewebp'] as $encode) {
+            ob_start();
+            $encode($image);
+            $bytes = ob_get_clean();
+            $this->assertTrue($pdf->drawImage(40, 700, 40, 40, $bytes));
+        }
+        imagedestroy($image);
+        $this->assertFalse($pdf->drawImage(40, 700, 40, 40, '<svg></svg>'));
+        $content = $pdf->render();
+        $this->assertStringContainsString('/Subtype /Image', $content);
+        $this->assertStringContainsString('q 40.00 0 0 20.00', $content);
     }
 
     public function test_round_robin_scheduler_generates_fixtures_validates_conflicts_and_updates_readiness(): void

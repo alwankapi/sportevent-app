@@ -31,6 +31,7 @@ class PublicRegistrationController extends Controller
             $validated['team_logo_hash'] = hash_file('sha256', $request->file('team_logo')->getRealPath());
         }
         foreach ($validated['players'] as &$player) {
+            $player['is_starter'] = (bool) ($player['is_starter'] ?? true);
             foreach (['photo', 'ktp'] as $field) {
                 $player[$field.'_hash'] = hash_file('sha256', $player[$field]->getRealPath());
                 unset($player[$field]);
@@ -107,6 +108,7 @@ class PublicRegistrationController extends Controller
                         'full_name' => $player['full_name'],
                         'jersey_number' => $player['jersey_number'],
                         'position' => $player['position'],
+                        'is_starter' => (bool) ($player['is_starter'] ?? true),
                         'nik' => $player['nik'],
                         ...$paths,
                     ]);

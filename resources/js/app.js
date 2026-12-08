@@ -1,6 +1,4 @@
 import { initSelectDropdowns } from './select-dropdown';
-import '@fontsource/anton';
-import '@fontsource-variable/inter';
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
 
 window.Livewire = Livewire;
@@ -432,6 +430,286 @@ const initCountUp = () => {
     });
 };
 
+const initDspLineup = () => {
+    const panels = Array.from(document.querySelectorAll('[data-dsp-panel]'));
+    if (panels.length === 0) {
+        return;
+    }
+
+    const supportsHas = CSS.supports('selector(:has(*))');
+
+    for (const panel of panels) {
+        if (panel.dataset.initialized === 'true') {
+            continue;
+        }
+        panel.dataset.initialized = 'true';
+
+        const teamId = panel.dataset.dspPanel;
+        const form = panel.querySelector('[data-dsp-form]');
+        const rows = Array.from(panel.querySelectorAll('[data-dsp-row]'));
+        const searchInput = panel.querySelector('[data-dsp-search]');
+        const filterButtons = Array.from(panel.querySelectorAll('[data-dsp-filter]'));
+        const filterEmpty = panel.querySelector('[data-dsp-filter-empty]');
+        const resetFilterBtn = panel.querySelector('[data-dsp-reset-filter]');
+        const autoSeqBtn = panel.querySelector('[data-dsp-autoseq]');
+        const clearBtn = panel.querySelector('[data-dsp-clear]');
+        const countSelectedEl = panel.querySelector('[data-dsp-count="selected"]');
+        const countStarterEl = panel.querySelector('[data-dsp-count="starter"]');
+        const countBenchEl = panel.querySelector('[data-dsp-count="bench"]');
+        const footerHintEl = panel.querySelector('[data-dsp-footer-hint]');
+        const headerBadgeEl = teamId ? document.querySelector(`[data-dsp-header-summary="${teamId}"]`) : null;
+        const submitBtn = form?.querySelector('[data-dsp-submit]');
+        const nextVersion = panel.dataset.nextVersion || '1';
+
+        let activeFilter = 'all';
+
+        const syncPanel = () => {
+            const query = (searchInput?.value ?? '').trim().toLowerCase();
+            let selectedCount = 0;
+            let starterCount = 0;
+            let benchCount = 0;
+            let visibleCount = 0;
+
+            for (const row of rows) {
+                const selectInput = row.querySelector('[data-lineup-select]');
+                const starterInput = row.querySelector('[data-lineup-starter]');
+                const roleInput = row.querySelector('[data-lineup-role]');
+                const isSelected = Boolean(selectInput?.checked);
+                const isStarter = isSelected && Boolean(starterInput?.checked);
+                const isBench = isSelected && !isStarter;
+
+                if (isSelected) {
+                    selectedCount += 1;
+                }
+                if (isStarter) {
+                    starterCount += 1;
+                }
+                if (isBench) {
+                    benchCount += 1;
+                }
+
+                if (!supportsHas) {
+                    row.classList.toggle('is-selected', isSelected);
+                    row.classList.toggle('is-starter', isStarter);
+                    row.classList.toggle('is-bench', isBench);
+                }
+
+                const haystack = `${row.dataset.searchText ?? ''} ${roleInput?.value ?? ''}`.toLowerCase();
+                const matchesQuery = query === '' || haystack.includes(query);
+                const matchesFilter =
+                    activeFilter === 'all' ||
+                    (activeFilter === 'selected' && isSelected) ||
+                    (activeFilter === 'starter' && isStarter) ||
+                    (activeFilter === 'bench' && isBench);
+
+                const isVisible = matchesQuery && matchesFilter;
+                row.hidden = !isVisible;
+                if (isVisible) {
+                    visibleCount += 1;
+                }
+            }
+
+            if (countSelectedEl) {
+                countSelectedEl.textContent = String(selectedCount);
+            }
+            if (countStarterEl) {
+                countStarterEl.textContent = String(starterCount);
+            }
+            if (countBenchEl) {
+                countBenchEl.textContent = String(benchCount);
+            }
+            if (filterEmpty && rows.length > 0) {
+                filterEmpty.hidden = visibleCount > 0;
+            }
+            if (footerHintEl) {
+                if (selectedCount === 0) {
+                    footerHintEl.textContent = 'Pilih minimal 1 pemain sebelum menyimpan DSP.';
+                    footerHintEl.classList.add('text-danger', 'font-semibold');
+                    footerHintEl.classList.remove('text-muted');
+                } else {
+                    footerHintEl.textContent = `${selectedCount} pemain dipilih (${starterCount} inti, ${benchCount} cadangan) · Siap disimpan ke versi ${nextVersion}.`;
+                    footerHintEl.classList.remove('text-danger', 'font-semibold');
+                    footerHintEl.classList.add('text-muted');
+                }
+            }
+            if (headerBadgeEl && form) {
+                headerBadgeEl.textContent = selectedCount > 0
+                    ? `${selectedCount} dipilih (${starterCount} inti · ${benchCount} cadangan)`
+                    : 'Belum ada pemain dipilih';
+            }
+
+            for (const btn of filterButtons) {
+                const isActive = btn.dataset.dspFilter === activeFilter;
+                btn.setAttribute('aria-pressed', String(isActive));
+            }
+        };
+
+        const onFormChange = (event) => {
+            const target = event.target;
+            if (target instanceof HTMLInputElement && target.hasAttribute('data-lineup-starter') && target.checked) {
+                const row = target.closest('[data-dsp-row]');
+                const selectInput = row?.querySelector('[data-lineup-select]');
+                if (selectInput && !selectInput.disabled && !selectInput.checked) {
+                    selectInput.checked = true;
+                }
+            }
+            syncPanel();
+        };
+
+        const onFormClick = () => {
+            window.setTimeout(syncPanel, 0);
+        };
+
+        form?.addEventListener('change', onFormChange);
+        form?.addEventListener('click', onFormClick);
+        searchInput?.addEventListener('input', syncPanel);
+
+        for (const btn of filterButtons) {
+            btn.addEventListener('click', () => {
+                activeFilter = btn.dataset.dspFilter || 'all';
+                syncPanel();
+            });
+        }
+
+        resetFilterBtn?.addEventListener('click', () => {
+            activeFilter = 'all';
+            if (searchInput) {
+                searchInput.value = '';
+            }
+            syncPanel();
+        });
+
+        autoSeqBtn?.addEventListener('click', () => {
+            const selectedRows = [];
+            for (const row of rows) {
+                const selectInput = row.querySelector('[data-lineup-select]');
+                const seqInput = row.querySelector('[data-lineup-seq]');
+                if (selectInput?.checked) {
+                    selectedRows.push(row);
+                } else if (seqInput && !seqInput.disabled) {
+                    seqInput.value = '';
+                }
+            }
+            selectedRows.sort((a, b) => {
+                const aStarter = Number(Boolean(a.querySelector('[data-lineup-starter]')?.checked));
+                const bStarter = Number(Boolean(b.querySelector('[data-lineup-starter]')?.checked));
+                return bStarter - aStarter;
+            });
+            selectedRows.forEach((row, index) => {
+                const seqInput = row.querySelector('[data-lineup-seq]');
+                if (seqInput && !seqInput.disabled) {
+                    seqInput.value = String(index + 1);
+                }
+            });
+            syncPanel();
+        });
+
+        clearBtn?.addEventListener('click', () => {
+            for (const row of rows) {
+                const selectInput = row.querySelector('[data-lineup-select]');
+                if (selectInput && !selectInput.disabled) {
+                    selectInput.checked = false;
+                }
+            }
+            syncPanel();
+        });
+
+        form?.addEventListener('submit', () => {
+            if (submitBtn && !submitBtn.disabled) {
+                submitBtn.disabled = true;
+                submitBtn.setAttribute('aria-busy', 'true');
+                const labelEl = submitBtn.querySelector('[data-dsp-submit-label]');
+                if (labelEl) {
+                    labelEl.textContent = 'Menyimpan DSP…';
+                }
+            }
+        });
+
+        syncPanel();
+    }
+};
+
+const initBrackets = () => {
+    for (const bracket of document.querySelectorAll('[data-bracket]')) {
+        if (bracket.dataset.initialized === 'true') continue;
+        bracket.dataset.initialized = 'true';
+        const scroller = bracket.querySelector('[data-bracket-scroll]');
+        const rounds = [...bracket.querySelectorAll('[data-bracket-round]')];
+        const buttons = [...bracket.querySelectorAll('[data-bracket-go]')];
+        const svg = bracket.querySelector('[data-bracket-connectors]');
+        const canvas = svg.parentElement;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        bracket.querySelector('[data-bracket-navigation]').hidden = false;
+        const layout = () => {
+            canvas.style.paddingRight = `${Math.max(0, scroller.clientWidth - (rounds.at(-1)?.offsetWidth ?? 0))}px`;
+            bracket.classList.remove('is-laid-out');
+            const positions = new Map();
+            const gap = 16;
+            let height = 0;
+            for (const round of rounds) {
+                let bottom = 0;
+                for (const match of round.querySelectorAll('[data-bracket-match]')) {
+                    const sources = [match.dataset.sourceHome, match.dataset.sourceAway]
+                        .map(id => positions.get(id)).filter(Boolean);
+                    const size = match.offsetHeight;
+                    const center = sources.length
+                        ? sources.reduce((sum, source) => sum + source.center, 0) / sources.length
+                        : bottom + size / 2;
+                    const top = Math.max(bottom, center - size / 2);
+                    match.style.top = `${top}px`;
+                    positions.set(match.dataset.bracketMatch, { match, center: top + size / 2 });
+                    bottom = top + size + gap;
+                }
+                height = Math.max(height, bottom - gap);
+            }
+            for (const list of bracket.querySelectorAll('[data-bracket-matches]')) {
+                list.style.height = `${height}px`;
+            }
+            bracket.classList.add('is-laid-out');
+            const origin = canvas.getBoundingClientRect();
+            svg.replaceChildren();
+            for (const { match } of positions.values()) {
+                const target = match.getBoundingClientRect();
+                for (const id of [match.dataset.sourceHome, match.dataset.sourceAway]) {
+                    const source = positions.get(id)?.match.getBoundingClientRect();
+                    if (!source || source.right >= target.left) continue;
+                    const x = source.right - origin.left;
+                    const y = source.top + source.height / 2 - origin.top;
+                    const endX = target.left - origin.left;
+                    const endY = target.top + target.height / 2 - origin.top;
+                    const middle = (x + endX) / 2;
+                    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    path.setAttribute('d', `M ${x} ${y} H ${middle} V ${endY} H ${endX}`);
+                    path.setAttribute('stroke', 'currentColor');
+                    path.setAttribute('stroke-width', '1.5');
+                    svg.append(path);
+                }
+            }
+        };
+        const sync = () => {
+            const left = scroller.getBoundingClientRect().left;
+            const distances = rounds.map(round => Math.abs(round.getBoundingClientRect().left - left));
+            const active = distances.indexOf(Math.min(...distances));
+            buttons.forEach((button, index) => {
+                if (index === active) button.setAttribute('aria-current', 'step');
+                else button.removeAttribute('aria-current');
+            });
+        };
+        buttons.forEach((button, index) => button.addEventListener('click', () => {
+            scroller.scrollTo({
+                left: rounds[index].offsetLeft,
+                behavior: reducedMotion.matches ? 'instant' : 'smooth',
+            });
+        }));
+        scroller.addEventListener('scroll', sync, { passive: true });
+        const observer = new ResizeObserver(layout);
+        observer.observe(scroller);
+        for (const card of bracket.querySelectorAll('[data-bracket-match] article')) observer.observe(card);
+        cleanupCallbacks.push(() => observer.disconnect());
+        layout();
+    }
+};
+
 const bootstrapPage = () => {
     document.querySelector('[data-form-errors]')?.focus();
     initPasswordToggle();
@@ -440,6 +718,8 @@ const bootstrapPage = () => {
     initCarousel();
     initScrollReveal();
     initCountUp();
+    initDspLineup();
+    initBrackets();
 };
 
 document.addEventListener('livewire:navigating', runCleanups);

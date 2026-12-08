@@ -61,11 +61,46 @@ class StandingEngine
     }
 
     /**
+     * @return array<int, string>
+     */
+    public function resolveTiebreakerOrder(Competition $competition, ?CompetitionRuleSet $activeRule = null): array
+    {
+        if (is_array($activeRule?->tiebreaker_order) && $activeRule->tiebreaker_order !== []) {
+            return array_values(array_map('strval', $activeRule->tiebreaker_order));
+        }
+
+        return $this->isVolleyball($competition)
+            ? ['points', 'won', 'set_ratio', 'point_ratio']
+            : ['points', 'goal_difference', 'goals_for'];
+    }
+
+    /**
+     * @param  array<string, mixed>  $a
+     * @param  array<string, mixed>  $b
+     * @param  array<int, string>  $tiebreakerOrder
+     */
+    public function compareRows(array $a, array $b, array $tiebreakerOrder): int
+    {
+        foreach ($tiebreakerOrder as $field) {
+            $comparison = $this->compareTiebreaker((string) $field, $a, $b);
+            if ($comparison !== 0) {
+                return $comparison;
+            }
+        }
+
+        $nameComparison = strcasecmp((string) ($a['team']?->name ?? ''), (string) ($b['team']?->name ?? ''));
+
+        return $nameComparison !== 0
+            ? $nameComparison
+            : ((int) $a['team_competition_id'] <=> (int) $b['team_competition_id']);
+    }
+
+    /**
      * @return Collection<int, array<string, mixed>>
      */
-    public function calculate(Competition $competition, ?int $groupId = null): Collection
+    public function calculate(Competition $competition, ?int $groupId = null, ?int $stageId = null): Collection
     {
-        $competition->load(['teamCompetitions.team', 'sport']);
+        $competition->loadMissing(['teamCompetitions.team', 'sport']);
         $isVolleyball = $this->isVolleyball($competition);
         $teamIds = $competition->teamCompetitions->pluck('id')->all();
 
@@ -110,7 +145,9 @@ class StandingEngine
             ->when(
                 $groupId !== null,
                 fn ($query) => $query->where('group_id', $groupId),
-                fn ($query) => $query->whereHas('stage', fn ($stageQuery) => $stageQuery->where('stage_type', '!=', 'knockout')),
+                fn ($query) => $stageId !== null
+                    ? $query->where('stage_id', $stageId)
+                    : $query->whereHas('stage', fn ($stageQuery) => $stageQuery->where('stage_type', '!=', 'knockout')),
             )
             ->get();
 
@@ -135,11 +172,7 @@ class StandingEngine
             $rows->put($awayId, $awayRow);
         }
 
-        $tiebreakerOrder = is_array($activeRule?->tiebreaker_order) && $activeRule->tiebreaker_order !== []
-            ? $activeRule->tiebreaker_order
-            : ($isVolleyball
-                ? ['points', 'won', 'set_ratio', 'point_ratio']
-                : ['points', 'goal_difference', 'goals_for']);
+        $tiebreakerOrder = $this->resolveTiebreakerOrder($competition, $activeRule);
 
         return $rows->map(function (array $row): array {
             $row['goal_difference'] = $row['goals_for'] - $row['goals_against'];
@@ -151,20 +184,7 @@ class StandingEngine
             $row['point_ratio_display'] = $this->formatRatio($row['points_for'], $row['points_against']);
 
             return $row;
-        })->sort(function (array $a, array $b) use ($tiebreakerOrder): int {
-            foreach ($tiebreakerOrder as $field) {
-                $comparison = $this->compareTiebreaker((string) $field, $a, $b);
-                if ($comparison !== 0) {
-                    return $comparison;
-                }
-            }
-
-            $nameComparison = strcasecmp((string) ($a['team']?->name ?? ''), (string) ($b['team']?->name ?? ''));
-
-            return $nameComparison !== 0
-                ? $nameComparison
-                : ($a['team_competition_id'] <=> $b['team_competition_id']);
-        })->values();
+        })->sort(fn (array $a, array $b): int => $this->compareRows($a, $b, $tiebreakerOrder))->values();
     }
 
     /**

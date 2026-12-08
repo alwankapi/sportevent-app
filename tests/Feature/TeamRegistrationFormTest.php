@@ -13,6 +13,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class TeamRegistrationFormTest extends TestCase
@@ -46,6 +47,27 @@ class TeamRegistrationFormTest extends TestCase
             ->set('players.0.photo', UploadedFile::fake()->image('photo.png'))
             ->set('players.0.ktp', UploadedFile::fake()->image('ktp.png'))
             ->set('consent', true);
+    }
+
+    #[TestWith(['1', true])]
+    #[TestWith(['0', false])]
+    public function test_player_status_is_saved(string $value, bool $expected): void
+    {
+        $component = Livewire::test(TeamRegistrationForm::class, ['competition' => $this->openCompetition()]);
+        $component->assertSet('players.0.is_starter', true)->assertSee('Status pemain');
+        $this->fillValid($component)->set('players.0.is_starter', $value)
+            ->call('submit')->assertHasNoErrors()->assertSet('submitted', true);
+
+        $this->assertSame($expected, TeamRegistrationSubmission::firstOrFail()->players()->firstOrFail()->is_starter);
+    }
+
+    public function test_player_status_rejects_non_boolean_input(): void
+    {
+        $this->fillValid(Livewire::test(TeamRegistrationForm::class, ['competition' => $this->openCompetition()]))
+            ->set('players.0.is_starter', 'reserve')->call('submit')
+            ->assertHasErrors(['players.0.is_starter' => 'boolean']);
+
+        $this->assertDatabaseCount('team_registration_submissions', 0);
     }
 
     public function test_closed_competition_renders_empty_state_and_cannot_submit(): void
@@ -136,6 +158,7 @@ class TeamRegistrationFormTest extends TestCase
         Storage::disk('local')->assertExists($submission->logo_path);
         $this->assertCount(1, $submission->players);
         $this->assertSame('Andi Pratama', $submission->players->first()->full_name);
+        $this->assertTrue($submission->players->first()->is_starter);
         $this->assertSame('7', $submission->players->first()->jersey_number);
         $player = $submission->players->first();
         $this->assertSame('0123456789012345', $player->nik);
@@ -182,6 +205,7 @@ class TeamRegistrationFormTest extends TestCase
 
     public function test_rate_limit_per_ip(): void
     {
+        $this->freezeTime();
         $competition = $this->openCompetition();
 
         for ($i = 0; $i < 5; $i++) {
@@ -194,13 +218,23 @@ class TeamRegistrationFormTest extends TestCase
         $this->fillValid(
             Livewire::test(TeamRegistrationForm::class, ['competition' => $competition]),
             '081234567899',
-        )->call('submit')->assertHasErrors('form');
+        )->call('submit')->assertHasErrors('form')->assertSet('retryAfter', 60);
 
         $this->assertDatabaseCount('team_registration_submissions', 5);
+
+        $this->travel(60)->seconds();
+
+        $this->fillValid(
+            Livewire::test(TeamRegistrationForm::class, ['competition' => $competition]),
+            '081234567899',
+        )->call('submit')->assertHasNoErrors()->assertSet('submitted', true);
+
+        $this->assertDatabaseCount('team_registration_submissions', 6);
     }
 
     public function test_rate_limit_per_phone(): void
     {
+        $this->freezeTime();
         $competition = $this->openCompetition();
 
         for ($i = 0; $i < 3; $i++) {
@@ -215,9 +249,18 @@ class TeamRegistrationFormTest extends TestCase
         $this->fillValid(
             Livewire::test(TeamRegistrationForm::class, ['competition' => $competition]),
             '081234567890',
-        )->call('submit')->assertHasErrors('form');
+        )->call('submit')->assertHasErrors('form')->assertSet('retryAfter', 60);
 
         $this->assertDatabaseCount('team_registration_submissions', 3);
+
+        $this->travel(60)->seconds();
+
+        $this->fillValid(
+            Livewire::test(TeamRegistrationForm::class, ['competition' => $competition]),
+            '081234567890',
+        )->call('submit')->assertHasNoErrors()->assertSet('submitted', true);
+
+        $this->assertDatabaseCount('team_registration_submissions', 4);
     }
 
     public function test_rejects_invalid_player_identity_and_uploads(): void

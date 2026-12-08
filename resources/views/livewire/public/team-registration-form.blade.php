@@ -112,7 +112,7 @@
         @error('players')<p class="text-sm font-medium text-danger" id="field-players">{{ $message }}</p>@enderror
 
         @foreach ($players as $i => $player)
-          <div wire:key="player-{{ $player['key'] ?? $i }}" class="motion-card-enter grid gap-3 rounded-xl border border-line-subtle p-4 transition-colors duration-150 hover:border-line sm:grid-cols-[1fr_96px_1fr_auto] sm:items-end">
+          <div wire:key="player-{{ $player['key'] ?? $i }}" class="motion-card-enter grid gap-3 rounded-xl border border-line-subtle p-4 transition-colors duration-150 hover:border-line sm:grid-cols-[1fr_96px_1fr_1fr_auto] sm:items-end">
             <x-form.field id="field-players-{{ $i }}-full_name" name="players.{{ $i }}.full_name" label="Nama pemain {{ $i + 1 }}" required>
               <x-form.input id="field-players-{{ $i }}-full_name" name="players.{{ $i }}.full_name" wire:model.blur="players.{{ $i }}.full_name" required maxlength="160" />
             </x-form.field>
@@ -129,10 +129,20 @@
                 @foreach ($this->positions() as $pos)<option value="{{ $pos }}">{{ $pos }}</option>@endforeach
               </select>
             </x-form.field>
+            <x-form.field id="field-players-{{ $i }}-is_starter" name="players.{{ $i }}.is_starter" label="Status pemain" required>
+              <select id="field-players-{{ $i }}-is_starter" name="players.{{ $i }}.is_starter" wire:model.blur.boolean="players.{{ $i }}.is_starter"
+                      required
+                      aria-invalid="{{ $errors->has("players.{$i}.is_starter") ? 'true' : 'false' }}"
+                      @error("players.{$i}.is_starter") aria-describedby="field-players-{{ $i }}-is_starter-error" @enderror
+                      class="min-h-12 w-full rounded-xl border border-line bg-white px-3 text-base text-midnight aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5">
+                <option value="1">Inti</option>
+                <option value="0">Cadangan</option>
+              </select>
+            </x-form.field>
             <button type="button" wire:click="removePlayer({{ $i }})" @disabled(count($players) === 1)
                     aria-label="Hapus pemain {{ $i + 1 }}"
                     class="min-h-12 min-w-12 rounded-full border border-line text-lg text-midnight transition hover:border-midnight disabled:opacity-40">✕</button>
-            <div class="grid gap-4 sm:col-span-4 sm:grid-cols-2">
+            <div class="grid gap-4 sm:col-span-5 sm:grid-cols-2">
               <x-form.field id="field-players-{{ $i }}-nik" name="players.{{ $i }}.nik" label="NIK pemain {{ $i + 1 }}" hint="Wajib 16 digit angka. Disimpan terenkripsi dan tidak ditampilkan publik." required class="sm:col-span-2">
                 <x-form.input id="field-players-{{ $i }}-nik" name="players.{{ $i }}.nik" wire:model.blur="players.{{ $i }}.nik" inputmode="numeric" autocomplete="off" minlength="16" maxlength="16" pattern="[0-9]{16}" has-hint required />
               </x-form.field>

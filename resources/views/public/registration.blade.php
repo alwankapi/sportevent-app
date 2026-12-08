@@ -79,11 +79,11 @@
         </fieldset>
 
         <fieldset class="space-y-5" x-data="{
-            players: @js(old('players', [['full_name' => '', 'jersey_number' => '', 'position' => '']])),
+            players: @js(old('players', [['full_name' => '', 'jersey_number' => '', 'position' => '', 'is_starter' => '1']])),
             errors: @js($errors->getMessages()),
             addPlayer() {
                 if (this.players.length < 50) {
-                    this.players.push({ full_name: '', jersey_number: '', position: '' });
+                    this.players.push({ full_name: '', jersey_number: '', position: '', is_starter: '1' });
                 }
             },
             hasError(field, index) {
@@ -113,6 +113,14 @@
                             <label :for="'position_' + index" class="block text-sm font-medium">Posisi <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
                             <input :id="'position_' + index" :name="'players[' + index + '][position]'" x-model="player.position" required maxlength="60" :aria-invalid="hasError('position', index)" :aria-describedby="hasError('position', index) ? 'position_' + index + '-error' : null" :class="hasError('position', index) ? 'border-danger' : 'border-line'" class="mt-2 min-h-12 w-full rounded-xl border-2 bg-white px-3 py-3">
                             <p x-show="hasError('position', index)" :id="'position_' + index + '-error'" x-text="errorText('position', index)" class="mt-1 text-sm font-semibold text-danger"></p>
+                        </div>
+                        <div>
+                            <label :for="'starter_' + index" class="block text-sm font-medium">Status pemain</label>
+                            <select :id="'starter_' + index" :name="'players[' + index + '][is_starter]'" x-model="player.is_starter" required :aria-invalid="hasError('is_starter', index)" :aria-describedby="hasError('is_starter', index) ? 'starter_' + index + '-error' : null" :class="hasError('is_starter', index) ? 'border-danger' : 'border-line'" class="mt-2 min-h-12 w-full rounded-xl border-2 bg-white px-3 py-3">
+                                <option value="1">Inti</option>
+                                <option value="0">Cadangan</option>
+                            </select>
+                            <p x-show="hasError('is_starter', index)" :id="'starter_' + index + '-error'" x-text="errorText('is_starter', index)" class="mt-1 text-sm font-semibold text-danger"></p>
                         </div>
                         <button type="button" x-on:click="players.splice(index, 1)" x-bind:disabled="players.length === 1" class="min-h-12 self-end rounded-full border-2 border-line px-4 py-3 font-semibold text-midnight hover:bg-line-subtle disabled:cursor-not-allowed disabled:opacity-40" :aria-label="'Hapus pemain ' + (index + 1)">Hapus</button>
                     </div>

@@ -1,8 +1,18 @@
 @import 'tailwindcss';
+@import '@fontsource/anton';
+@import '@fontsource-variable/inter';
 @import './tokens.css';
 
 [x-cloak] {
     display: none !important;
+}
+
+/* Tautan langsung (#anchor) dari checklist: beri ruang atas dan sorot bagian tujuan. */
+[id]:target {
+    scroll-margin-top: 1.5rem;
+    outline: 3px solid var(--color-midnight);
+    outline-offset: 6px;
+    border-radius: 0.5rem;
 }
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -123,6 +133,127 @@
 
     .btn-tactile {
         transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, opacity 180ms ease;
+    }
+
+    .dsp-checkbox {
+        accent-color: var(--color-midnight);
+    }
+
+    .dsp-filter-pill {
+        border-color: var(--color-line);
+        background-color: var(--color-white);
+        color: var(--color-midnight);
+        transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+    }
+
+    .dsp-filter-pill:hover {
+        background-color: var(--color-line-subtle);
+    }
+
+    .dsp-filter-pill[aria-pressed="true"] {
+        border-color: var(--color-midnight);
+        background-color: var(--color-midnight);
+        color: var(--color-white);
+    }
+
+    .dsp-player-row {
+        --dsp-row-border: var(--color-line);
+        --dsp-row-bg: var(--color-white);
+        --dsp-jersey-bg: var(--color-page);
+        --dsp-jersey-text: var(--color-midnight);
+        --dsp-jersey-border: var(--color-line);
+        border-color: var(--dsp-row-border);
+        background-color: var(--dsp-row-bg);
+        transition: border-color 160ms ease, background-color 160ms ease;
+    }
+
+    .dsp-player-row .dsp-jersey {
+        border-color: var(--dsp-jersey-border);
+        background-color: var(--dsp-jersey-bg);
+        color: var(--dsp-jersey-text);
+        transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+    }
+
+    .dsp-player-row .dsp-badge-starter,
+    .dsp-player-row .dsp-badge-bench {
+        display: none;
+    }
+
+    .dsp-player-row .dsp-pill-select,
+    .dsp-player-row .dsp-pill-starter {
+        border-color: var(--color-line);
+        background-color: var(--color-page);
+        color: var(--color-midnight);
+        transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+    }
+
+    .dsp-player-row:has([data-lineup-select]:checked) {
+        --dsp-row-border: var(--color-midnight);
+        --dsp-jersey-bg: var(--color-midnight);
+        --dsp-jersey-text: var(--color-lime);
+        --dsp-jersey-border: var(--color-midnight);
+    }
+
+    .dsp-player-row:has([data-lineup-select]:checked) .dsp-pill-select {
+        border-color: var(--color-midnight);
+        background-color: var(--color-line-subtle);
+        font-weight: 700;
+    }
+
+    .dsp-player-row:has([data-lineup-select]:checked):has([data-lineup-starter]:checked) .dsp-pill-starter {
+        border-color: var(--color-midnight);
+        background-color: var(--color-lime);
+        color: var(--color-midnight);
+        font-weight: 700;
+    }
+
+    .dsp-player-row:has([data-lineup-select]:checked):has([data-lineup-starter]:checked) .dsp-badge-starter {
+        display: inline-flex;
+    }
+
+    .dsp-player-row:has([data-lineup-select]:checked):not(:has([data-lineup-starter]:checked)) .dsp-badge-bench {
+        display: inline-flex;
+    }
+
+    .dsp-player-row:not(:has([data-lineup-select]:checked)) .dsp-pill-starter {
+        color: var(--color-muted);
+        background-color: var(--color-white);
+        border-style: dashed;
+    }
+
+    @supports not selector(:has(*)) {
+        .dsp-player-row:not(.is-selected) .dsp-pill-starter {
+            color: var(--color-muted);
+            background-color: var(--color-white);
+            border-style: dashed;
+        }
+        .dsp-player-row.is-selected {
+            --dsp-row-border: var(--color-midnight);
+            --dsp-jersey-bg: var(--color-midnight);
+            --dsp-jersey-text: var(--color-lime);
+            --dsp-jersey-border: var(--color-midnight);
+        }
+
+        .dsp-player-row.is-selected .dsp-pill-select {
+            border-color: var(--color-midnight);
+            background-color: var(--color-line-subtle);
+            font-weight: 700;
+        }
+
+        .dsp-player-row.is-selected.is-starter .dsp-pill-starter {
+            border-color: var(--color-midnight);
+            background-color: var(--color-lime);
+            color: var(--color-midnight);
+            font-weight: 700;
+        }
+
+        .dsp-player-row.is-selected.is-starter .dsp-badge-starter {
+            display: inline-flex;
+        }
+
+        .dsp-player-row.is-selected.is-bench .dsp-badge-bench {
+            display: inline-flex;
+        }
     }
 }
 
@@ -289,7 +420,12 @@
     .animate-pulse {
         animation: none !important;
     }
-    .nav-link-animated::after {
+    .nav-link-animated::after,
+    .dsp-filter-pill,
+    .dsp-player-row,
+    .dsp-player-row .dsp-jersey,
+    .dsp-player-row .dsp-pill-select,
+    .dsp-player-row .dsp-pill-starter {
         transition: none;
     }
 }
@@ -352,3 +488,20 @@
         border: 1px solid CanvasText;
     }
 }
+
+/* Bracket stays readable as native scrolling columns without JavaScript. */
+.bracket-scroll {
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+}
+.bracket-round { scroll-snap-align: start; }
+.bracket-connectors { pointer-events: none; }
+.bracket-round-button[aria-current="step"] {
+    background: var(--color-lime);
+    border-color: var(--color-midnight);
+    color: var(--color-midnight);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+.bracket.is-laid-out .bracket-match { position: absolute; }
+.bracket.is-laid-out .bracket-matches { flex: none; }

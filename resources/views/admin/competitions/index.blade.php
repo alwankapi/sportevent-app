@@ -52,11 +52,11 @@
               <td class="p-4 text-muted">{{ $competition->sport->name ?? '—' }}</td>
               <td class="p-4">
                 <span @class([
-                  'inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold',
-                  'bg-lime text-midnight' => $competition->status === 'registration_open',
-                  'bg-midnight text-lime' => $competition->status === 'ongoing',
-                  'bg-success/10 text-success' => $competition->status === 'completed',
-                  'bg-line-subtle text-muted' => ! in_array($competition->status, ['registration_open', 'ongoing', 'completed'], true),
+                  'inline-flex min-h-7 items-center whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold leading-4',
+                  'border-lime bg-lime text-midnight' => $competition->status === 'registration_open',
+                  'border-midnight bg-midnight text-lime' => $competition->status === 'ongoing',
+                  'border-line bg-page text-midnight' => $competition->status === 'completed',
+                  'border-line bg-white text-muted' => ! in_array($competition->status, ['registration_open', 'ongoing', 'completed'], true),
                 ])>
                   {{ $statusLabel }}
                 </span>

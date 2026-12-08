@@ -8,16 +8,17 @@ use App\Models\MatchLineupPlayer;
 use App\Models\TeamCompetition;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 
 class DspPdfExporter
 {
     /** @var array<int, array{width: float, label: string}> */
     private const COLUMNS = [
-        ['width' => 44.0, 'label' => 'No'],
+        ['width' => 44.0, 'label' => 'No.'],
         ['width' => 210.0, 'label' => 'Nama Pemain'],
         ['width' => 112.0, 'label' => 'Posisi'],
-        ['width' => 80.0, 'label' => 'Peran'],
-        ['width' => 69.28, 'label' => 'Status'],
+        ['width' => 84.0, 'label' => 'No. Punggung'],
+        ['width' => 65.28, 'label' => 'Status'],
     ];
 
     /**
@@ -25,7 +26,7 @@ class DspPdfExporter
      *
      * @param  Collection<int, MatchLineup>  $lineups
      */
-    public function render(MatchGame $match, Collection $lineups, CarbonInterface $printedAt): string
+    public function render(MatchGame $match, Collection $lineups, CarbonInterface $printedAt, ?TeamCompetition $selectedTeam = null): string
     {
         $pdf = new SimplePdfDocument;
         $tz = $match->competition->event->timezone ?: 'Asia/Jakarta';
@@ -33,7 +34,7 @@ class DspPdfExporter
 
         $this->drawDocumentHeader($pdf, $match, $tz, $tzSuffix);
 
-        $teams = collect([
+        $teams = $selectedTeam ? collect([$selectedTeam]) : collect([
             $match->homeTeam,
             $match->awayTeam,
         ])->filter();
@@ -112,13 +113,13 @@ class DspPdfExporter
             ? 'Versi DSP '.$lineup->version.' · Diperbarui: '.($lineup->updated_at ? $lineup->updated_at->copy()->timezone($tz)->format('d/m/Y H:i').$tzSuffix : 'Belum ditetapkan')
             : 'Belum ada DSP tersimpan untuk tim ini.';
 
-        $pdf->setHeaderCallback(function (SimplePdfDocument $doc) use ($teamName, $versionMeta): void {
-            $this->drawTeamBanner($doc, $teamName.' (lanjutan)', $versionMeta);
+        $pdf->setHeaderCallback(function (SimplePdfDocument $doc) use ($teamName, $versionMeta, $teamCompetition): void {
+            $this->drawTeamBanner($doc, $teamName.' (lanjutan)', $versionMeta, $teamCompetition);
             $this->drawTableHeader($doc);
         });
 
-        $pdf->ensureSpace(78.0);
-        $this->drawTeamBanner($pdf, $teamName, $versionMeta);
+        $pdf->ensureSpace(94.0);
+        $this->drawTeamBanner($pdf, $teamName, $versionMeta, $teamCompetition);
 
         if (! $lineup || $lineup->players->isEmpty()) {
             $x = SimplePdfDocument::MARGIN_X;
@@ -148,20 +149,31 @@ class DspPdfExporter
         })->values();
 
         foreach ($players as $index => $player) {
-            $this->drawPlayerRow($pdf, $player, $index % 2 === 1);
+            $this->drawPlayerRow($pdf, $player, $index + 1, $index % 2 === 1);
         }
 
         $pdf->advanceY(16.0);
         $pdf->setHeaderCallback(null);
     }
 
-    private function drawTeamBanner(SimplePdfDocument $pdf, string $teamName, string $versionMeta): void
+    private function drawTeamBanner(SimplePdfDocument $pdf, string $teamName, string $versionMeta, TeamCompetition $teamCompetition): void
     {
         $x = SimplePdfDocument::MARGIN_X;
         $top = $pdf->currentY();
+        $logoPath = $teamCompetition->team?->logo_path;
+        if ($logoPath && ! str_contains($logoPath, '..') && ! str_starts_with($logoPath, '/') && Storage::disk('public')->exists($logoPath)) {
+            $data = Storage::disk('public')->get($logoPath);
+            if ($data && $pdf->drawImage($x, $top, 40.0, 40.0, $data)) {
+                $x += 50.0;
+            }
+        }
         $pdf->drawText($x, $top - 12.0, $teamName, 12.0, true);
         $pdf->drawText($x, $top - 25.0, $versionMeta, 8.5, false, 0.357, 0.392, 0.439);
-        $pdf->setY($top - 32.0);
+        $managerLines = $pdf->wrapText('Manajer: '.($teamCompetition->team?->manager_name ?: 'Belum ditetapkan'), 9.0, SimplePdfDocument::PAGE_WIDTH - SimplePdfDocument::MARGIN_X - $x);
+        foreach ($managerLines as $index => $line) {
+            $pdf->drawText($x, $top - 38.0 - ($index * 12.0), $line, 9.0);
+        }
+        $pdf->setY($top - 48.0 - ((count($managerLines) - 1) * 12.0));
     }
 
     private function drawTableHeader(SimplePdfDocument $pdf): void
@@ -181,13 +193,13 @@ class DspPdfExporter
         $pdf->setY($top - $height);
     }
 
-    private function drawPlayerRow(SimplePdfDocument $pdf, MatchLineupPlayer $player, bool $shaded): void
+    private function drawPlayerRow(SimplePdfDocument $pdf, MatchLineupPlayer $player, int $rowNumber, bool $shaded): void
     {
         $cells = [
-            $player->jersey_number_snapshot ?: '-',
+            (string) $rowNumber,
             $player->full_name_snapshot ?: 'Belum ditetapkan',
             $player->position_snapshot ?: 'Belum ditetapkan',
-            $player->lineup_role ?: 'player',
+            $player->jersey_number_snapshot ?? '-',
             $player->is_starter ? 'Inti' : 'Cadangan',
         ];
 

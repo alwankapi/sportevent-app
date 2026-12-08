@@ -138,6 +138,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             Route::post('/matches/{match}/lineup', [MatchLineupController::class, 'store'])->name('matches.lineup.store');
             Route::get('/matches/{match}/lineup/export', [MatchLineupController::class, 'export'])->name('matches.lineup.export');
             Route::post('/{competition}/bracket', [MatchScheduleController::class, 'generateBracket'])->name('matches.bracket.store');
+            Route::post('/{competition}/bracket-from-standings', [MatchScheduleController::class, 'generateBracketFromStandings'])->name('matches.bracket.standings.store');
             Route::post('/{competition}/round-robin', [MatchScheduleController::class, 'generateRoundRobin'])->name('matches.round-robin.store');
         });
         Route::prefix('scores')->name('scores.')->group(function (): void {
