@@ -21,7 +21,7 @@
       <span class="text-xs text-on-dark-muted">{{ $subtitle ?? '' }}</span>
     </div>
   </header>
-  <main class="motion-page-enter flex-1 space-y-5 p-5">{{ $slot }}</main>
+  <main id="content" tabindex="-1" class="motion-page-enter flex-1 space-y-5 p-5">{{ $slot }}</main>
   <footer class="border-t border-line bg-white p-4">{{ $footer ?? '' }}</footer>
 </body>
 </html>

@@ -393,10 +393,7 @@ class PublicHomeTest extends TestCase
         $this->get(route('public.home'))
             ->assertOk()
             ->assertSee($posterUrl, false)
-            ->assertSee('aria-label="Kolase foto olahraga"', false)
-            ->assertSee(asset('media/hero-soccer.jpg'), false)
-            ->assertSee('alt="Dua pemain sepak bola berebut bola di lapangan"', false)
-            ->assertSee('width="1200" height="800" fetchpriority="high"', false);
+            ->assertSee('Event Poster Resmi');
         $this->get(route('public.event'))->assertOk()->assertSee($posterUrl, false);
         $this->get($posterUrl)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
 

@@ -9,7 +9,7 @@
 </nav>
 
 <p class="label">Pendaftaran Tim</p>
-<h1 id="content" tabindex="-1" class="display mt-2 text-4xl text-midnight sm:text-5xl">{{ $event->name }}</h1>
+<h1 class="display mt-2 text-4xl text-midnight sm:text-5xl">{{ $event->name }}</h1>
 <p class="mt-3 text-[15px] leading-relaxed text-muted">Pilih Kompetisi yang ingin diikuti pada Event ini.</p>
 
 @if ($competitions->isEmpty())

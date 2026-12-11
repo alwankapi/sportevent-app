@@ -422,7 +422,7 @@
                   >
                     @if($canViewCompetition ?? false)
                       <x-ui.button variant="secondary" href="{{ route('internal.competitions.roster.index', $match->competition) }}" class="min-h-11 px-5 text-sm">
-                        Kelola Roster Kompetisi
+                        Kelola Tim &amp; Daftar Pemain
                       </x-ui.button>
                     @endif
                   </x-ui.empty-state>
@@ -556,7 +556,10 @@
                               <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
                                 <span>{{ $roster->position ?: 'Posisi belum ditetapkan' }}</span>
                                 @if($roster->is_captain)
-                                  <span class="inline-flex items-center rounded-full bg-midnight px-2 py-0.5 text-[11px] font-semibold text-lime">Kapten</span>
+                                  <span title="Kapten tim" class="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-midnight text-[11px] font-bold leading-none text-lime">
+                                    <span aria-hidden="true">C</span>
+                                    <span class="visually-hidden">Kapten tim</span>
+                                  </span>
                                 @endif
                                 <span class="dsp-badge-starter items-center rounded-full bg-lime px-2 py-0.5 text-[11px] font-bold text-midnight">Inti</span>
                                 <span class="dsp-badge-bench items-center rounded-full bg-line-subtle px-2 py-0.5 text-[11px] font-semibold text-midnight">Cadangan</span>

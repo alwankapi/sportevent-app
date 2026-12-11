@@ -8,7 +8,7 @@
 
     <div class="motion-hero">
       <p class="label">Tentang Platform</p>
-      <h1 id="content" tabindex="-1" class="display mt-2 text-5xl text-midnight sm:text-6xl">BANANUSPORTEVENT</h1>
+      <h1 class="display mt-2 text-5xl text-midnight sm:text-6xl">BANANUSPORTEVENT</h1>
       <p class="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted">
         Platform terpusat untuk mengelola berbagai event olahraga, cabang kompetisi, pendaftaran tim, jadwal pertandingan, daftar susunan pemain (DSP), hingga klasemen dan skor langsung secara transparan.
       </p>

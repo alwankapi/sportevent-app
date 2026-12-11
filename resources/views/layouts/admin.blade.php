@@ -47,7 +47,7 @@
                             </x-admin.sidebar-link>
                         </li>
                     @endcan
-                    @foreach(\App\Http\Controllers\CoreMasterPageController::LABELS as $key => $label)
+                    @foreach(\Illuminate\Support\Arr::only(\App\Http\Controllers\CoreMasterPageController::LABELS, ['sports', 'events']) as $key => $label)
                         @if(\App\Support\CoreAccess::allows($user, $key, 'view'))
                             <li>
                                 <x-admin.sidebar-link :icon="$key" href="{{ route('internal.masters.index', $key) }}" :active="request()->route('resource') === $key">

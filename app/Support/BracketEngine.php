@@ -238,46 +238,75 @@ class BracketEngine
 
     public function advance(MatchGame $match): void
     {
-        if (! $match->is_result_confirmed || $match->winner_team_competition_id === null) {
+        if (! $match->is_result_confirmed) {
             return;
         }
 
-        $downstreamMatches = MatchGame::where('source_home_match_id', $match->id)
-            ->orWhere('source_away_match_id', $match->id)
-            ->get();
+        if ($match->winner_team_competition_id !== null) {
+            $loserId = $match->winner_team_competition_id === $match->home_team_competition_id
+                ? $match->away_team_competition_id
+                : $match->home_team_competition_id;
 
-        foreach ($downstreamMatches as $downstream) {
-            if ($downstream->is_result_confirmed) {
-                continue;
+            $downstreamMatches = MatchGame::with('stage')
+                ->where('source_home_match_id', $match->id)
+                ->orWhere('source_away_match_id', $match->id)
+                ->get();
+
+            foreach ($downstreamMatches as $downstream) {
+                if ($downstream->is_result_confirmed) {
+                    continue;
+                }
+
+                $participantId = $downstream->stage?->stage_type === 'placement'
+                    ? $loserId
+                    : $match->winner_team_competition_id;
+
+                if ($downstream->source_home_match_id === $match->id) {
+                    $downstream->home_team_competition_id = $participantId;
+                }
+
+                if ($downstream->source_away_match_id === $match->id) {
+                    $downstream->away_team_competition_id = $participantId;
+                }
+
+                $downstream->save();
             }
-
-            if ($downstream->source_home_match_id === $match->id) {
-                $downstream->home_team_competition_id = $match->winner_team_competition_id;
-            }
-
-            if ($downstream->source_away_match_id === $match->id) {
-                $downstream->away_team_competition_id = $match->winner_team_competition_id;
-            }
-
-            $downstream->save();
         }
+
+        $this->syncStageLifecycle($match);
     }
 
     public function rebuild(MatchGame $match): void
     {
-        $downstreamMatches = MatchGame::where('source_home_match_id', $match->id)
+        $downstreamMatches = MatchGame::with('stage')
+            ->where('source_home_match_id', $match->id)
             ->orWhere('source_away_match_id', $match->id)
             ->lockForUpdate()->get();
 
         foreach ($downstreamMatches as $downstream) {
-            $homeWinner = $downstream->source_home_match_id
-                ? $downstream->sourceHomeMatch()->first()?->winner_team_competition_id
+            $isPlacement = $downstream->stage?->stage_type === 'placement';
+            $resolveParticipant = static function (?MatchGame $source) use ($isPlacement): ?int {
+                if (! $source || ! $source->is_result_confirmed || $source->winner_team_competition_id === null) {
+                    return null;
+                }
+
+                if (! $isPlacement) {
+                    return $source->winner_team_competition_id;
+                }
+
+                return $source->winner_team_competition_id === $source->home_team_competition_id
+                    ? $source->away_team_competition_id
+                    : $source->home_team_competition_id;
+            };
+
+            $homeParticipant = $downstream->source_home_match_id
+                ? $resolveParticipant($downstream->sourceHomeMatch()->first())
                 : $downstream->home_team_competition_id;
-            $awayWinner = $downstream->source_away_match_id
-                ? $downstream->sourceAwayMatch()->first()?->winner_team_competition_id
+            $awayParticipant = $downstream->source_away_match_id
+                ? $resolveParticipant($downstream->sourceAwayMatch()->first())
                 : $downstream->away_team_competition_id;
-            if ($homeWinner === $downstream->home_team_competition_id
-                && $awayWinner === $downstream->away_team_competition_id) {
+            if ($homeParticipant === $downstream->home_team_competition_id
+                && $awayParticipant === $downstream->away_team_competition_id) {
                 continue;
             }
             if ($downstream->is_result_confirmed
@@ -286,12 +315,355 @@ class BracketEngine
                 throw ValidationException::withMessages(['result' => 'Koreksi mengubah peserta pertandingan lanjutan yang sudah dimainkan.']);
             }
             $downstream->forceFill([
-                'home_team_competition_id' => $homeWinner,
-                'away_team_competition_id' => $awayWinner,
+                'home_team_competition_id' => $homeParticipant,
+                'away_team_competition_id' => $awayParticipant,
             ])->save();
 
             $this->rebuild($downstream);
         }
+
+        $sourceStage = CompetitionStage::whereKey($match->stage_id)->lockForUpdate()->first();
+        if ($sourceStage && is_array($sourceStage->qualification_config) && ! empty($sourceStage->qualification_config['first_round_match_ids'])) {
+            $match->loadMissing('competition');
+            if ($match->competition) {
+                $this->syncPrebuiltKnockoutFromStandings($match->competition, $sourceStage, true);
+            }
+        }
+    }
+
+    /**
+     * Build placeholder slot labels for Round 1 knockout matches before group/league standings are finalized.
+     *
+     * @param  array<int, string>  $groupNames
+     * @return array<int, array{home: string, away: string}>
+     */
+    public function buildPlaceholderPairings(
+        array $groupNames,
+        int $qualifiersPerGroup,
+        bool $allowWildcards,
+        string $pairingMode,
+        int $targetSize,
+    ): array {
+        $groupCount = count($groupNames);
+        $directCount = max(1, $groupCount) * $qualifiersPerGroup;
+        $wildcardCount = max(0, $targetSize - $directCount);
+
+        if ($groupCount === 0) {
+            $positions = $this->standardSeedPositions($targetSize);
+            $pairings = [];
+            for ($i = 0; $i < $targetSize / 2; $i++) {
+                $pairings[] = [
+                    'home' => 'Peringkat '.$positions[$i * 2],
+                    'away' => 'Peringkat '.$positions[$i * 2 + 1],
+                ];
+            }
+
+            return $pairings;
+        }
+
+        if ($groupCount === 1) {
+            $groupLabel = $groupNames[0];
+            $positions = $this->standardSeedPositions($targetSize);
+            $pairings = [];
+            for ($i = 0; $i < $targetSize / 2; $i++) {
+                $homeRank = $positions[$i * 2];
+                $awayRank = $positions[$i * 2 + 1];
+                $pairings[] = [
+                    'home' => ($homeRank === 1 ? 'Juara ' : 'Peringkat '.$homeRank.' ').$groupLabel,
+                    'away' => ($awayRank === 1 ? 'Juara ' : 'Peringkat '.$awayRank.' ').$groupLabel,
+                ];
+            }
+
+            return $pairings;
+        }
+
+        $entriesByGroup = [];
+        foreach ($groupNames as $groupIndex => $groupName) {
+            $groupEntries = [];
+            for ($rank = 1; $rank <= $qualifiersPerGroup; $rank++) {
+                $groupEntries[] = [
+                    'label' => ($rank === 1 ? 'Juara ' : 'Peringkat '.$rank.' ').$groupName,
+                    'group_id' => $groupIndex + 1,
+                ];
+            }
+            $entriesByGroup[] = $groupEntries;
+        }
+
+        if (
+            $pairingMode === 'cross_group'
+            && $wildcardCount === 0
+            && ($groupCount & ($groupCount - 1)) === 0
+        ) {
+            $raw = $this->buildSymmetricCrossGroupPairings($entriesByGroup, $groupCount, $qualifiersPerGroup);
+
+            return array_map(fn (array $pair): array => [
+                'home' => (string) $pair['home']['label'],
+                'away' => (string) $pair['away']['label'],
+            ], $raw);
+        }
+
+        $flat = [];
+        for ($rankIndex = 0; $rankIndex < $qualifiersPerGroup; $rankIndex++) {
+            foreach ($entriesByGroup as $groupEntries) {
+                $flat[] = $groupEntries[$rankIndex];
+            }
+        }
+        $wildcardRank = $qualifiersPerGroup + 1;
+        for ($w = 1; $w <= $wildcardCount; $w++) {
+            $flat[] = [
+                'label' => 'Peringkat '.$wildcardRank.' Terbaik #'.$w,
+                'group_id' => null,
+            ];
+        }
+
+        $positions = $this->standardSeedPositions($targetSize);
+        $pairings = [];
+        for ($i = 0; $i < $targetSize / 2; $i++) {
+            $pairings[] = [
+                'home' => (string) ($flat[$positions[$i * 2] - 1]['label'] ?? 'Peserta lolos'),
+                'away' => (string) ($flat[$positions[$i * 2 + 1] - 1]['label'] ?? 'Peserta lolos'),
+            ];
+        }
+
+        return $pairings;
+    }
+
+    private function syncStageLifecycle(MatchGame $match): void
+    {
+        $stage = CompetitionStage::whereKey($match->stage_id)->lockForUpdate()->first();
+        if (! $stage) {
+            return;
+        }
+
+        $stageMatches = MatchGame::where('competition_id', $match->competition_id)
+            ->where('stage_id', $stage->id)
+            ->where('status', '!=', 'cancelled')
+            ->get(['id', 'is_result_confirmed']);
+
+        $total = $stageMatches->count();
+        $confirmed = $stageMatches->where('is_result_confirmed', true)->count();
+
+        if ($total > 0 && $confirmed === $total) {
+            if ($stage->status !== 'completed') {
+                $stage->forceFill(['status' => 'completed'])->save();
+            }
+
+            if (is_array($stage->qualification_config) && ! empty($stage->qualification_config['first_round_match_ids'])) {
+                $match->loadMissing('competition');
+                if ($match->competition) {
+                    $this->syncPrebuiltKnockoutFromStandings($match->competition, $stage, false);
+                }
+            }
+
+            $stageMatchIds = $stageMatches->pluck('id')->all();
+            $nextStageIds = MatchGame::where('competition_id', $match->competition_id)
+                ->where('stage_id', '!=', $stage->id)
+                ->where(function ($query) use ($stageMatchIds): void {
+                    $query->whereIn('source_home_match_id', $stageMatchIds)
+                        ->orWhereIn('source_away_match_id', $stageMatchIds);
+                })
+                ->pluck('stage_id')
+                ->unique()
+                ->all();
+
+            if ($nextStageIds !== []) {
+                CompetitionStage::where('competition_id', $match->competition_id)
+                    ->whereIn('id', $nextStageIds)
+                    ->where('status', 'pending')
+                    ->update(['status' => 'active']);
+            }
+        } elseif ($stage->status === 'pending') {
+            $stage->forceFill(['status' => 'active'])->save();
+        }
+    }
+
+    private function syncPrebuiltKnockoutFromStandings(
+        Competition $competition,
+        CompetitionStage $sourceStage,
+        bool $isCorrection,
+    ): void {
+        $config = $sourceStage->qualification_config;
+        if (! is_array($config)) {
+            return;
+        }
+
+        $matchIds = array_values(array_map('intval', $config['first_round_match_ids'] ?? []));
+        if ($matchIds === []) {
+            return;
+        }
+
+        $ruleSet = $competition->ruleSets()->where('status', 'active')->latest('version')->first();
+        $context = $this->loadSourceStageContext($competition, $sourceStage, $ruleSet);
+
+        if (! $context['is_complete']) {
+            return;
+        }
+
+        $plan = $this->evaluatePlanFromContext(
+            $competition,
+            $context,
+            (int) ($config['qualifiers_per_group'] ?? 2),
+            (bool) ($config['allow_wildcards'] ?? false),
+            (string) ($config['pairing_mode'] ?? 'cross_group'),
+        );
+
+        if (! $plan['valid'] || count($plan['resolved_pairings']) !== count($matchIds)) {
+            return;
+        }
+
+        $firstRoundMatches = MatchGame::where('competition_id', $competition->id)
+            ->whereIn('id', $matchIds)
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        $targetStageIds = [];
+
+        foreach ($matchIds as $index => $matchId) {
+            $koMatch = $firstRoundMatches->get($matchId);
+            if (! $koMatch) {
+                continue;
+            }
+
+            $targetStageIds[] = $koMatch->stage_id;
+            $pair = $plan['resolved_pairings'][$index];
+            $newHome = (int) $pair['home']['team_competition_id'];
+            $newAway = (int) $pair['away']['team_competition_id'];
+
+            if ($koMatch->home_team_competition_id === $newHome && $koMatch->away_team_competition_id === $newAway) {
+                continue;
+            }
+
+            if ($koMatch->is_result_confirmed
+                || in_array($koMatch->status, ['live', 'finished'], true)
+                || $koMatch->events()->exists()
+                || $koMatch->sets()->exists()) {
+                if ($isCorrection) {
+                    throw ValidationException::withMessages([
+                        'result' => 'Koreksi mengubah peserta babak gugur yang sudah dimainkan.',
+                    ]);
+                }
+
+                continue;
+            }
+
+            $koMatch->forceFill([
+                'home_team_competition_id' => $newHome,
+                'away_team_competition_id' => $newAway,
+            ])->save();
+        }
+
+        $uniqueTargetStageIds = array_values(array_unique($targetStageIds));
+        if ($uniqueTargetStageIds !== []) {
+            CompetitionStage::where('competition_id', $competition->id)
+                ->whereIn('id', $uniqueTargetStageIds)
+                ->where('status', 'pending')
+                ->update(['status' => 'active']);
+        }
+
+        $config['populated_at'] = now()->toIso8601String();
+        $sourceStage->forceFill(['qualification_config' => $config])->save();
+    }
+
+    /**
+     * Create a third-place (placement) match for an already-built knockout bracket.
+     */
+    public function createThirdPlaceMatch(Competition $competition, ?int $createdBy = null): MatchGame
+    {
+        return DB::transaction(function () use ($competition, $createdBy): MatchGame {
+            $placementStage = CompetitionStage::where('competition_id', $competition->id)
+                ->where('stage_type', 'placement')
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $placementStage) {
+                throw ValidationException::withMessages([
+                    'placement' => 'Tahap bertipe placement (Perebutan Juara 3) tidak ditemukan pada kompetisi ini.',
+                ]);
+            }
+
+            $alreadyExists = MatchGame::where('competition_id', $competition->id)
+                ->where('stage_id', $placementStage->id)
+                ->where('status', '!=', 'cancelled')
+                ->lockForUpdate()
+                ->exists();
+
+            if ($alreadyExists) {
+                throw ValidationException::withMessages([
+                    'placement' => 'Pertandingan Perebutan Juara 3 sudah dibuat.',
+                ]);
+            }
+
+            $maxRound = (int) MatchGame::where('competition_id', $competition->id)
+                ->whereNotNull('bracket_round')
+                ->where('status', '!=', 'cancelled')
+                ->max('bracket_round');
+
+            if ($maxRound < 2) {
+                throw ValidationException::withMessages([
+                    'placement' => 'Bracket membutuhkan minimal babak Semi Final (4 tim) untuk membuat laga Perebutan Juara 3.',
+                ]);
+            }
+
+            $finalMatch = MatchGame::where('competition_id', $competition->id)
+                ->where('bracket_round', $maxRound)
+                ->where('status', '!=', 'cancelled')
+                ->whereNotNull('source_home_match_id')
+                ->whereNotNull('source_away_match_id')
+                ->orderBy('bracket_position')
+                ->first();
+
+            if (! $finalMatch) {
+                throw ValidationException::withMessages([
+                    'placement' => 'Pertandingan Semi Final sumber untuk Perebutan Juara 3 tidak ditemukan.',
+                ]);
+            }
+
+            $sf1 = MatchGame::where('competition_id', $competition->id)->whereKey($finalMatch->source_home_match_id)->first();
+            $sf2 = MatchGame::where('competition_id', $competition->id)->whereKey($finalMatch->source_away_match_id)->first();
+
+            if (! $sf1 || ! $sf2) {
+                throw ValidationException::withMessages([
+                    'placement' => 'Pertandingan Semi Final sumber untuk Perebutan Juara 3 tidak ditemukan.',
+                ]);
+            }
+
+            $loserOf = static function (MatchGame $sf): ?int {
+                if (! $sf->is_result_confirmed || $sf->winner_team_competition_id === null) {
+                    return null;
+                }
+
+                return $sf->winner_team_competition_id === $sf->home_team_competition_id
+                    ? $sf->away_team_competition_id
+                    : $sf->home_team_competition_id;
+            };
+
+            $homeLoser = $loserOf($sf1);
+            $awayLoser = $loserOf($sf2);
+
+            $match = MatchGame::create([
+                'competition_id' => $competition->id,
+                'stage_id' => $placementStage->id,
+                'rule_set_id' => $finalMatch->rule_set_id,
+                'source_home_match_id' => $sf1->id,
+                'source_away_match_id' => $sf2->id,
+                'home_team_competition_id' => $homeLoser,
+                'away_team_competition_id' => $awayLoser,
+                'competition_venue_id' => $finalMatch->competition_venue_id,
+                'round_name' => $placementStage->name ?: 'Perebutan Juara 3',
+                'match_number' => '3RD',
+                'status' => 'scheduled',
+                'created_by' => $createdBy,
+            ]);
+
+            if ($homeLoser !== null && $awayLoser !== null) {
+                $placementStage->forceFill(['status' => 'active'])->save();
+            }
+
+            return $match;
+        });
     }
 
     private function resolveActiveRuleSet(Competition $competition): CompetitionRuleSet
@@ -360,8 +732,43 @@ class BracketEngine
             $allMatches[] = $match;
         }
 
+        $placementStage = $roundCount >= 2
+            ? CompetitionStage::where('competition_id', $competition->id)
+                ->where('stage_type', 'placement')
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->first()
+            : null;
+        if ($placementStage !== null) {
+            $placementHasMatches = MatchGame::where('competition_id', $competition->id)
+                ->where('stage_id', $placementStage->id)
+                ->where('status', '!=', 'cancelled')
+                ->exists();
+            if ($placementHasMatches) {
+                $placementStage = null;
+            }
+        }
+
         $previousRound = $firstRoundMatches;
         for ($round = 2; $round <= $roundCount; $round++) {
+            if ($round === $roundCount && $placementStage !== null && count($previousRound) === 2) {
+                $placementPayload = [
+                    'competition_id' => $competition->id,
+                    'stage_id' => $placementStage->id,
+                    'rule_set_id' => $ruleSetId,
+                    'source_home_match_id' => $previousRound[0]->id,
+                    'source_away_match_id' => $previousRound[1]->id,
+                    'round_name' => $placementStage->name ?: 'Perebutan Juara 3',
+                    'match_number' => '3RD',
+                    'status' => 'scheduled',
+                    'created_by' => $createdBy,
+                ];
+                $placementPayload = $this->applyOptionalSchedule($placementPayload, $scheduleOptions, $scheduleIndex);
+                $scheduleIndex++;
+
+                $allMatches[] = MatchGame::create($placementPayload);
+            }
+
             $currentRound = [];
             for ($position = 0; $position < count($previousRound); $position += 2) {
                 $payload = [

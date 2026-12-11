@@ -4,7 +4,7 @@
         <a href="{{ route('public.home') }}" class="text-midnight hover:underline">Beranda</a> <span class="text-muted">/
             {{ $title }}</span>
     </nav>
-    <h1 id="content" tabindex="-1" class="mb-10 display text-5xl text-midnight">Pertandingan</h1>
+    <h1 class="mb-10 display text-5xl text-midnight">Pertandingan</h1>
     @if ($matchesByDate->isEmpty())
         <x-empty-state heading="Belum ada jadwal"
             description="Jadwal pertandingan resmi akan tampil setelah kompetisi dipublikasi." />
@@ -28,9 +28,12 @@
                                         @if ($match['score'])
                                             <div class="num flex items-center gap-2 text-2xl font-bold text-midnight">
                                                 <span>{{ $match['score'][0] }}</span>
-                                                <span class="text-muted">—</span>
+                                                <span class="text-muted">–</span>
                                                 <span>{{ $match['score'][1] }}</span>
                                             </div>
+                                            @if (! empty($match['penalty_score']))
+                                                <p class="num mt-1 text-xs font-semibold text-muted">PK {{ $match['penalty_score'][0] }} – {{ $match['penalty_score'][1] }}</p>
+                                            @endif
                                         @else
                                             <div class="flex size-9 items-center justify-center rounded-full bg-lime text-xs font-bold text-midnight">VS</div>
                                         @endif

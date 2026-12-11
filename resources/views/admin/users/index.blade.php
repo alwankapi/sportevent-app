@@ -4,7 +4,7 @@
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
       <p class="label">Manajemen Akses Platform</p>
-      <h1 id="content" tabindex="-1" class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
+      <h1 class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
       <p class="mt-2 text-sm text-muted">Akun internal untuk pengelola platform, admin event, dan operator pertandingan.</p>
     </div>
     @if(auth()->user()->hasPermission('users.create'))

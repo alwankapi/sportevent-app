@@ -26,7 +26,6 @@ class ShellTest extends TestCase
     #[TestWith(['/live'])]
     #[TestWith(['/klasemen'])]
     #[TestWith(['/bracket'])]
-    #[TestWith(['/statistik'])]
     #[TestWith(['/tentang'])]
     public function test_public_shell_renders_without_domain_data(string $path): void
     {
@@ -159,8 +158,12 @@ class ShellTest extends TestCase
     #[TestWith(['/health/readiness'])]
     public function test_health_endpoints_are_public(string $path): void
     {
-        $this->get($path)
+        $response = $this->get($path);
+
+        $response
             ->assertOk()
             ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->assertEmpty($response->headers->getCookies());
     }
 }

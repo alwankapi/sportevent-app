@@ -25,6 +25,10 @@ class MatchScoreConsole extends Component
 
     public int $awayScore = 0;
 
+    public string $homePenaltyScore = '';
+
+    public string $awayPenaltyScore = '';
+
     /** @var array<int, array{home_points: int|string, away_points: int|string, status: string}> */
     public array $sets = [];
 
@@ -44,6 +48,10 @@ class MatchScoreConsole extends Component
 
     public int $correctionAwayScore = 0;
 
+    public string $correctionHomePenaltyScore = '';
+
+    public string $correctionAwayPenaltyScore = '';
+
     /** @var array<int, array{set_number: int, home_points: int|string|null, away_points: int|string|null}> */
     public array $correctionSets = [];
 
@@ -61,7 +69,7 @@ class MatchScoreConsole extends Component
     public function syncFromDatabase(): void
     {
         $this->match = MatchGame::with([
-            'competition.event', 'competition.sport', 'homeTeam.team', 'awayTeam.team',
+            'competition.event', 'competition.sport', 'stage', 'homeTeam.team', 'awayTeam.team',
             'venue.venue', 'sets', 'events.teamCompetition.team', 'events.competitionRoster.player',
             'events.relatedRoster.player', 'resultRevisions.correctedBy', 'ruleSet',
         ])->findOrFail($this->match->id);
@@ -69,8 +77,12 @@ class MatchScoreConsole extends Component
         $this->matchStatus = $this->match->status;
         $this->homeScore = (int) ($this->match->home_score ?? 0);
         $this->awayScore = (int) ($this->match->away_score ?? 0);
+        $this->homePenaltyScore = $this->match->home_penalty_score !== null ? (string) $this->match->home_penalty_score : '';
+        $this->awayPenaltyScore = $this->match->away_penalty_score !== null ? (string) $this->match->away_penalty_score : '';
         $this->correctionHomeScore = $this->homeScore;
         $this->correctionAwayScore = $this->awayScore;
+        $this->correctionHomePenaltyScore = $this->homePenaltyScore;
+        $this->correctionAwayPenaltyScore = $this->awayPenaltyScore;
 
         if ($this->eventTeamId === '' && $this->match->home_team_competition_id) {
             $this->eventTeamId = (string) $this->match->home_team_competition_id;
@@ -307,16 +319,35 @@ class MatchScoreConsole extends Component
         $validated = $this->validate([
             'homeScore' => ['required', 'integer', 'min:0'],
             'awayScore' => ['required', 'integer', 'min:0'],
+            'homePenaltyScore' => ['nullable', 'integer', 'min:0'],
+            'awayPenaltyScore' => ['nullable', 'integer', 'min:0'],
         ], [], [
             'homeScore' => 'skor tim kandang',
             'awayScore' => 'skor tim tandang',
+            'homePenaltyScore' => 'skor PK tim kandang',
+            'awayPenaltyScore' => 'skor PK tim tandang',
         ]);
+
+        $homePk = $validated['homePenaltyScore'] !== '' && $validated['homePenaltyScore'] !== null
+            ? (int) $validated['homePenaltyScore']
+            : null;
+        $awayPk = $validated['awayPenaltyScore'] !== '' && $validated['awayPenaltyScore'] !== null
+            ? (int) $validated['awayPenaltyScore']
+            : null;
+
+        if ((int) $validated['homeScore'] !== (int) $validated['awayScore']) {
+            $homePk = null;
+            $awayPk = null;
+        }
 
         $engine->finalize(
             $this->match,
             (int) $validated['homeScore'],
             (int) $validated['awayScore'],
             (int) Auth::id(),
+            null,
+            $homePk,
+            $awayPk,
         );
 
         $this->syncFromDatabase();
@@ -378,12 +409,28 @@ class MatchScoreConsole extends Component
         $validated = $this->validate([
             'correctionHomeScore' => ['required', 'integer', 'min:0'],
             'correctionAwayScore' => ['required', 'integer', 'min:0'],
+            'correctionHomePenaltyScore' => ['nullable', 'integer', 'min:0'],
+            'correctionAwayPenaltyScore' => ['nullable', 'integer', 'min:0'],
             'correctionReason' => ['required', 'string', 'min:5', 'max:2000'],
         ], [], [
             'correctionHomeScore' => 'skor home koreksi',
             'correctionAwayScore' => 'skor away koreksi',
+            'correctionHomePenaltyScore' => 'skor PK home koreksi',
+            'correctionAwayPenaltyScore' => 'skor PK away koreksi',
             'correctionReason' => 'alasan koreksi',
         ]);
+
+        $homePk = $validated['correctionHomePenaltyScore'] !== '' && $validated['correctionHomePenaltyScore'] !== null
+            ? (int) $validated['correctionHomePenaltyScore']
+            : null;
+        $awayPk = $validated['correctionAwayPenaltyScore'] !== '' && $validated['correctionAwayPenaltyScore'] !== null
+            ? (int) $validated['correctionAwayPenaltyScore']
+            : null;
+
+        if ((int) $validated['correctionHomeScore'] !== (int) $validated['correctionAwayScore']) {
+            $homePk = null;
+            $awayPk = null;
+        }
 
         $engine->correct(
             $this->match,
@@ -391,6 +438,8 @@ class MatchScoreConsole extends Component
             (int) $validated['correctionAwayScore'],
             (int) Auth::id(),
             $validated['correctionReason'],
+            $homePk,
+            $awayPk,
         );
 
         $this->correctionReason = '';
@@ -420,6 +469,7 @@ class MatchScoreConsole extends Component
 
         return view('livewire.admin.match-score-console', [
             'isVolleyball' => $this->isVolleyball(),
+            'requiresWinner' => $this->match->requiresWinner(),
             'rosters' => $rosters,
             'canConfirm' => $user ? AdminEventContext::allowsMatch($user, $this->match, 'matches.result.confirm') : false,
             'canCorrect' => $user ? AdminEventContext::allowsMatch($user, $this->match, 'matches.result.correct') : false,

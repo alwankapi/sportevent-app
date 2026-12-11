@@ -10,8 +10,8 @@ use App\Models\MatchGame;
 use App\Models\Player;
 use App\Models\TeamCompetition;
 use App\Support\StandingEngine;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -163,7 +163,7 @@ class PublicCompetitionController extends Controller
 
     public function bracket(): View
     {
-        $competitions = Competition::with(['sport', 'event'])
+        $competitions = Competition::with(['sport', 'event', 'stages'])
             ->whereHas('event', fn ($query) => $query->where('status', 'published'))
             ->orderByDesc('id')
             ->get();
@@ -186,12 +186,79 @@ class PublicCompetitionController extends Controller
                 ->mapWithKeys(fn (MatchGame $match): array => [$match->id => $match->match_number ?: 'Pertandingan #'.$match->id])
                 ->all();
 
-            return $matches->groupBy('stage_id')
-                ->map(function ($stageMatches) use ($competition, $timezone, $timezoneSuffix, $sourceLabels): array {
-                    $rounds = $stageMatches->groupBy('bracket_round')
+            $slotLabels = [];
+            foreach ($competition->stages as $stage) {
+                $cfg = $stage->qualification_config;
+                if (is_array($cfg) && is_array($cfg['slot_labels'] ?? null)) {
+                    foreach ($cfg['slot_labels'] as $mId => $pair) {
+                        if (is_array($pair) && isset($pair['home'], $pair['away'])) {
+                            $slotLabels[(int) $mId] = ['home' => (string) $pair['home'], 'away' => (string) $pair['away']];
+                        }
+                    }
+                }
+            }
+
+            $parent = [];
+            $find = function (int $id) use (&$parent, &$find): int {
+                if (! isset($parent[$id])) {
+                    $parent[$id] = $id;
+                }
+                if ($parent[$id] !== $id) {
+                    $parent[$id] = $find($parent[$id]);
+                }
+
+                return $parent[$id];
+            };
+            $union = function (int $a, int $b) use (&$parent, $find): void {
+                $ra = $find($a);
+                $rb = $find($b);
+                if ($ra !== $rb) {
+                    $parent[$rb] = $ra;
+                }
+            };
+
+            $idSet = $matches->pluck('id')->flip();
+            $firstByStage = [];
+            foreach ($matches as $m) {
+                $find($m->id);
+                if ($m->source_home_match_id && $idSet->has($m->source_home_match_id)) {
+                    $union($m->id, (int) $m->source_home_match_id);
+                }
+                if ($m->source_away_match_id && $idSet->has($m->source_away_match_id)) {
+                    $union($m->id, (int) $m->source_away_match_id);
+                }
+                if (! isset($firstByStage[$m->stage_id])) {
+                    $firstByStage[$m->stage_id] = $m->id;
+                } else {
+                    $union($firstByStage[$m->stage_id], $m->id);
+                }
+            }
+
+            $placementMatches = MatchGame::with(['stage', 'homeTeam.team', 'awayTeam.team', 'venue.venue', 'sourceHomeMatch:id,match_number', 'sourceAwayMatch:id,match_number'])
+                ->where('competition_id', $competition->id)
+                ->where('status', '!=', 'cancelled')
+                ->whereHas('stage', fn ($q) => $q->where('stage_type', 'placement'))
+                ->orderBy('id')
+                ->get();
+
+            $trees = $matches->groupBy(fn (MatchGame $m): int => $find($m->id));
+            $treeCount = $trees->count();
+
+            return $trees
+                ->map(function ($stageMatches) use ($competition, $timezone, $timezoneSuffix, $sourceLabels, $slotLabels, $placementMatches, $treeCount): array {
+                    $sorted = $stageMatches->sortBy(fn (MatchGame $m): array => [$m->bracket_round, $m->bracket_position, $m->id])->values();
+                    $treeMatchIds = $sorted->pluck('id')->all();
+
+                    $thirdPlaceMatch = $placementMatches->first(
+                        fn (MatchGame $pm): bool => in_array($pm->source_home_match_id, $treeMatchIds, true)
+                            || in_array($pm->source_away_match_id, $treeMatchIds, true),
+                    ) ?? ($treeCount === 1 ? $placementMatches->first() : null);
+
+                    $rounds = $sorted->groupBy('bracket_round')
                         ->map(fn ($roundMatches, $round): array => [
                             'name' => $roundMatches->first()->round_name ?: 'Ronde '.$round,
                             'matches' => $roundMatches->values(),
+                            'is_completed' => $roundMatches->isNotEmpty() && $roundMatches->every(fn (MatchGame $m): bool => $m->is_result_confirmed),
                         ])
                         ->values();
 
@@ -200,12 +267,19 @@ class PublicCompetitionController extends Controller
                         ? ($final->winner_team_competition_id === $final->home_team_competition_id ? $final->homeTeam?->team?->name : $final->awayTeam?->team?->name)
                         : null;
 
+                    $thirdPlaceWinner = $thirdPlaceMatch?->is_result_confirmed && $thirdPlaceMatch->winner_team_competition_id !== null
+                        ? ($thirdPlaceMatch->winner_team_competition_id === $thirdPlaceMatch->home_team_competition_id ? $thirdPlaceMatch->homeTeam?->team?->name : $thirdPlaceMatch->awayTeam?->team?->name)
+                        : null;
+
                     return [
                         'competition' => $competition,
-                        'stage' => $stageMatches->first()->stage,
+                        'stage' => $sorted->first()->stage,
                         'rounds' => $rounds,
                         'source_labels' => $sourceLabels,
+                        'slot_labels' => $slotLabels,
                         'champion' => $champion,
+                        'third_place_match' => $thirdPlaceMatch,
+                        'third_place_winner' => $thirdPlaceWinner,
                         'timezone' => $timezone,
                         'timezone_suffix' => $timezoneSuffix,
                     ];
@@ -311,6 +385,9 @@ class PublicCompetitionController extends Controller
             'score' => $match->is_result_confirmed
                 ? [(int) $match->home_score, (int) $match->away_score]
                 : null,
+            'penalty_score' => $match->is_result_confirmed && $match->hasPenaltyShootout()
+                ? [(int) $match->home_penalty_score, (int) $match->away_penalty_score]
+                : null,
             'status' => $match->is_result_confirmed ? 'finished' : $match->status,
         ];
     }
@@ -334,7 +411,6 @@ class PublicCompetitionController extends Controller
                 : null,
         ];
     }
-
 
     public function playerDetail(Player $player): View
     {

@@ -5,7 +5,7 @@
 
   <div>
     <p class="label">{{ $submission->competition->event->name }} · {{ $submission->competition->name }}</p>
-    <h1 id="content" tabindex="-1" class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
+    <h1 class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
   </div>
 
   @if(session('status'))
@@ -66,7 +66,7 @@
            @preview-document="documentTitle = $event.detail.title; loading = true; failed = false; documentUrl = $event.detail.url; $refs.documentDialog.showModal()">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <p class="label">Roster pengajuan</p>
+        <p class="label">Pengajuan pemain</p>
         <h2 id="players-heading" class="display mt-1 text-3xl text-midnight">Daftar pemain</h2>
       </div>
       <span class="num rounded-full bg-page px-4 py-2 text-sm font-semibold text-midnight">{{ $submission->players->count() }} pemain</span>

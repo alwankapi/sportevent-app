@@ -12,7 +12,7 @@
 
   <div>
     <p class="label">{{ $match->competition->event->name }} · {{ $match->competition->name }}</p>
-    <h1 id="content" tabindex="-1" class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
+    <h1 class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
   </div>
 
   @if(session('status'))

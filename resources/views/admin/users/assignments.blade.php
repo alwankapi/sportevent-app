@@ -3,7 +3,7 @@
 <div class="space-y-6">
   <div>
     <p class="label">Otorisasi Terbatas Event</p>
-    <h1 id="content" tabindex="-1" class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
+    <h1 class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
     <p class="mt-2 text-sm text-muted">Tugaskan akun internal untuk mengelola event tertentu sesuai masa berlaku penugasan.</p>
   </div>
 

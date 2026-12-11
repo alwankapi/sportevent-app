@@ -26,6 +26,7 @@ jobs:
       - run: npm audit --omit=dev
       - run: npm run lint:design
       - run: npm run build
+      - run: node --test tests/lineup-select-all.mjs
       - name: Prepare isolated test environment
         run: |
           cp .env.example .env
@@ -81,3 +82,29 @@ jobs:
           php artisan migrate --force
           php artisan migrate:rollback --force
       - run: php artisan test --compact
+
+  docker:
+    name: Docker Build & Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - name: Build production and webserver images
+        run: docker compose build
+      - name: Verify production image contains no secrets or local dumps
+        run: |
+          IMAGE_ID=$(docker compose images -q app)
+          if [ -z "$IMAGE_ID" ]; then
+            docker build --target production -t sportevent-app-ci .
+            IMAGE_ID=sportevent-app-ci
+          fi
+          docker run --rm --entrypoint sh "$IMAGE_ID" -c '
+            for f in .env .env.production bananusport_db bananusportevent_dev; do
+              if [ -e "/var/www/html/$f" ]; then
+                echo "Forbidden file found in image: $f"
+                exit 1
+              fi
+            done
+            test -f /var/www/html/public/build/manifest.json
+            test -f /var/www/html/vendor/autoload.php
+          '

@@ -19,7 +19,6 @@
     ['Live', 'public.live', ['public.live*']],
     ['Klasemen', 'public.klasemen', ['public.klasemen*']],
     ['Bracket', 'public.bracket', ['public.bracket*']],
-    ['Statistik', 'public.statistik', ['public.statistik*']],
     ['Tentang', 'public.tentang', ['public.tentang*']],
   ];
 @endphp

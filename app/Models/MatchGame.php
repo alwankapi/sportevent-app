@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'home_team_competition_id', 'away_team_competition_id', 'competition_venue_id',
     'winner_team_competition_id', 'created_by', 'round_name', 'match_number',
     'starts_at', 'ends_at', 'status', 'home_score', 'away_score',
+    'home_penalty_score', 'away_penalty_score',
     'is_result_confirmed', 'result_confirmed_at',
 ])]
 class MatchGame extends Model
@@ -35,7 +36,20 @@ class MatchGame extends Model
             'is_result_confirmed' => 'boolean',
             'home_score' => 'integer',
             'away_score' => 'integer',
+            'home_penalty_score' => 'integer',
+            'away_penalty_score' => 'integer',
         ];
+    }
+
+    public function hasPenaltyShootout(): bool
+    {
+        return $this->home_penalty_score !== null && $this->away_penalty_score !== null;
+    }
+
+    public function requiresWinner(): bool
+    {
+        return $this->bracket_round !== null
+            || in_array($this->stage?->stage_type, ['knockout', 'final', 'placement'], true);
     }
 
     public function competition(): BelongsTo

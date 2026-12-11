@@ -42,7 +42,7 @@
 
   <div>
     <p class="label">{{ \App\Http\Controllers\CoreMasterPageController::LABELS[$resource] }}</p>
-    <h1 id="content" tabindex="-1" class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
+    <h1 class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
     <p class="mt-2 text-sm text-muted">Kolom bertanda <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span> harus diisi. Data privat hanya untuk pengelola berizin.</p>
   </div>
 

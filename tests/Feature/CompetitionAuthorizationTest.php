@@ -322,4 +322,28 @@ class CompetitionAuthorizationTest extends TestCase
 
         $this->assertDatabaseMissing('competitions', ['slug' => 'kompetisi-arsip']);
     }
+
+    public function test_competition_name_in_index_links_directly_to_structure(): void
+    {
+        $event = Event::factory()->create();
+        $sport = Sport::factory()->create();
+        $competition = Competition::factory()->create([
+            'event_id' => $event->id,
+            'sport_id' => $sport->id,
+            'name' => 'Liga Futsal Kampus',
+        ]);
+
+        $superAdmin = User::factory()->create(['status' => 'active']);
+        $superAdmin->roles()->attach(Role::where('code', 'super_admin')->firstOrFail());
+
+        $response = $this->actingAs($superAdmin)
+            ->get(route('internal.competitions.index'))
+            ->assertOk();
+
+        $structureUrl = preg_quote(route('internal.competitions.structure', $competition), '/');
+        $this->assertMatchesRegularExpression(
+            '/<th\b[^>]*scope="row"[^>]*>.*?<a\b[^>]*href="'.$structureUrl.'"[^>]*>.*?Liga Futsal Kampus.*?<\/a>.*?<\/th>/s',
+            $response->getContent()
+        );
+    }
 }

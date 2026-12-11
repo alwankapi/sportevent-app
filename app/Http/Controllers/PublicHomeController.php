@@ -119,6 +119,9 @@ class PublicHomeController extends Controller
             'away' => $this->formatTeam($match->awayTeam, 'Tim Tandang'),
             'status' => $match->status,
             'score' => [(int) ($match->home_score ?? 0), (int) ($match->away_score ?? 0)],
+            'penalty_score' => $match->hasPenaltyShootout()
+                ? [(int) $match->home_penalty_score, (int) $match->away_penalty_score]
+                : null,
             'meta' => $metaParts->implode(' · '),
             'updated_at' => $match->updated_at?->timezone($tz)->format('H:i').' WIB',
             'url' => route('public.matches.show', $match),

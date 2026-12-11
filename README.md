@@ -139,3 +139,55 @@ Verification: 55 tests / 360 assertions passed on isolated SQLite memory databas
 **Not complete:** operational dashboard aggregates, list search/filter, public publication pages, media upload/storage, event settings CRUD (schema only), assignment management/revocation UI and audit, MySQL integration/concurrency checks and browser accessibility/visual verification. Phase 4 exit criteria not met; master CRUD delivery only.
 
 Admin UI: `/admin/masters/{sports|events|teams|players}` provides paginated lists, create/edit forms, and explicit archive confirmation. Navigation follows permissions; assigned Event Admins cannot see other events or global masters. Native Blade forms reuse JSON write validation/policies/audit; CSRF, linked server errors, retained input, escaped values, visible focus and keyboard-scrollable semantic tables included. Approved cream/charcoal/brick palette retained; antislop mode during. No browser review claimed.
+
+## Menjalankan dengan Docker Compose
+
+Baseline container terdiri dari tiga layanan di `docker-compose.yml`:
+
+- `webserver`: Nginx 1.27 (port `${APP_PORT:-8080}:80`) yang melayani aset statis/hasil build Vite dan meneruskan PHP ke `app:9000`.
+- `app`: PHP 8.3 FPM (`Dockerfile` multi-stage: `frontend` Node 22.23.5, `vendor` Composer 2 `--no-dev`, `webserver`, `development`, `production`) dengan volume persisten `app_storage` di `/var/www/html/storage/app`.
+- `database`: MySQL 8.4 (`utf8mb4`) dengan volume persisten `mysql_data` di `/var/lib/mysql` (alias jaringan internal: `database` dan `db`).
+
+File `.env`, `.env.*`, dan dump database lokal (`bananusport_db`, `bananusportevent_dev`, `*.sqlite`) dikecualikan melalui `.dockerignore` dan tidak pernah dimasukkan ke image produksi.
+
+### Persiapan & Menjalankan Layanan
+
+1. Validasi konfigurasi dan bangun image:
+
+```sh
+docker compose config --quiet
+docker compose build
+```
+
+2. Siapkan variabel lingkungan runtime (salin `.env.example` atau `.env.production.example` untuk produksi), pastikan `APP_KEY`, `DB_PASSWORD`, dan `MYSQL_ROOT_PASSWORD` terisi kuat, lalu jalankan stack:
+
+```sh
+docker compose up -d
+docker compose ps
+```
+
+3. Jalankan migrasi, seeding master idempotent, dan provisioning Super Admin (jangan gunakan `migrate:fresh` pada database yang sudah berisi data):
+
+```sh
+docker compose exec app php artisan migrate --pretend
+docker compose exec app php artisan migrate --force
+docker compose exec app php artisan db:seed --class=RolePermissionSeeder --force
+docker compose exec app php artisan db:seed --class=CoreMasterSeeder --force
+docker compose exec app php artisan admin:provision
+```
+
+### Verifikasi & Operasional Harian
+
+```sh
+# Health check melalui Nginx
+curl -fsS http://localhost:8080/health/live
+curl -fsS http://localhost:8080/health/ready
+
+# Melihat log layanan
+docker compose logs -f webserver app database
+
+# Menghentikan layanan (data pada volume mysql_data & app_storage tetap bertahan)
+docker compose down
+```
+
+Untuk pengujian otomatis di container, bangun target `development` (`DOCKER_TARGET=development`) atau jalankan PHPUnit terhadap MySQL 8.4 sesuai alur `.github/workflows/ci.yml`.

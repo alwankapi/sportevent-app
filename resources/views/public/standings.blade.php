@@ -5,7 +5,7 @@
   <span class="mx-2 text-line">/</span>
   <span class="text-midnight">{{ $title }}</span>
 </nav>
-<h1 id="content" tabindex="-1" class="display mb-8 text-4xl sm:text-5xl text-midnight">Klasemen</h1>
+<h1 class="display mb-8 text-4xl sm:text-5xl text-midnight">Klasemen</h1>
 @if($tables->isEmpty())
   <x-ui.empty-state title="Belum ada klasemen" text="Klasemen akan dihitung dari hasil pertandingan yang sudah dikunci." />
 @else

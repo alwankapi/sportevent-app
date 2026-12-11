@@ -5,7 +5,7 @@
     <span class="text-line mx-2">/</span>
     <span class="text-midnight font-semibold">{{ $title }}</span>
 </nav>
-<h1 id="content" tabindex="-1" class="mb-12 display text-5xl text-midnight">Event</h1>
+<h1 class="mb-12 display text-5xl text-midnight">Event</h1>
 @if($events->isEmpty())
 <x-empty-state heading="Belum ada event publik" description="Event yang dipublikasikan akan muncul di halaman ini." />
 @else

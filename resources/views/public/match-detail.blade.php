@@ -5,9 +5,14 @@
     </nav>
     <section data-reveal class="rounded-card border border-line bg-white p-5 sm:p-8">
         <p class="text-sm text-muted">{{ $match->competition->event->name }} · {{ $match->competition->name }}</p>
-        <h1 id="content" tabindex="-1" class="mt-3 text-3xl font-bold">{{ $match->homeTeam?->team?->name ?: 'TBD' }} <span
-                class="tabular-nums">{{ $match->is_result_confirmed ? $match->home_score . ' — ' . $match->away_score : 'vs' }}</span>
+        <h1 class="mt-3 text-3xl font-bold">{{ $match->homeTeam?->team?->name ?: 'TBD' }} <span
+                class="tabular-nums">{{ $match->is_result_confirmed ? $match->home_score . ' – ' . $match->away_score : 'vs' }}</span>
             {{ $match->awayTeam?->team?->name ?: 'TBD' }}</h1>
+        @if ($match->hasPenaltyShootout())
+            <p class="num mt-1.5 text-sm font-semibold text-muted">
+                Adu penalti (PK): <strong class="text-midnight">{{ $match->home_penalty_score }} – {{ $match->away_penalty_score }}</strong>
+            </p>
+        @endif
         <div class="mt-5 flex flex-wrap gap-4 text-sm text-muted">
             <span>{{ $match->starts_at?->format('d/m/Y H:i') ?: 'Waktu belum ditetapkan' }}</span><span>{{ $match->venue?->venue?->name ?: 'Venue belum ditetapkan' }}</span><span>{{ $match->is_result_confirmed ? 'Final' : ucfirst($match->status) }}</span>
         </div>

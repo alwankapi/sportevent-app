@@ -5,7 +5,7 @@
 
   <div>
     <p class="label">Manajemen Turnamen</p>
-    <h1 id="content" tabindex="-1" class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
+    <h1 class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
   </div>
 
   <x-form.validation-summary :errors="$errors" />

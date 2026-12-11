@@ -42,12 +42,12 @@
 
             <div class="mt-4 flex flex-wrap gap-2">
               @if($canScore)
-                <x-ui.button href="{{ route('internal.scores.show', $match) }}" class="flex-1 min-h-11 px-4 text-sm">
+                <x-ui.button href="{{ route('internal.scores.show', $match) }}" class="flex-1 min-h-12 px-4 text-sm">
                   Konsol Skor
                 </x-ui.button>
               @endif
               @if($canDsp)
-                <x-ui.button variant="secondary" href="{{ route('internal.competitions.matches.lineup', $match) }}" class="flex-1 min-h-11 px-4 text-sm">
+                <x-ui.button variant="secondary" href="{{ route('internal.competitions.matches.lineup', $match) }}" class="flex-1 min-h-12 px-4 text-sm">
                   Atur DSP
                 </x-ui.button>
               @endif

@@ -16,9 +16,14 @@
       @if (isset($match['score']))
         <div class="num flex items-center gap-2 display num my-3 text-5xl sm:text-8xl">
           <span>{{ $match['score'][0] }}</span>
-          <span class="text-on-dark-muted">—</span>
+          <span class="text-on-dark-muted">–</span>
           <span>{{ $match['score'][1] }}</span>
         </div>
+        @if (! empty($match['penalty_score']))
+          <p class="num -mt-1 inline-flex items-center rounded-full bg-graphite px-3 py-1 text-xs font-bold text-lime">
+            PK {{ $match['penalty_score'][0] }} – {{ $match['penalty_score'][1] }}
+          </p>
+        @endif
       @else
         <div class="flex size-12 items-center justify-center rounded-full bg-lime text-sm font-bold text-midnight">VS</div>
       @endif

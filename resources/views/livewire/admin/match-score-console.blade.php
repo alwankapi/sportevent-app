@@ -67,13 +67,18 @@
         >
           {{ $match->home_score ?? 0 }} – {{ $match->away_score ?? 0 }}
         </p>
+        @if($match->hasPenaltyShootout())
+          <p class="num mt-2 inline-flex items-center rounded-full bg-graphite px-3.5 py-1 text-xs font-bold tracking-wide text-lime">
+            PK {{ $match->home_penalty_score }} – {{ $match->away_penalty_score }}
+          </p>
+        @endif
         <p class="mt-2 text-xs text-on-dark-muted" wire:loading>Menyimpan perubahan…</p>
       </div>
 
       <div class="space-y-3">
-        <p class="text-lg font-semibold text-white sm:text-xl">
+        <h2 class="text-lg font-semibold text-white sm:text-xl">
           {{ $match->awayTeam?->team?->name ?? 'TBA' }}
-        </p>
+        </h2>
         @if(!$match->is_result_confirmed && !$isVolleyball)
           <div class="flex items-center justify-center gap-2">
             <button
@@ -187,12 +192,36 @@
       <form wire:submit="finalizeMatch" class="mt-4 grid max-w-xl gap-4 sm:grid-cols-2">
         <label class="block text-sm font-medium text-midnight">
           Skor {{ $match->homeTeam?->team?->name ?? 'Home' }} <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>
-          <input type="number" min="0" wire:model="homeScore" required class="num mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
+          <input type="number" min="0" wire:model.live="homeScore" required class="num mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
         </label>
         <label class="block text-sm font-medium text-midnight">
           Skor {{ $match->awayTeam?->team?->name ?? 'Away' }} <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>
-          <input type="number" min="0" wire:model="awayScore" required class="num mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
+          <input type="number" min="0" wire:model.live="awayScore" required class="num mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
         </label>
+
+        @if((int) $homeScore === (int) $awayScore)
+          <div class="grid gap-4 rounded-xl border border-line-subtle bg-page p-4 sm:col-span-2 sm:grid-cols-2">
+            <div class="sm:col-span-2">
+              <p class="text-xs font-semibold uppercase tracking-[.06em] text-midnight">Skor Adu Penalti (PK)</p>
+              <p class="mt-0.5 text-xs text-muted">
+                @if($requiresWinner)
+                  Wajib diisi karena skor utama seri pada babak gugur/final.
+                @else
+                  Opsional. Isi hanya jika pertandingan dilanjutkan ke adu penalti.
+                @endif
+              </p>
+            </div>
+            <label class="block text-sm font-medium text-midnight">
+              PK {{ $match->homeTeam?->team?->name ?? 'Home' }}@if($requiresWinner) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>@endif
+              <input type="number" min="0" wire:model="homePenaltyScore" @if($requiresWinner) required @endif placeholder="0" class="num mt-1.5 min-h-11 w-full rounded-xl border border-line bg-white px-4">
+            </label>
+            <label class="block text-sm font-medium text-midnight">
+              PK {{ $match->awayTeam?->team?->name ?? 'Away' }}@if($requiresWinner) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>@endif
+              <input type="number" min="0" wire:model="awayPenaltyScore" @if($requiresWinner) required @endif placeholder="0" class="num mt-1.5 min-h-11 w-full rounded-xl border border-line bg-white px-4">
+            </label>
+          </div>
+        @endif
+
         <div class="sm:col-span-2">
           <x-ui.button type="submit" wire:loading.attr="disabled">Kunci hasil</x-ui.button>
         </div>
@@ -308,12 +337,28 @@
         @else
           <label class="block text-sm font-medium text-midnight">
             Skor home <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>
-            <input type="number" min="0" wire:model="correctionHomeScore" required class="num mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
+            <input type="number" min="0" wire:model.live="correctionHomeScore" required class="num mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
           </label>
           <label class="block text-sm font-medium text-midnight">
             Skor away <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>
-            <input type="number" min="0" wire:model="correctionAwayScore" required class="num mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
+            <input type="number" min="0" wire:model.live="correctionAwayScore" required class="num mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
           </label>
+
+          @if((int) $correctionHomeScore === (int) $correctionAwayScore)
+            <div class="grid gap-4 rounded-xl border border-line-subtle bg-page p-4 sm:col-span-2 sm:grid-cols-2">
+              <p class="text-xs font-semibold uppercase tracking-[.06em] text-midnight sm:col-span-2">
+                Skor Adu Penalti (PK) {{ $requiresWinner ? '(wajib jika seri)' : '(opsional)' }}
+              </p>
+              <label class="block text-sm font-medium text-midnight">
+                PK home
+                <input type="number" min="0" wire:model="correctionHomePenaltyScore" @if($requiresWinner) required @endif placeholder="0" class="num mt-1.5 min-h-11 w-full rounded-xl border border-line bg-white px-4">
+              </label>
+              <label class="block text-sm font-medium text-midnight">
+                PK away
+                <input type="number" min="0" wire:model="correctionAwayPenaltyScore" @if($requiresWinner) required @endif placeholder="0" class="num mt-1.5 min-h-11 w-full rounded-xl border border-line bg-white px-4">
+              </label>
+            </div>
+          @endif
         @endif
 
         <label class="block text-sm font-medium text-midnight sm:col-span-2">

@@ -4,7 +4,7 @@
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
       <p class="label">{{ $resource === 'events' ? 'Manajemen Event' : 'Data Master Global' }}</p>
-      <h1 id="content" tabindex="-1" class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
+      <h1 class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
       <p class="mt-2 text-sm text-muted">
         {{ $resource === 'events' ? 'Hanya event dalam cakupan akses Anda ditampilkan.' : 'Data master global. Bukan pendaftaran atau daftar pemain kompetisi.' }}
       </p>

@@ -1,13 +1,13 @@
 {{-- Dikirim controller: $liveMatch (nullable), $featuredEvents, $upcoming, $standings --}}
 <x-layouts.public title="Beranda">
   <x-slot:hero>
-    <div class="on-dark mx-auto max-w-300 px-5 pb-20 pt-12 text-white lg:pb-24 lg:pt-14">
+    <div class="on-dark mx-auto max-w-300 overflow-x-clip px-5 pb-20 pt-12 text-white lg:pb-24 lg:pt-14">
       <div class="motion-hero max-w-240" x-data="{ 
         words: ['semua kompetisi', 'setiap turnamen', 'semua pertandingan', 'setiap championship'],
         current: 0
       }" x-init="setInterval(() => { current = (current + 1) % words.length }, 2500)">
         <p class="label text-lime!">Platform manajemen event olahraga</p>
-        <h1 class="display mt-5 text-[clamp(64px,7vw,112px)]">Satu platform<br><span class="text-lime relative inline-block">
+        <h1 class="display mt-5 text-[clamp(40px,10.5vw,112px)]">Satu platform<br><span class="text-lime relative inline-block max-w-full">
           <span class="invisible">setiap championship</span>
           <template x-for="(word, index) in words" :key="index">
             <span x-show="current === index" x-transition:enter="transition ease-out duration-500" x-transition:enter-start="opacity-0 -translate-x-4" x-transition:enter-end="opacity-100 translate-x-0" x-transition:leave="transition ease-in duration-300" x-transition:leave-start="opacity-100 translate-x-0" x-transition:leave-end="opacity-0 translate-x-4" x-text="word" class="absolute inset-0"></span>

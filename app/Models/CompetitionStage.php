@@ -9,13 +9,23 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['competition_id', 'name', 'stage_type', 'sort_order', 'status'])]
+#[Fillable(['competition_id', 'name', 'stage_type', 'sort_order', 'status', 'qualification_config'])]
 class CompetitionStage extends Model
 {
     /** @use HasFactory<CompetitionStageFactory> */
     use HasFactory;
 
     protected $attributes = ['sort_order' => 1, 'status' => 'pending'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'qualification_config' => 'array',
+        ];
+    }
 
     public function competition(): BelongsTo
     {

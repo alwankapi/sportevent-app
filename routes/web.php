@@ -22,10 +22,25 @@ use App\Http\Controllers\PublicHomeController;
 use App\Http\Controllers\PublicRegistrationController;
 use App\Http\Controllers\RegistrationReviewController;
 use App\Livewire\Public\TeamRegistrationForm;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-Route::get('/health/live', [HealthController::class, 'live'])->name('health.live');
-Route::get('/health/ready', [HealthController::class, 'ready'])->name('health.ready');
+Route::withoutMiddleware([
+    EncryptCookies::class,
+    AddQueuedCookiesToResponse::class,
+    StartSession::class,
+    ShareErrorsFromSession::class,
+    PreventRequestForgery::class,
+])->group(function (): void {
+    Route::get('/health/live', [HealthController::class, 'live'])->name('health.live');
+    Route::get('/health/ready', [HealthController::class, 'ready'])->name('health.ready');
+    Route::get('/health/liveness', [HealthController::class, 'live']);
+    Route::get('/health/readiness', [HealthController::class, 'ready']);
+});
 
 Route::name('public.')->group(function (): void {
     Route::get('/', PublicHomeController::class)->name('home');
@@ -115,8 +130,12 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             Route::post('/{competition}/rules/{ruleSet}/activate', [CompetitionRuleSetController::class, 'activate'])->name('rules.activate');
             Route::get('/{competition}/roster', [CompetitionRosterController::class, 'index'])->name('roster.index');
             Route::post('/{competition}/teams', [CompetitionRosterController::class, 'storeTeam'])->name('teams.store');
+            Route::put('/{competition}/teams/{teamCompetition}', [CompetitionRosterController::class, 'updateTeam'])->name('teams.update');
+            Route::delete('/{competition}/teams/{teamCompetition}', [CompetitionRosterController::class, 'destroyTeam'])->name('teams.destroy');
+            Route::get('/{competition}/teams/{teamCompetition}/logo', [CompetitionRosterController::class, 'teamLogo'])->name('teams.logo');
             Route::post('/{competition}/roster', [CompetitionRosterController::class, 'storeRoster'])->name('roster.store');
             Route::put('/{competition}/roster/{roster}', [CompetitionRosterController::class, 'updateRoster'])->name('roster.update');
+            Route::get('/{competition}/roster/{roster}/documents/{document}', [CompetitionRosterController::class, 'playerDocument'])->where('document', 'photo|ktp')->name('roster.document');
             Route::post('/{competition}/stages', [CompetitionStructureController::class, 'storeStage'])->name('stages.store');
             Route::put('/{competition}/stages/{stage}', [CompetitionStructureController::class, 'updateStage'])->name('stages.update');
             Route::delete('/{competition}/stages/{stage}', [CompetitionStructureController::class, 'destroyStage'])->name('stages.destroy');
@@ -140,6 +159,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             Route::post('/{competition}/bracket', [MatchScheduleController::class, 'generateBracket'])->name('matches.bracket.store');
             Route::post('/{competition}/bracket-from-standings', [MatchScheduleController::class, 'generateBracketFromStandings'])->name('matches.bracket.standings.store');
             Route::post('/{competition}/round-robin', [MatchScheduleController::class, 'generateRoundRobin'])->name('matches.round-robin.store');
+            Route::post('/{competition}/auto-flow', [MatchScheduleController::class, 'generateAutoFlow'])->name('matches.auto-flow.store');
+            Route::post('/{competition}/third-place', [MatchScheduleController::class, 'storeThirdPlace'])->name('matches.third-place.store');
         });
         Route::prefix('scores')->name('scores.')->group(function (): void {
             Route::get('/{match}', [MatchScoreController::class, 'show'])->name('show');
@@ -154,6 +175,3 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::get('/{path?}', InternalShellController::class)->where('path', '.*')->name('unavailable');
     });
 });
-
-Route::get('/health/liveness', [HealthController::class, 'live']);
-Route::get('/health/readiness', [HealthController::class, 'ready']);

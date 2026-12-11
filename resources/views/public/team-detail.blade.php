@@ -3,7 +3,7 @@
     <nav aria-label="Breadcrumb" class="mb-8 text-sm text-muted">
         <a href="{{ route('public.event') }}" class="underline">Event</a> / {{ $title }}
     </nav>
-    <h1 id="content" tabindex="-1" class="text-3xl font-bold">{{ $title }}</h1>
+    <h1 class="text-3xl font-bold">{{ $title }}</h1>
     @if ($team->team->logo_path && in_array($team->status, ['approved', 'active'], true))
         <img src="{{ route('public.teams.logo', $team) }}" alt="Logo {{ $title }}" width="128" height="128"
             class="mt-4 size-32 object-contain">
@@ -15,11 +15,20 @@
         <p class="mt-4 border-y border-line py-6 text-muted">Belum ada pemain yang dipublikasikan.</p>@else<div
                 data-stagger class="mt-4 grid gap-3 sm:grid-cols-2">
                 @foreach ($rosters as $roster)
-                    <article class="card-interactive rounded-xl border border-line bg-white p-4 hover:border-midnight"><a
-                            href="{{ route('public.players.show', $roster->player) }}"
-                            class="font-semibold underline">{{ $roster->player->full_name }}</a>
+                    <article class="card-interactive rounded-xl border border-line bg-white p-4 hover:border-midnight">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <a href="{{ route('public.players.show', $roster->player) }}"
+                                class="font-semibold underline">{{ $roster->player->full_name }}</a>
+                            @if ($roster->is_captain)
+                                <span title="Kapten tim"
+                                    class="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-lime text-[11px] font-bold leading-none text-midnight">
+                                    <span aria-hidden="true">C</span>
+                                    <span class="visually-hidden">Kapten tim</span>
+                                </span>
+                            @endif
+                        </div>
                         <p class="mt-2 text-sm text-muted">{{ $roster->jersey_number ?: '-' }} ·
-                            {{ $roster->position ?: 'Posisi belum ditetapkan' }}{{ $roster->is_captain ? ' · Kapten' : '' }}
+                            {{ $roster->position ?: 'Posisi belum ditetapkan' }}
                         </p>
                     </article>
                 @endforeach

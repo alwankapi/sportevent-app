@@ -1,64 +1,100 @@
 @extends('layouts.public')
 @section('content')
 <nav aria-label="Breadcrumb" class="mb-6 text-sm font-medium text-muted">
-  <a href="{{ route('public.home') }}" class="text-midnight hover:underline">Beranda</a>
-  <span class="mx-1.5 text-line">/</span>
-  <span>{{ $title }}</span>
+  <a href="{{ route('public.home') }}" wire:navigate class="text-midnight hover:underline">Beranda</a>
+  <span class="mx-2 text-line">/</span>
+  <span class="text-midnight">{{ $title }}</span>
 </nav>
 
-<div class="mb-8">
-  <p class="label">Bagan Sistem Gugur</p>
-  <h1 id="content" tabindex="-1" class="display mt-1 text-4xl sm:text-5xl text-midnight">Bracket</h1>
-  <p class="mt-2 max-w-2xl text-[15px] text-muted">Pantau perjalanan setiap tim dari babak penyisihan gugur hingga final. Pilih ronde atau geser bagan untuk mengikuti jalur menuju juara.</p>
+<div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="label">Bagan Sistem Gugur</p>
+    <h1 class="display mt-1 text-4xl sm:text-5xl text-midnight">Bracket</h1>
+    <p class="mt-2 max-w-2xl text-[15px] text-muted">Ikuti jalur eliminasi dari babak gugur hingga Final dan Perebutan Juara 3 secara berurutan.</p>
+  </div>
+  @if($brackets->count() > 1)
+    <nav aria-label="Daftar kompetisi dengan bracket" class="flex flex-wrap gap-2">
+      @foreach($brackets as $bracket)
+        <a href="#bracket-{{ $bracket['competition']->id }}-{{ $bracket['stage']?->id ?? 'all' }}"
+           class="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 text-xs font-semibold text-midnight transition-colors hover:border-midnight hover:bg-page">
+          {{ $bracket['competition']->name }}
+        </a>
+      @endforeach
+    </nav>
+  @endif
 </div>
 
 @if($brackets->isEmpty())
   <x-ui.empty-state title="Belum ada bracket" text="Bracket sistem gugur akan tampil otomatis setelah dibentuk pada tahap knockout." />
 @else
-  @if($brackets->count() > 1)
-    <nav aria-label="Daftar kompetisi dengan bracket" class="mb-6 flex flex-wrap gap-2">
-      @foreach($brackets as $index => $bracket)
-        <a href="#bracket-{{ $bracket['competition']->id }}-{{ $bracket['stage']->id }}"
-           class="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 text-sm font-semibold text-midnight hover:border-midnight hover:bg-page">
-          {{ $bracket['competition']->name }}@if($bracket['stage']) · {{ $bracket['stage']->name }}@endif
-        </a>
-      @endforeach
-    </nav>
-  @endif
-
   <div class="space-y-8">
     @foreach($brackets as $bracket)
+      @php
+        $totalBracketMatches = $bracket['rounds']->sum(fn ($r) => $r['matches']->count()) + ($bracket['third_place_match'] ? 1 : 0);
+        $confirmedBracketMatches = $bracket['rounds']->sum(fn ($r) => $r['matches']->where('is_result_confirmed', true)->count())
+            + ($bracket['third_place_match']?->is_result_confirmed ? 1 : 0);
+        $hasLiveMatch = $bracket['rounds']->contains(fn ($r) => $r['matches']->contains('status', 'live'))
+            || $bracket['third_place_match']?->status === 'live';
+      @endphp
+
       <section id="bracket-{{ $bracket['competition']->id }}-{{ $bracket['stage']?->id ?? 'all' }}"
                data-reveal
-               class="rounded-card border border-line bg-white p-5 sm:p-6"
+               class="overflow-hidden rounded-card border border-line bg-white"
                aria-labelledby="bracket-title-{{ $bracket['competition']->id }}-{{ $bracket['stage']?->id ?? 'all' }}">
-        <div class="mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-line-subtle pb-4">
+        {{-- Header gelap khas Sports Operations --}}
+        <div class="on-dark flex flex-col gap-4 bg-midnight px-5 py-5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-6">
           <div class="min-w-0">
-            <p class="label">{{ $bracket['competition']->sport->name }} · {{ $bracket['competition']->event->name }}</p>
-            <h2 id="bracket-title-{{ $bracket['competition']->id }}-{{ $bracket['stage']?->id ?? 'all' }}" class="display mt-1 text-2xl sm:text-3xl text-midnight">
-              {{ $bracket['competition']->name }}@if($bracket['stage']) — {{ $bracket['stage']->name }}@endif
+            <p class="label text-on-dark-muted">
+              {{ $bracket['competition']->sport->name }} · {{ $bracket['competition']->event->name }}
+              @if($bracket['stage'])
+                · {{ $bracket['stage']->name }}
+              @endif
+            </p>
+            <h2 id="bracket-title-{{ $bracket['competition']->id }}-{{ $bracket['stage']?->id ?? 'all' }}" class="display mt-1.5 text-3xl text-white sm:text-4xl">
+              {{ $bracket['competition']->name }}
             </h2>
           </div>
-          @if($bracket['champion'])
-            <p class="inline-flex items-center gap-2 rounded-full bg-midnight px-4 py-2 text-sm font-semibold text-white on-dark">
-              <span class="text-on-dark-muted">Juara</span>
-              <span class="text-lime">{{ $bracket['champion'] }}</span>
-            </p>
-          @else
-            <p class="rounded-full bg-page px-4 py-2 text-sm font-semibold text-muted">Juara belum ditentukan</p>
-          @endif
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            @if($hasLiveMatch)
+              <x-match.status-badge status="live" />
+            @endif
+
+            @if($bracket['champion'])
+              <div class="flex items-center gap-2.5 rounded-full border border-graphite-soft bg-graphite px-4 py-2">
+                <span class="rounded-full bg-lime px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[.04em] text-midnight">Juara</span>
+                <span class="display text-lg tracking-wide text-white">{{ $bracket['champion'] }}</span>
+              </div>
+            @else
+              <div class="flex items-center gap-2 rounded-full border border-graphite-soft bg-graphite px-4 py-2 text-xs font-semibold">
+                <span class="num text-lime">{{ $confirmedBracketMatches }}/{{ $totalBracketMatches }}</span>
+                <span class="text-on-dark-muted">laga selesai</span>
+              </div>
+            @endif
+
+            @if(! empty($bracket['third_place_winner']))
+              <div class="flex items-center gap-2 rounded-full border border-graphite-soft bg-graphite px-3.5 py-2 text-xs font-semibold">
+                <span class="text-on-dark-muted">Juara 3</span>
+                <span class="text-white">{{ $bracket['third_place_winner'] }}</span>
+              </div>
+            @endif
+          </div>
         </div>
 
-        <x-match.bracket
-          :rounds="$bracket['rounds']"
-          :published="true"
-          :source-labels="$bracket['source_labels']"
-          :timezone="$bracket['timezone']"
-          :timezone-suffix="$bracket['timezone_suffix']"
-          :match-url="fn ($match) => route('public.matches.show', $match)"
-          match-url-label="Detail laga"
-          heading-tag="h3"
-          :label="'Bracket '.$bracket['competition']->name" />
+        <div class="p-4 sm:p-6">
+          <x-match.bracket
+            :rounds="$bracket['rounds']"
+            :published="true"
+            :source-labels="$bracket['source_labels']"
+            :slot-labels="$bracket['slot_labels'] ?? []"
+            :third-place-match="$bracket['third_place_match'] ?? null"
+            :timezone="$bracket['timezone']"
+            :timezone-suffix="$bracket['timezone_suffix']"
+            :match-url="fn ($match) => route('public.matches.show', $match)"
+            match-url-label="Detail laga"
+            heading-tag="h3"
+            :label="'Bracket '.$bracket['competition']->name" />
+        </div>
       </section>
     @endforeach
   </div>

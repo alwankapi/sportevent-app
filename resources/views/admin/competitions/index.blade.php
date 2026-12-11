@@ -4,7 +4,7 @@
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
       <p class="label">Manajemen Turnamen</p>
-      <h1 id="content" tabindex="-1" class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
+      <h1 class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
       <p class="mt-2 text-sm text-muted">Kelola struktur grup/tahap, jadwal pertandingan, bracket, dan status setiap kompetisi.</p>
     </div>
     @if(\App\Support\CompetitionAccess::allowsAny(auth()->user(), 'create'))
@@ -41,11 +41,14 @@
                   default => ucfirst($competition->status),
               };
             @endphp
-            <tr class="align-top">
+            <tr class="align-top transition-colors hover:bg-page">
               <th scope="row" class="p-4 font-semibold text-midnight">
-                <p>{{ $competition->name }}</p>
+                <a href="{{ route('internal.competitions.structure', $competition) }}"
+                   class="-mx-2.5 -my-2 flex w-fit max-w-full min-h-11 items-center rounded-xl px-2.5 py-2 text-midnight no-underline transition-colors hover:bg-line-subtle focus-visible:bg-line-subtle active:bg-line">
+                  {{ $competition->name }}
+                </a>
                 @if($competition->description)
-                  <p class="mt-1 text-xs font-normal text-muted">{{ Str::limit($competition->description, 60) }}</p>
+                  <p class="mt-2 text-xs font-normal text-muted">{{ Str::limit($competition->description, 60) }}</p>
                 @endif
               </th>
               <td class="p-4 text-muted">{{ $competition->event->name ?? '—' }}</td>
@@ -73,7 +76,7 @@
                   </a>
                   <a href="{{ route('internal.competitions.roster.index', $competition) }}">
                     <x-ui.icon name="users" class="text-muted" />
-                    <span>Roster <span class="visually-hidden">{{ $competition->name }}</span></span>
+                    <span>Tim &amp; Daftar Pemain <span class="visually-hidden">{{ $competition->name }}</span></span>
                   </a>
                   <a href="{{ route('internal.competitions.matches.index', $competition) }}">
                     <x-ui.icon name="calendar" class="text-muted" />

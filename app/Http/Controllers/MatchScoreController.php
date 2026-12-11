@@ -22,9 +22,22 @@ class MatchScoreController extends Controller
         $data = $request->validate([
             'home_score' => ['required', 'integer', 'min:0'],
             'away_score' => ['required', 'integer', 'min:0'],
+            'home_penalty_score' => ['nullable', 'integer', 'min:0'],
+            'away_penalty_score' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        $engine->finalize($match, (int) $data['home_score'], (int) $data['away_score'], $request->user()->id);
+        $homePenalty = isset($data['home_penalty_score']) && $data['home_penalty_score'] !== '' ? (int) $data['home_penalty_score'] : null;
+        $awayPenalty = isset($data['away_penalty_score']) && $data['away_penalty_score'] !== '' ? (int) $data['away_penalty_score'] : null;
+
+        $engine->finalize(
+            $match,
+            (int) $data['home_score'],
+            (int) $data['away_score'],
+            $request->user()->id,
+            null,
+            $homePenalty,
+            $awayPenalty,
+        );
 
         return back()->with('status', 'Hasil pertandingan telah dikunci.');
     }
@@ -63,10 +76,23 @@ class MatchScoreController extends Controller
         $data = $request->validate([
             'home_score' => ['required', 'integer', 'min:0'],
             'away_score' => ['required', 'integer', 'min:0'],
+            'home_penalty_score' => ['nullable', 'integer', 'min:0'],
+            'away_penalty_score' => ['nullable', 'integer', 'min:0'],
             'reason' => ['required', 'string', 'min:5', 'max:2000'],
         ]);
 
-        $engine->correct($match, (int) $data['home_score'], (int) $data['away_score'], $request->user()->id, $data['reason']);
+        $homePenalty = isset($data['home_penalty_score']) && $data['home_penalty_score'] !== '' ? (int) $data['home_penalty_score'] : null;
+        $awayPenalty = isset($data['away_penalty_score']) && $data['away_penalty_score'] !== '' ? (int) $data['away_penalty_score'] : null;
+
+        $engine->correct(
+            $match,
+            (int) $data['home_score'],
+            (int) $data['away_score'],
+            $request->user()->id,
+            $data['reason'],
+            $homePenalty,
+            $awayPenalty,
+        );
 
         return back()->with('status', 'Hasil berhasil dikoreksi dan dicatat pada revisi.');
     }

@@ -18,10 +18,17 @@ class SportEngine
         //
     }
 
-    public function finalize(MatchGame $match, int $homeScore, int $awayScore, int $actorId, ?string $reason = null): MatchGame
-    {
-        return DB::transaction(function () use ($match, $homeScore, $awayScore, $actorId): MatchGame {
-            $match = MatchGame::with('competition.sport')->whereKey($match->id)->lockForUpdate()->firstOrFail();
+    public function finalize(
+        MatchGame $match,
+        int $homeScore,
+        int $awayScore,
+        int $actorId,
+        ?string $reason = null,
+        ?int $homePenaltyScore = null,
+        ?int $awayPenaltyScore = null,
+    ): MatchGame {
+        return DB::transaction(function () use ($match, $homeScore, $awayScore, $actorId, $homePenaltyScore, $awayPenaltyScore): MatchGame {
+            $match = MatchGame::with(['competition.sport', 'stage'])->whereKey($match->id)->lockForUpdate()->firstOrFail();
 
             if ($match->is_result_confirmed) {
                 throw ValidationException::withMessages(['result' => 'Hasil sudah dikunci dan hanya dapat dikoreksi melalui revisi berizin.']);
@@ -40,11 +47,21 @@ class SportEngine
                 throw ValidationException::withMessages(['result' => 'Sport engine belum mendukung cabang olahraga ini.']);
             }
 
+            [$winnerId, $savedHomePenalty, $savedAwayPenalty] = $this->resolveGoalBasedOutcome(
+                $match,
+                $homeScore,
+                $awayScore,
+                $homePenaltyScore,
+                $awayPenaltyScore,
+            );
+
             $previous = $this->resultSnapshot($match);
             $match->forceFill([
                 'home_score' => $homeScore,
                 'away_score' => $awayScore,
-                'winner_team_competition_id' => $homeScore === $awayScore ? null : ($homeScore > $awayScore ? $match->home_team_competition_id : $match->away_team_competition_id),
+                'home_penalty_score' => $savedHomePenalty,
+                'away_penalty_score' => $savedAwayPenalty,
+                'winner_team_competition_id' => $winnerId,
                 'status' => 'finished',
                 'is_result_confirmed' => true,
                 'result_confirmed_at' => now(),
@@ -207,10 +224,17 @@ class SportEngine
         });
     }
 
-    public function correct(MatchGame $match, int $homeScore, int $awayScore, int $actorId, string $reason): MatchGame
-    {
-        return DB::transaction(function () use ($match, $homeScore, $awayScore, $actorId, $reason): MatchGame {
-            $match = MatchGame::with('competition.sport')->whereKey($match->id)->lockForUpdate()->firstOrFail();
+    public function correct(
+        MatchGame $match,
+        int $homeScore,
+        int $awayScore,
+        int $actorId,
+        string $reason,
+        ?int $homePenaltyScore = null,
+        ?int $awayPenaltyScore = null,
+    ): MatchGame {
+        return DB::transaction(function () use ($match, $homeScore, $awayScore, $actorId, $reason, $homePenaltyScore, $awayPenaltyScore): MatchGame {
+            $match = MatchGame::with(['competition.sport', 'stage'])->whereKey($match->id)->lockForUpdate()->firstOrFail();
 
             if (! $match->is_result_confirmed) {
                 throw ValidationException::withMessages(['result' => 'Hasil harus dikunci sebelum dikoreksi.']);
@@ -227,11 +251,21 @@ class SportEngine
                 throw ValidationException::withMessages(['result' => 'Koreksi volleyball harus melalui revisi skor per set.']);
             }
 
+            [$winnerId, $savedHomePenalty, $savedAwayPenalty] = $this->resolveGoalBasedOutcome(
+                $match,
+                $homeScore,
+                $awayScore,
+                $homePenaltyScore,
+                $awayPenaltyScore,
+            );
+
             $previous = $this->resultSnapshot($match);
             $match->forceFill([
                 'home_score' => $homeScore,
                 'away_score' => $awayScore,
-                'winner_team_competition_id' => $homeScore === $awayScore ? null : ($homeScore > $awayScore ? $match->home_team_competition_id : $match->away_team_competition_id),
+                'home_penalty_score' => $savedHomePenalty,
+                'away_penalty_score' => $savedAwayPenalty,
+                'winner_team_competition_id' => $winnerId,
             ])->save();
 
             app(BracketEngine::class)->rebuild($match);
@@ -249,12 +283,72 @@ class SportEngine
         });
     }
 
+    /**
+     * @return array{0: ?int, 1: ?int, 2: ?int}
+     */
+    private function resolveGoalBasedOutcome(
+        MatchGame $match,
+        int $homeScore,
+        int $awayScore,
+        ?int $homePenaltyScore,
+        ?int $awayPenaltyScore,
+    ): array {
+        $hasHomePk = $homePenaltyScore !== null;
+        $hasAwayPk = $awayPenaltyScore !== null;
+
+        if ($hasHomePk !== $hasAwayPk) {
+            throw ValidationException::withMessages([
+                'penalty' => 'Isi kedua skor adu penalti (PK) kandang dan tandang secara lengkap.',
+            ]);
+        }
+
+        if ($hasHomePk && $hasAwayPk) {
+            if ($homePenaltyScore < 0 || $awayPenaltyScore < 0) {
+                throw ValidationException::withMessages([
+                    'penalty' => 'Skor adu penalti (PK) tidak boleh bernilai negatif.',
+                ]);
+            }
+
+            if ($homeScore !== $awayScore) {
+                throw ValidationException::withMessages([
+                    'penalty' => 'Skor adu penalti (PK) hanya diisi jika skor utama seri.',
+                ]);
+            }
+
+            if ($homePenaltyScore === $awayPenaltyScore) {
+                throw ValidationException::withMessages([
+                    'penalty' => 'Skor adu penalti (PK) tidak boleh seri; harus ada pemenang.',
+                ]);
+            }
+
+            $winnerId = $homePenaltyScore > $awayPenaltyScore
+                ? $match->home_team_competition_id
+                : $match->away_team_competition_id;
+
+            return [$winnerId, $homePenaltyScore, $awayPenaltyScore];
+        }
+
+        if ($homeScore === $awayScore && $match->requiresWinner()) {
+            throw ValidationException::withMessages([
+                'penalty' => 'Skor utama seri pada babak gugur/final membutuhkan skor adu penalti (PK) untuk menentukan pemenang.',
+            ]);
+        }
+
+        $winnerId = $homeScore === $awayScore
+            ? null
+            : ($homeScore > $awayScore ? $match->home_team_competition_id : $match->away_team_competition_id);
+
+        return [$winnerId, null, null];
+    }
+
     private function resultSnapshot(MatchGame $match): array
     {
         return [
             'status' => $match->status,
             'home_score' => $match->home_score,
             'away_score' => $match->away_score,
+            'home_penalty_score' => $match->home_penalty_score,
+            'away_penalty_score' => $match->away_penalty_score,
             'winner_team_competition_id' => $match->winner_team_competition_id,
             'is_result_confirmed' => $match->is_result_confirmed,
             ...($match->competition->sport->code === 'volleyball' ? [

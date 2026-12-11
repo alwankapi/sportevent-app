@@ -671,17 +671,30 @@ const initBrackets = () => {
             for (const { match } of positions.values()) {
                 const target = match.getBoundingClientRect();
                 for (const id of [match.dataset.sourceHome, match.dataset.sourceAway]) {
-                    const source = positions.get(id)?.match.getBoundingClientRect();
+                    const sourceEntry = positions.get(id);
+                    const source = sourceEntry?.match.getBoundingClientRect();
                     if (!source || source.right >= target.left) continue;
                     const x = source.right - origin.left;
                     const y = source.top + source.height / 2 - origin.top;
                     const endX = target.left - origin.left;
                     const endY = target.top + target.height / 2 - origin.top;
                     const middle = (x + endX) / 2;
+                    const dy = endY - y;
+                    const radius = Math.min(10, Math.abs(dy) / 2, Math.abs(middle - x) / 2, Math.abs(endX - middle) / 2);
+                    let d;
+                    if (radius < 1) {
+                        d = `M ${x} ${y} H ${endX}`;
+                    } else {
+                        const sign = dy > 0 ? 1 : -1;
+                        d = `M ${x} ${y} H ${middle - radius} Q ${middle} ${y} ${middle} ${y + sign * radius} V ${endY - sign * radius} Q ${middle} ${endY} ${middle + radius} ${endY} H ${endX}`;
+                    }
+                    const isDecided = sourceEntry.match.dataset.decided === 'true';
                     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-                    path.setAttribute('d', `M ${x} ${y} H ${middle} V ${endY} H ${endX}`);
-                    path.setAttribute('stroke', 'currentColor');
-                    path.setAttribute('stroke-width', '1.5');
+                    path.setAttribute('d', d);
+                    path.setAttribute('stroke', isDecided ? 'var(--color-midnight)' : 'var(--color-line)');
+                    path.setAttribute('stroke-width', isDecided ? '2' : '1.75');
+                    path.setAttribute('stroke-linecap', 'round');
+                    path.setAttribute('stroke-linejoin', 'round');
                     svg.append(path);
                 }
             }

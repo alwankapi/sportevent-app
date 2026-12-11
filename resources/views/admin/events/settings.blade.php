@@ -5,7 +5,7 @@
 
   <div>
     <p class="label">Konfigurasi Event</p>
-    <h1 id="content" tabindex="-1" class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $event->name }}</h1>
+    <h1 class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $event->name }}</h1>
     <p class="mt-2 text-sm text-muted">Pengaturan khusus untuk event ini. Perubahan dicatat pada log audit.</p>
   </div>
 

@@ -48,12 +48,31 @@ export const initSelectDropdowns = () => {
             panel.append(item);
         });
         const rect = select.getBoundingClientRect();
-        const below = innerHeight - rect.bottom >= Math.min(288, panel.children.length * 44);
-        panel.style.width = `${Math.min(rect.width, innerWidth - 16)}px`;
-        panel.style.left = `${Math.max(8, Math.min(rect.left, innerWidth - rect.width - 8))}px`;
-        panel.style.maxHeight = `${Math.min(288, Math.max(44, (below ? innerHeight - rect.bottom : rect.top) - 12))}px`;
-        panel.style.top = below ? `${rect.bottom + 4}px` : 'auto';
-        panel.style.bottom = below ? 'auto' : `${innerHeight - rect.top + 4}px`;
+        const margin = 8;
+        const gap = 4;
+        const viewportW = document.documentElement.clientWidth || innerWidth;
+        const viewportH = document.documentElement.clientHeight || innerHeight;
+        const width = Math.max(120, Math.min(rect.width, viewportW - margin * 2));
+        const left = Math.max(margin, Math.min(rect.left, viewportW - width - margin));
+        const spaceBelow = Math.max(0, viewportH - rect.bottom - margin - gap);
+        const spaceAbove = Math.max(0, rect.top - margin - gap);
+        const desiredHeight = Math.min(280, Math.max(48, panel.children.length * 42 + 12));
+        const openBelow = spaceBelow >= desiredHeight || spaceBelow >= spaceAbove;
+        const maxHeight = Math.max(48, Math.min(280, openBelow ? spaceBelow : spaceAbove));
+
+        panel.style.inset = 'auto';
+        panel.style.width = `${width}px`;
+        panel.style.maxWidth = `${viewportW - margin * 2}px`;
+        panel.style.left = `${left}px`;
+        panel.style.right = 'auto';
+        panel.style.maxHeight = `${maxHeight}px`;
+        if (openBelow) {
+            panel.style.top = `${Math.max(margin, Math.min(viewportH - margin - 48, rect.bottom + gap))}px`;
+            panel.style.bottom = 'auto';
+        } else {
+            panel.style.top = 'auto';
+            panel.style.bottom = `${Math.max(margin, viewportH - rect.top + gap)}px`;
+        }
         panel.hidden = false;
         if (popover) panel.showPopover();
         select.setAttribute('aria-expanded', 'true');

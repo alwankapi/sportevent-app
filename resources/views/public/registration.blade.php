@@ -5,7 +5,7 @@
         <a class="text-midnight hover:underline transition-colors duration-200" href="{{ route('public.home') }}">Beranda</a> <span class="text-muted">/ Pendaftaran</span>
     </nav>
 
-    <h1 id="content" tabindex="-1" class="display text-5xl text-midnight">Daftarkan tim</h1>
+    <h1 class="display text-5xl text-midnight">Daftarkan tim</h1>
     <p class="mt-3 text-muted">{{ $competition->name }} · Pendaftaran tanpa akun.</p>
 
     @if (session('registration_receipt'))

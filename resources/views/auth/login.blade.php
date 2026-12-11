@@ -1,7 +1,7 @@
 @extends('layouts.public')
 @section('content')
 <div class="mx-auto max-w-md">
-    <h1 id="content" tabindex="-1" class="display text-5xl text-midnight">{{ $title }}</h1>
+    <h1 class="display text-5xl text-midnight">{{ $title }}</h1>
     
     @if ($errors->any())
         <div data-form-errors tabindex="-1" class="mt-6 rounded-xl border-2 border-danger bg-line-subtle p-5">

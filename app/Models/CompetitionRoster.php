@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'competition_id', 'team_competition_id', 'player_id', 'jersey_number',
     'position', 'is_starter', 'is_captain', 'status', 'registered_on', 'approved_by', 'approved_at',
+    'nik', 'photo_path', 'ktp_path',
 ])]
 class CompetitionRoster extends Model
 {
@@ -19,6 +20,8 @@ class CompetitionRoster extends Model
 
     protected $attributes = ['status' => 'pending', 'is_captain' => false, 'is_starter' => true];
 
+    protected $hidden = ['nik', 'photo_path', 'ktp_path'];
+
     protected function casts(): array
     {
         return [
@@ -26,7 +29,13 @@ class CompetitionRoster extends Model
             'is_starter' => 'boolean',
             'registered_on' => 'date',
             'approved_at' => 'datetime',
+            'nik' => 'encrypted',
         ];
+    }
+
+    public function isVerified(): bool
+    {
+        return filled($this->photo_path) && filled($this->ktp_path);
     }
 
     public function competition(): BelongsTo

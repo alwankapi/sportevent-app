@@ -136,6 +136,9 @@ class RegistrationReviewController extends Controller
                     'registered_on' => now()->toDateString(),
                     'approved_by' => $request->user()->id,
                     'approved_at' => now(),
+                    'nik' => $submissionPlayer->nik,
+                    'photo_path' => $submissionPlayer->photo_path,
+                    'ktp_path' => $submissionPlayer->ktp_path,
                 ]);
 
                 $submissionPlayer->update(['approved_competition_roster_id' => $roster->id]);
