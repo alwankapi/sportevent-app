@@ -6,18 +6,28 @@ use App\Models\CompetitionRoster;
 use App\Models\MatchEvent;
 use App\Models\MatchGame;
 use App\Models\MatchSet;
+use App\Models\MatchSummary;
 use App\Support\AdminEventContext;
+use App\Support\MatchSummaryPdfExporter;
+use App\Support\MatchSummaryService;
+use App\Support\MatchSummarySnapshotBuilder;
 use App\Support\SportEngine;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class MatchScoreController extends Controller
 {
-    public function finalize(Request $request, MatchGame $match, SportEngine $engine): RedirectResponse
-    {
+    public function finalize(
+        Request $request,
+        MatchGame $match,
+        SportEngine $engine,
+        MatchSummaryService $summaryService,
+    ): JsonResponse|RedirectResponse {
         $this->authorizeScore($request, $match, 'matches.result.confirm');
         $data = $request->validate([
             'home_score' => ['required', 'integer', 'min:0'],
@@ -29,7 +39,7 @@ class MatchScoreController extends Controller
         $homePenalty = isset($data['home_penalty_score']) && $data['home_penalty_score'] !== '' ? (int) $data['home_penalty_score'] : null;
         $awayPenalty = isset($data['away_penalty_score']) && $data['away_penalty_score'] !== '' ? (int) $data['away_penalty_score'] : null;
 
-        $engine->finalize(
+        $finalizedMatch = $engine->finalize(
             $match,
             (int) $data['home_score'],
             (int) $data['away_score'],
@@ -38,6 +48,34 @@ class MatchScoreController extends Controller
             $homePenalty,
             $awayPenalty,
         );
+
+        $draftSummary = null;
+        if ($finalizedMatch->summaries()->where('status', 'final')->doesntExist()) {
+            $draftSummary = $summaryService->refreshDraft($finalizedMatch);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Hasil pertandingan telah dikunci dan draft Match Summary dibentuk.',
+                'match' => [
+                    'id' => $finalizedMatch->id,
+                    'status' => $finalizedMatch->status,
+                    'is_result_confirmed' => $finalizedMatch->is_result_confirmed,
+                    'home_score' => $finalizedMatch->home_score,
+                    'away_score' => $finalizedMatch->away_score,
+                    'home_penalty_score' => $finalizedMatch->home_penalty_score,
+                    'away_penalty_score' => $finalizedMatch->away_penalty_score,
+                ],
+                'summary' => $draftSummary !== null ? [
+                    'id' => $draftSummary->id,
+                    'version' => $draftSummary->version,
+                    'status' => $draftSummary->status,
+                ] : null,
+            ], 200, [
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
 
         return back()->with('status', 'Hasil pertandingan telah dikunci.');
     }
@@ -109,6 +147,7 @@ class MatchScoreController extends Controller
         return view('admin.matches.score', [
             'title' => 'Konsol Skor',
             'match' => $match,
+            'canExportSummary' => AdminEventContext::allowsMatchPermission($request->user(), $match, 'match_summaries.export_pdf'),
         ]);
     }
 
@@ -218,6 +257,44 @@ class MatchScoreController extends Controller
         });
 
         return back()->with('status', 'Status pertandingan berhasil diperbarui.');
+    }
+
+    public function exportSummaryPdf(
+        Request $request,
+        MatchGame $match,
+        MatchSummarySnapshotBuilder $builder,
+        MatchSummaryPdfExporter $exporter,
+    ): Response {
+        abort_unless(
+            AdminEventContext::allowsMatchPermission($request->user(), $match, 'match_summaries.export_pdf'),
+            403,
+        );
+
+        $match->loadMissing('competition.event');
+
+        $summary = $match->summaries()
+            ->where('status', 'final')
+            ->orderByDesc('version')
+            ->first();
+
+        if ($summary === null) {
+            $summary = new MatchSummary([
+                'status' => 'draft',
+                'version' => 1,
+                'snapshot' => $builder->build($match),
+            ]);
+        }
+
+        $summary->setRelation('match', $match);
+
+        $pdf = $exporter->render($summary, sys_get_temp_dir());
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="match-summary-'.$match->id.'.pdf"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     private function authorizeScore(Request $request, MatchGame $match, string $permission): void

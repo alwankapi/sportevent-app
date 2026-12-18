@@ -115,7 +115,7 @@
   @keydown.escape.window="if (!$event.defaultPrevented && activePanel) { activePanel = ''; }"
 >
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <a class="inline-flex min-h-11 items-center text-sm font-semibold text-midnight underline hover:text-muted" href="{{ route('internal.competitions.index') }}">← Kembali ke kompetisi</a>
+    <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar kompetisi" :href="route('internal.competitions.index')" />
     <div class="flex flex-wrap gap-2">
       @if(\App\Support\CompetitionAccess::allowsEvent(auth()->user(), $competition->event_id, 'update'))
         <x-ui.button variant="secondary" href="{{ route('internal.competitions.edit', $competition) }}" class="min-h-11 px-4 text-sm">Edit Kompetisi</x-ui.button>

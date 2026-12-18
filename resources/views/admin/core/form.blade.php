@@ -38,7 +38,7 @@
     ];
 @endphp
 <div class="mx-auto max-w-3xl space-y-6">
-  <a class="inline-flex min-h-11 items-center text-sm font-semibold text-midnight underline hover:text-muted" href="{{ route('internal.masters.index', $resource) }}">← Kembali ke daftar</a>
+  <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar {{ \App\Http\Controllers\CoreMasterPageController::LABELS[$resource] }}" :href="route('internal.masters.index', $resource)" />
 
   <div>
     <p class="label">{{ \App\Http\Controllers\CoreMasterPageController::LABELS[$resource] }}</p>
@@ -96,7 +96,7 @@
           @endforeach
         </select>
         @if($field === 'status')
-          <p id="status-hint" class="mt-1.5 text-xs text-muted">{{ $resource === 'events' ? 'Status mengikuti alur event. Waktu publikasi dikelola server. Event yang diarsipkan tidak dapat dibuka kembali.' : ($model->exists ? 'Tim dan pemain yang diarsipkan tidak dapat dibuka kembali.' : 'Data baru dapat diaktifkan atau dinonaktifkan; pengarsipan dilakukan setelah data dibuat.') }}</p>
+          <p id="status-hint" class="mt-1.5 text-xs text-muted">{{ $resource === 'events' ? 'Status mengikuti alur event. Waktu publikasi dikelola server. Untuk memulihkan event, pilih Lihat arsip event di daftar Event.' : ($model->exists ? 'Tim dan pemain yang diarsipkan tidak dapat dibuka kembali.' : 'Data baru dapat diaktifkan atau dinonaktifkan; pengarsipan dilakukan setelah data dibuat.') }}</p>
         @endif
         @error($field)<p id="{{ $field }}-error" class="mt-1.5 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
       </div>

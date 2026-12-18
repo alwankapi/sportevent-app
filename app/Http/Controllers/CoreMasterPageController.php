@@ -18,9 +18,16 @@ class CoreMasterPageController extends Controller
 
     public function index(Request $request, string $resource): View
     {
-        $records = CoreAccess::query($request->user(), $resource)->orderByDesc('id')->paginate(25);
+        $records = CoreAccess::query($request->user(), $resource)
+            ->when($resource === 'events', fn ($query) => $query->where('status', $request->boolean('archived') ? '=' : '!=', 'archived'))
+            ->orderByDesc('id')->paginate(25)->withQueryString();
 
-        return view('admin.core.index', ['resource' => $resource, 'title' => self::LABELS[$resource], 'records' => $records]);
+        return view('admin.core.index', [
+            'resource' => $resource,
+            'title' => self::LABELS[$resource],
+            'records' => $records,
+            'canDelete' => $resource === 'events' && $request->boolean('archived') && $request->user()->hasRole('super_admin'),
+        ]);
     }
 
     public function form(Request $request, string $resource, ?int $record = null): View

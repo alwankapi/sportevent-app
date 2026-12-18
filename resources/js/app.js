@@ -1,8 +1,10 @@
 import { initSelectDropdowns } from './select-dropdown';
+import { createMatchOperatorConsole } from './match-operator-console';
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
 
 window.Livewire = Livewire;
 window.Alpine = Alpine;
+window.matchOperatorConsole = createMatchOperatorConsole;
 
 let cleanupCallbacks = [];
 

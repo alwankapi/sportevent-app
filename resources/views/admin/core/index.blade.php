@@ -4,16 +4,25 @@
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
       <p class="label">{{ $resource === 'events' ? 'Manajemen Event' : 'Data Master Global' }}</p>
-      <h1 class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
+      <h1 class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $resource === 'events' && request()->boolean('archived') ? 'Arsip Event' : $title }}</h1>
       <p class="mt-2 text-sm text-muted">
         {{ $resource === 'events' ? 'Hanya event dalam cakupan akses Anda ditampilkan.' : 'Data master global. Bukan pendaftaran atau daftar pemain kompetisi.' }}
       </p>
     </div>
-    @if(\App\Support\CoreAccess::allows(auth()->user(), $resource, 'create'))
-      <x-ui.button href="{{ route('internal.masters.create', $resource) }}" class="min-h-11 px-5 text-sm">
-        + Tambah {{ $title }}
-      </x-ui.button>
-    @endif
+    <div class="flex items-center gap-2">
+      @if($resource === 'events')
+        @if(request()->boolean('archived'))
+          <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar event" :href="route('internal.masters.index', 'events')" />
+        @else
+          <x-ui.icon-button icon="archive" label="Lihat arsip event" :href="route('internal.masters.index', ['events', 'archived' => 1])" />
+        @endif
+      @endif
+      @if(\App\Support\CoreAccess::allows(auth()->user(), $resource, 'create'))
+        <x-ui.button href="{{ route('internal.masters.create', $resource) }}" class="min-h-11 px-5 text-sm">
+          + Tambah {{ $title }}
+        </x-ui.button>
+      @endif
+    </div>
   </div>
 
   @if(session('status'))
@@ -79,7 +88,7 @@
                 </span>
               </td>
               <td class="p-4">
-                @if(auth()->user()->can('update', $item) || (auth()->user()->can('archive', $item) && ($resource === 'sports' ? $item->is_active : $item->status !== 'archived')))
+                @if(auth()->user()->can('update', $item) || (auth()->user()->can('archive', $item) && ($resource === 'sports' ? $item->is_active : $resource === 'events' || $item->status !== 'archived')))
                   <x-ui.action-menu :id="'master-actions-'.$resource.'-'.$item->id" :label="'Aksi '.($item->name ?? $item->full_name)">
                     @can('update', $item)
                       <a href="{{ route('internal.masters.edit', [$resource, $item->id]) }}">
@@ -112,6 +121,8 @@
                             </button>
                           </form>
                         </details>
+                      @elseif($resource === 'events')
+                        @include('admin.core.archived-actions')
                       @endif
                     @endcan
                   </x-ui.action-menu>

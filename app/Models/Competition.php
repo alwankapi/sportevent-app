@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\RegistrationStatus;
 use Database\Factories\CompetitionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -31,6 +32,12 @@ class Competition extends Model
             'registration_opens_at' => 'datetime',
             'registration_closes_at' => 'datetime',
         ];
+    }
+
+    #[Scope]
+    protected function publiclyVisible(Builder $query): void
+    {
+        $query->where('status', '!=', 'archived')->whereRelation('event', 'status', 'published');
     }
 
     #[Scope]
@@ -105,5 +112,28 @@ class Competition extends Model
             && $this->registration_closes_at !== null
             && now()->gte($this->registration_opens_at)
             && now()->lt($this->registration_closes_at);
+    }
+
+    public function registrationStatus(): RegistrationStatus
+    {
+        if ($this->status !== 'registration_open'
+            || ! $this->event?->isPublished()
+            || $this->registration_opens_at === null
+            || $this->registration_closes_at === null
+        ) {
+            return RegistrationStatus::Unavailable;
+        }
+
+        $now = now();
+
+        if ($now->lt($this->registration_opens_at)) {
+            return RegistrationStatus::Upcoming;
+        }
+
+        if ($now->gte($this->registration_closes_at)) {
+            return RegistrationStatus::Closed;
+        }
+
+        return RegistrationStatus::Open;
     }
 }

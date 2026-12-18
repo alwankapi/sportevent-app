@@ -71,7 +71,7 @@
   @keydown.escape.window="if (!$event.defaultPrevented && creatorOpen) { creatorOpen = false; }"
 >
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <a class="inline-flex min-h-11 items-center text-sm font-semibold text-midnight underline hover:text-muted" href="{{ route('internal.competitions.index') }}">← Kembali ke kompetisi</a>
+    <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar kompetisi" :href="route('internal.competitions.index')" />
     <div class="flex flex-wrap gap-2">
       @if(\App\Support\CompetitionAccess::allowsEvent(auth()->user(), $competition->event_id, 'update'))
         <x-ui.button variant="secondary" href="{{ route('internal.competitions.edit', $competition) }}" class="min-h-11 px-4 text-sm">Edit Kompetisi</x-ui.button>
@@ -1257,6 +1257,9 @@
 
                     <div class="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-1 lg:justify-end">
                       <a href="{{ route('internal.competitions.matches.lineup', $match) }}" class="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 text-xs font-semibold text-midnight hover:bg-line-subtle">DSP</a>
+                      @if($competition->sport->code !== 'volleyball')
+                        <a href="{{ route('internal.scores.summary.show', $match) }}" class="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 text-xs font-semibold text-midnight hover:bg-line-subtle">Match Summary</a>
+                      @endif
                       <a href="{{ route('internal.scores.show', $match) }}" class="inline-flex min-h-11 items-center rounded-full bg-lime px-4 text-xs font-semibold text-midnight hover:bg-lime-hover">Konsol Skor</a>
                     </div>
                   </div>

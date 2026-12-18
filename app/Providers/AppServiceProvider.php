@@ -8,6 +8,7 @@ use App\Policies\CoreMasterPolicy;
 use App\Support\CoreAccess;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as ViewInstance;
@@ -28,6 +29,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureTrustedProxies();
+
+        if ($this->app->environment('production')) {
+            URL::forceScheme('https');
+        }
 
         View::composer('components.layouts.public', function (ViewInstance $view): void {
             $openRegistrations = Competition::query()

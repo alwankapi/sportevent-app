@@ -47,7 +47,7 @@ class CompetitionRuleSetController extends Controller
         $isVolleyball = $this->isVolleyball($competition);
         $payload = $isVolleyball
             ? $this->validateVolleyballRuleSet($request)
-            : $this->validateGoalBasedRuleSet($request);
+            : $this->validateGoalBasedRuleSet($request, $competition);
 
         DB::transaction(function () use ($request, $competition, $payload): void {
             $lockedCompetition = Competition::whereKey($competition->id)->lockForUpdate()->firstOrFail();
@@ -111,7 +111,7 @@ class CompetitionRuleSetController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function validateGoalBasedRuleSet(Request $request): array
+    private function validateGoalBasedRuleSet(Request $request, Competition $competition): array
     {
         $data = $request->validate([
             'points_for_win' => ['required', 'integer', 'between:0,20'],
@@ -120,6 +120,9 @@ class CompetitionRuleSetController extends Controller
             'periods' => ['required', 'integer', 'between:1,6'],
             'period_minutes' => ['required', 'integer', 'between:5,90'],
             'tiebreaker_preset' => ['required', Rule::in(['points_gd_gf', 'points_gf_gd', 'points_won_gd_gf'])],
+            'allow_reentry' => ['nullable', 'boolean'],
+            'extra_time_enabled' => ['nullable', 'boolean'],
+            'penalty_shootout_enabled' => ['nullable', 'boolean'],
         ]);
 
         $tiebreakers = match ($data['tiebreaker_preset']) {
@@ -127,6 +130,8 @@ class CompetitionRuleSetController extends Controller
             'points_won_gd_gf' => ['points', 'won', 'goal_difference', 'goals_for'],
             default => ['points', 'goal_difference', 'goals_for'],
         };
+
+        $defaultReentry = $competition->sport?->code === 'futsal';
 
         return [
             'points_for_win' => (int) $data['points_for_win'],
@@ -136,6 +141,9 @@ class CompetitionRuleSetController extends Controller
             'sport_config' => [
                 'periods' => (int) $data['periods'],
                 'period_minutes' => (int) $data['period_minutes'],
+                'allow_reentry' => array_key_exists('allow_reentry', $data) ? (bool) $data['allow_reentry'] : $defaultReentry,
+                'extra_time_enabled' => (bool) ($data['extra_time_enabled'] ?? false),
+                'penalty_shootout_enabled' => (bool) ($data['penalty_shootout_enabled'] ?? false),
             ],
         ];
     }

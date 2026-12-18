@@ -60,6 +60,7 @@ class TeamRegistrationForm extends Component
     public function mount(Competition $competition): void
     {
         $competition->loadMissing(['event', 'sport']);
+        abort_if($competition->status === 'archived' || $competition->event->status === 'archived', 404);
         $this->competition = $competition;
         $this->idempotency_key = (string) old('idempotency_key', Str::uuid());
         $this->team_name = (string) old('team_name', '');

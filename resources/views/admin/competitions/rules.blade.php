@@ -68,6 +68,16 @@
   $activeLossDecider = (int) ($sportConfig['points_for_loss_decider'] ?? 1);
   $activePeriods = (int) ($sportConfig['periods'] ?? 2);
   $activePeriodMinutes = (int) ($sportConfig['period_minutes'] ?? $defaultPeriodMinutes);
+  $activeAllowReentry = array_key_exists('allow_reentry', $sportConfig)
+      ? (bool) $sportConfig['allow_reentry']
+      : ($competition->sport->code === 'futsal');
+  $activeExtraTime = (bool) ($sportConfig['extra_time_enabled'] ?? false);
+  $activePenaltyShootout = (bool) ($sportConfig['penalty_shootout_enabled'] ?? false);
+
+  $hasOldSubmission = old('_token') !== null;
+  $checkedAllowReentry = $hasOldSubmission ? (bool) old('allow_reentry') : $activeAllowReentry;
+  $checkedExtraTime = $hasOldSubmission ? (bool) old('extra_time_enabled') : $activeExtraTime;
+  $checkedPenaltyShootout = $hasOldSubmission ? (bool) old('penalty_shootout_enabled') : $activePenaltyShootout;
 
   $selectedBestOf = (int) old('best_of', $activeBestOf);
   $selectedPreset = (string) old('tiebreaker_preset', $currentPreset);
@@ -78,7 +88,7 @@
 
 <div class="space-y-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <a class="inline-flex min-h-11 items-center text-sm font-semibold text-midnight underline hover:text-muted" href="{{ route('internal.competitions.index') }}">← Kembali ke kompetisi</a>
+    <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar kompetisi" :href="route('internal.competitions.index')" />
     <div class="flex flex-wrap gap-2">
       @if(\App\Support\CompetitionAccess::allowsEvent(auth()->user(), $competition->event_id, 'update'))
         <x-ui.button variant="secondary" href="{{ route('internal.competitions.edit', $competition) }}" class="min-h-11 px-4 text-sm">Edit Kompetisi</x-ui.button>
@@ -441,6 +451,35 @@
                     @error('period_minutes')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
                   </div>
                 </div>
+
+                <div class="clear-both mt-4 space-y-2.5 border-t border-line-subtle pt-4">
+                  <input type="hidden" name="allow_reentry" value="0">
+                  <label class="flex min-h-11 items-start gap-3 rounded-xl border border-line bg-white p-3.5 text-sm text-midnight">
+                    <input type="checkbox" name="allow_reentry" value="1" @checked($checkedAllowReentry) class="dsp-checkbox mt-0.5 size-4 shrink-0">
+                    <span>
+                      <span class="block font-semibold">Izinkan pemain keluar masuk kembali (pergantian bebas)</span>
+                      <span class="mt-0.5 block text-xs text-muted">Aktif secara bawaan untuk futsal; nonaktif untuk sepak bola reguler.</span>
+                    </span>
+                  </label>
+
+                  <input type="hidden" name="extra_time_enabled" value="0">
+                  <label class="flex min-h-11 items-start gap-3 rounded-xl border border-line bg-white p-3.5 text-sm text-midnight">
+                    <input type="checkbox" name="extra_time_enabled" value="1" @checked($checkedExtraTime) class="dsp-checkbox mt-0.5 size-4 shrink-0">
+                    <span>
+                      <span class="block font-semibold">Sediakan babak tambahan (Extra Time)</span>
+                      <span class="mt-0.5 block text-xs text-muted">Menampilkan kontrol Babak 3/4 di konsol operator dan baris ET pada Match Summary.</span>
+                    </span>
+                  </label>
+
+                  <input type="hidden" name="penalty_shootout_enabled" value="0">
+                  <label class="flex min-h-11 items-start gap-3 rounded-xl border border-line bg-white p-3.5 text-sm text-midnight">
+                    <input type="checkbox" name="penalty_shootout_enabled" value="1" @checked($checkedPenaltyShootout) class="dsp-checkbox mt-0.5 size-4 shrink-0">
+                    <span>
+                      <span class="block font-semibold">Aktifkan adu penalti bila skor seri</span>
+                      <span class="mt-0.5 block text-xs text-muted">Memunculkan input skor adu penalti (PK) dan baris Pen pada Match Summary.</span>
+                    </span>
+                  </label>
+                </div>
               </fieldset>
             @endif
 
@@ -537,6 +576,9 @@
                 @else
                   Poin {{ $ruleSet->points_for_win }}/{{ $ruleSet->points_for_draw }}/{{ $ruleSet->points_for_loss }}
                   · {{ $cfg['periods'] ?? 2 }}×{{ $cfg['period_minutes'] ?? $defaultPeriodMinutes }} menit
+                  · {{ ($cfg['allow_reentry'] ?? ($competition->sport->code === 'futsal')) ? 'Pergantian bebas' : 'Tanpa masuk ulang' }}
+                  @if(! empty($cfg['extra_time_enabled'])) · Extra Time @endif
+                  @if(! empty($cfg['penalty_shootout_enabled'])) · Penalti @endif
                 @endif
               </p>
 

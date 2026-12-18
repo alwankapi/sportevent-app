@@ -22,7 +22,7 @@ class PublicCompetitionController extends Controller
     public function event(): View
     {
         $events = Event::where('status', 'published')
-            ->with(['competitions.sport', 'competitions.teamCompetitions'])
+            ->with(['competitions' => fn ($query) => $query->where('status', '!=', 'archived'), 'competitions.sport', 'competitions.teamCompetitions'])
             ->orderByDesc('starts_on')
             ->get();
 
@@ -63,7 +63,7 @@ class PublicCompetitionController extends Controller
     public function matches(): View
     {
         $matches = MatchGame::with(['competition.event', 'competition.sport', 'homeTeam.team', 'awayTeam.team', 'venue.venue'])
-            ->whereHas('competition.event', fn ($query) => $query->where('status', 'published'))
+            ->whereHas('competition', fn ($competition) => $competition->publiclyVisible())
             ->orderByDesc('starts_at')
             ->limit(100)
             ->get()
@@ -78,7 +78,7 @@ class PublicCompetitionController extends Controller
         $matches = MatchGame::with(['competition.event', 'competition.sport', 'homeTeam.team', 'awayTeam.team', 'venue.venue'])
             ->where('status', 'live')
             ->where('is_result_confirmed', false)
-            ->whereHas('competition.event', fn ($query) => $query->where('status', 'published'))
+            ->whereHas('competition', fn ($competition) => $competition->publiclyVisible())
             ->orderBy('starts_at')
             ->get();
 
@@ -88,7 +88,7 @@ class PublicCompetitionController extends Controller
     public function standings(): View
     {
         $competitions = Competition::with(['sport', 'event', 'groups.teamPlacements.teamCompetition.team'])
-            ->whereHas('event', fn ($query) => $query->where('status', 'published'))
+            ->publiclyVisible()
             ->orderByDesc('id')
             ->get();
 
@@ -113,7 +113,7 @@ class PublicCompetitionController extends Controller
     {
         $matches = MatchGame::with(['competition.event', 'competition.sport', 'homeTeam.team', 'awayTeam.team'])
             ->where('is_result_confirmed', true)
-            ->whereHas('competition.event', fn ($query) => $query->where('status', 'published'))
+            ->whereHas('competition', fn ($competition) => $competition->publiclyVisible())
             ->orderByDesc('result_confirmed_at')
             ->limit(100)
             ->get();
@@ -123,7 +123,7 @@ class PublicCompetitionController extends Controller
         $events = MatchEvent::with(['competitionRoster.player', 'teamCompetition.team'])
             ->whereHas('match', fn ($query) => $query
                 ->where('is_result_confirmed', true)
-                ->whereHas('competition.event', fn ($eventQuery) => $eventQuery->where('status', 'published')))
+                ->whereHas('competition', fn ($competition) => $competition->publiclyVisible()))
             ->whereIn('event_type', ['goal', 'yellow_card', 'red_card'])
             ->get();
 
@@ -164,7 +164,7 @@ class PublicCompetitionController extends Controller
     public function bracket(): View
     {
         $competitions = Competition::with(['sport', 'event', 'stages'])
-            ->whereHas('event', fn ($query) => $query->where('status', 'published'))
+            ->publiclyVisible()
             ->orderByDesc('id')
             ->get();
 
@@ -307,7 +307,7 @@ class PublicCompetitionController extends Controller
 
     public function matchDetail(MatchGame $match): View
     {
-        abort_unless($match->competition()->first()?->event()->where('status', 'published')->exists(), 404);
+        abort_unless($match->competition()->publiclyVisible()->exists(), 404);
 
         $match->load([
             'competition.event', 'competition.sport', 'stage', 'group',
@@ -330,7 +330,7 @@ class PublicCompetitionController extends Controller
     public function teamLogo(TeamCompetition $team): StreamedResponse
     {
         abort_unless(in_array($team->status, ['approved', 'active'], true)
-            && $team->competition()->whereHas('event', fn ($query) => $query->where('status', 'published'))->exists(), 404);
+            && $team->competition()->publiclyVisible()->exists(), 404);
         $path = $team->team->logo_path;
         abort_unless($path && Storage::disk('local')->exists($path), 404);
 
@@ -342,7 +342,7 @@ class PublicCompetitionController extends Controller
 
     public function teamDetail(TeamCompetition $team): View
     {
-        abort_unless($team->competition()->first()?->event()->where('status', 'published')->exists(), 404);
+        abort_unless($team->competition()->publiclyVisible()->exists(), 404);
 
         $team->load(['team', 'competition.event', 'competition.sport']);
         $rosters = $team->rosters()
@@ -417,7 +417,7 @@ class PublicCompetitionController extends Controller
         $rosters = $player->competitionRosters()
             ->with(['teamCompetition.team', 'competition.event'])
             ->whereIn('status', ['approved', 'active'])
-            ->whereHas('competition.event', fn ($query) => $query->where('status', 'published'))
+            ->whereHas('competition', fn ($competition) => $competition->publiclyVisible())
             ->get();
 
         abort_if($rosters->isEmpty(), 404);
@@ -439,7 +439,7 @@ class PublicCompetitionController extends Controller
     public function liveScore(): JsonResponse
     {
         $matches = MatchGame::with(['competition.event', 'competition.sport', 'homeTeam.team', 'awayTeam.team', 'venue.venue'])
-            ->whereHas('competition.event', fn ($query) => $query->where('status', 'published'))
+            ->whereHas('competition', fn ($competition) => $competition->publiclyVisible())
             ->orderByDesc('starts_at')
             ->get();
 
@@ -454,7 +454,7 @@ class PublicCompetitionController extends Controller
         $matches = MatchGame::with(['competition.event', 'competition.sport', 'homeTeam.team', 'awayTeam.team', 'venue.venue'])
             ->where('status', 'live')
             ->where('is_result_confirmed', false)
-            ->whereHas('competition.event', fn ($query) => $query->where('status', 'published'))
+            ->whereHas('competition', fn ($competition) => $competition->publiclyVisible())
             ->orderBy('starts_at')
             ->get()
             ->map(fn (MatchGame $match) => [

@@ -301,6 +301,31 @@ class CompetitionAuthorizationTest extends TestCase
         ])->assertForbidden();
     }
 
+    public function test_event_assignment_does_not_allow_standalone_competition_creation(): void
+    {
+        $admin = User::factory()->create(['status' => 'active']);
+        $sport = Sport::factory()->create();
+        EventUserAssignment::create([
+            'user_id' => $admin->id,
+            'event_id' => Event::factory()->create()->id,
+            'role_id' => Role::where('code', 'event_admin')->firstOrFail()->id,
+        ]);
+
+        $this->actingAs($admin)->get(route('internal.competitions.create'))
+            ->assertOk()->assertDontSee('Kompetisi mandiri');
+        $this->post(route('internal.competitions.store'), [
+            'event_id' => 'standalone',
+            'sport_id' => $sport->id,
+            'name' => 'Piala Kampus',
+            'starts_on' => '2027-05-10',
+            'format' => 'league',
+            'status' => 'draft',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('events', 1);
+        $this->assertDatabaseCount('competitions', 0);
+    }
+
     public function test_cannot_create_competition_in_archived_event(): void
     {
         $archivedEvent = Event::factory()->create(['status' => 'archived']);

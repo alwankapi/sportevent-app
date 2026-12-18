@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'winner_team_competition_id', 'created_by', 'round_name', 'match_number',
     'starts_at', 'ends_at', 'status', 'home_score', 'away_score',
     'home_penalty_score', 'away_penalty_score',
-    'is_result_confirmed', 'result_confirmed_at',
+    'is_result_confirmed', 'result_confirmed_at', 'weather', 'temperature_c', 'attendance',
 ])]
 class MatchGame extends Model
 {
@@ -30,6 +30,8 @@ class MatchGame extends Model
     protected function casts(): array
     {
         return [
+            'temperature_c' => 'decimal:2',
+            'attendance' => 'integer',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'result_confirmed_at' => 'datetime',
@@ -44,6 +46,21 @@ class MatchGame extends Model
     public function hasPenaltyShootout(): bool
     {
         return $this->home_penalty_score !== null && $this->away_penalty_score !== null;
+    }
+
+    public function isDspLocked(): bool
+    {
+        if ($this->is_result_confirmed) {
+            return true;
+        }
+
+        if (in_array($this->status, ['live', 'break', 'finished'], true)) {
+            return true;
+        }
+
+        return $this->relationLoaded('periods')
+            ? $this->periods->isNotEmpty()
+            : $this->periods()->exists();
     }
 
     public function requiresWinner(): bool
@@ -125,5 +142,35 @@ class MatchGame extends Model
     public function sourceAwayMatch(): BelongsTo
     {
         return $this->belongsTo(MatchGame::class, 'source_away_match_id');
+    }
+
+    public function periods(): HasMany
+    {
+        return $this->hasMany(MatchPeriod::class, 'match_id')->orderBy('period_number');
+    }
+
+    public function teamDetails(): HasMany
+    {
+        return $this->hasMany(MatchTeamDetail::class, 'match_id');
+    }
+
+    public function teamStaff(): HasMany
+    {
+        return $this->hasMany(MatchTeamStaff::class, 'match_id');
+    }
+
+    public function officials(): HasMany
+    {
+        return $this->hasMany(MatchOfficial::class, 'match_id');
+    }
+
+    public function summaries(): HasMany
+    {
+        return $this->hasMany(MatchSummary::class, 'match_id')->orderByDesc('version');
+    }
+
+    public function lineups(): HasMany
+    {
+        return $this->hasMany(MatchLineup::class, 'match_id');
     }
 }

@@ -66,6 +66,8 @@ class RolePermissionSeeder extends Seeder
             ['code' => 'matches.result.confirm', 'name' => 'Mengunci hasil pertandingan', 'module' => 'match'],
             ['code' => 'matches.result.correct', 'name' => 'Mengoreksi hasil pertandingan final', 'module' => 'match'],
             ['code' => 'matches.score.update', 'name' => 'Memperbarui skor pertandingan', 'module' => 'match'],
+            ['code' => 'match_summaries.export_pdf', 'name' => 'Mengunduh PDF Match Summary', 'module' => 'match'],
+            ['code' => 'match_summaries.finalize', 'name' => 'Memfinalkan dan merevisi Match Summary', 'module' => 'match'],
         ];
 
         $permissionIds = [];
@@ -80,13 +82,14 @@ class RolePermissionSeeder extends Seeder
                 'events.view', 'events.update', 'events.archive',
                 'competitions.view', 'competitions.create', 'competitions.update', 'competitions.archive',
                 'registrations.view', 'registrations.review', 'rosters.view', 'rosters.manage',
+                'match_summaries.export_pdf', 'match_summaries.finalize',
             ])->pluck('id')
         );
 
         Role::where('code', 'match_operator')->firstOrFail()->permissions()->syncWithoutDetaching(
             Permission::whereIn('code', [
                 'match_lineups.view', 'match_lineups.manage', 'match_lineups.export_pdf',
-                'matches.score.update', 'matches.result.confirm',
+                'matches.score.update', 'matches.result.confirm', 'match_summaries.export_pdf',
             ])->pluck('id')
         );
     }

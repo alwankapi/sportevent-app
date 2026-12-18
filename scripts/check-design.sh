@@ -12,6 +12,10 @@ fail=0
 check() { # $1 judul, $2 regex, $3 saran
   local out
   out=$(grep -rnE "${EXCL[@]}" -- "$2" "${DIRS[@]}" 2>/dev/null)
+  # Approved reference-only PDF font; all other checks still cover this file.
+  if [ "$1" = "font-family langsung di view/JS" ]; then
+    out=$(printf "%s\n" "$out" | grep -v "^resources/views/admin/matches/summary-poc.blade.php:")
+  fi
   if [ -n "$out" ]; then
     echo "✗ $1"; echo "$out" | head -25 | sed 's/^/    /'
     echo "  → $3"; echo; fail=1

@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 @section('content')
 <div class="mx-auto max-w-3xl space-y-6">
-  <a href="{{ route('internal.competitions.index') }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-midnight underline hover:text-muted">← Kembali ke daftar kompetisi</a>
+  <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar kompetisi" :href="route('internal.competitions.index')" />
 
   <div>
     <p class="label">Manajemen Turnamen</p>
@@ -10,27 +10,32 @@
 
   <x-form.validation-summary :errors="$errors" />
 
-  @if($events->isEmpty())
-    <x-ui.empty-state title="Tidak ada event" text="Buat event terlebih dahulu sebelum membuat kompetisi." />
-    <div>
-      <x-ui.button href="{{ route('internal.masters.index', 'events') }}">Kelola Event</x-ui.button>
-    </div>
+  @if($events->isEmpty() && ! $canCreateStandalone)
+    <x-ui.empty-state title="Tidak ada event" text="Hubungi admin untuk mendapatkan akses ke event yang belum diarsipkan." />
   @elseif($sports->isEmpty())
     <x-ui.empty-state title="Tidak ada cabang olahraga" text="Buat cabang olahraga aktif terlebih dahulu sebelum membuat kompetisi." />
     <div>
       <x-ui.button href="{{ route('internal.masters.index', 'sports') }}">Kelola Cabang Olahraga</x-ui.button>
     </div>
   @else
-    <form method="POST" action="{{ route('internal.competitions.store') }}" class="space-y-6 rounded-card border border-line bg-white p-6">
+    @php($selectedEvent = old('event_id', $events->isEmpty() ? 'standalone' : $activeEventId))
+    <form method="POST" action="{{ route('internal.competitions.store') }}" class="space-y-6 rounded-card border border-line bg-white p-6"
+          x-data="{ standalone: @js($selectedEvent === 'standalone') }">
       @csrf
 
       <div class="grid gap-4 sm:grid-cols-2">
         <div>
           <label for="event_id" class="block text-sm font-semibold text-midnight">Event <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
-          <select id="event_id" name="event_id" required class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-3">
-            <option value="">Pilih event</option>
+          <select id="event_id" name="event_id" required class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-3"
+                  x-on:change="standalone = $event.target.value === 'standalone'">
+            @if($events->isNotEmpty())
+              <option value="">{{ $canCreateStandalone ? 'Pilih event atau kompetisi mandiri' : 'Pilih event' }}</option>
+            @endif
+            @if($canCreateStandalone)
+              <option value="standalone" @selected($selectedEvent === 'standalone')>Kompetisi mandiri</option>
+            @endif
             @foreach($events as $event)
-              <option value="{{ $event->id }}" @selected((string) old('event_id', \App\Support\AdminEventContext::activeEventId(auth()->user())) === (string) $event->id)>{{ $event->name }}</option>
+              <option value="{{ $event->id }}" @selected((string) $selectedEvent === (string) $event->id)>{{ $event->name }}</option>
             @endforeach
           </select>
           @error('event_id')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
@@ -50,13 +55,28 @@
 
       <div>
         <label for="name" class="block text-sm font-semibold text-midnight">Nama Kompetisi <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
-        <input type="text" id="name" name="name" value="{{ old('name') }}" required maxlength="255" class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
+        <input type="text" id="name" name="name" value="{{ old('name') }}" required maxlength="180" class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
         @error('name')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
       </div>
 
+      @if($canCreateStandalone)
+        <fieldset x-show="standalone" x-bind:disabled="!standalone" class="space-y-4">
+          <legend class="text-sm text-muted">Untuk kompetisi mandiri, sistem otomatis membuat event berstatus Draft dengan nama yang sama.</legend>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <x-form.field id="field-starts_on" name="starts_on" label="Tanggal mulai kompetisi" required>
+              <x-form.input id="field-starts_on" name="starts_on" type="date" :value="old('starts_on')" x-bind:required="standalone" />
+            </x-form.field>
+            <x-form.field id="field-ends_on" name="ends_on" label="Tanggal selesai (opsional)">
+              <x-form.input id="field-ends_on" name="ends_on" type="date" :value="old('ends_on')" has-hint />
+              <p id="field-ends_on-hint" class="text-sm text-muted">Kosongkan untuk kompetisi satu hari.</p>
+            </x-form.field>
+          </div>
+        </fieldset>
+      @endif
+
       <div>
         <label for="slug" class="block text-sm font-semibold text-midnight">Slug (opsional)</label>
-        <input type="text" id="slug" name="slug" value="{{ old('slug') }}" maxlength="255" class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4" placeholder="Otomatis dari nama jika kosong">
+        <input type="text" id="slug" name="slug" value="{{ old('slug') }}" maxlength="191" class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4" placeholder="Otomatis dari nama jika kosong">
         @error('slug')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
       </div>
 

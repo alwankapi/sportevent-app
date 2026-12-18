@@ -52,7 +52,7 @@ class MatchLineupController extends Controller
             'match' => $match,
             'lineups' => $lineups,
             'positions' => $positions,
-            'canManage' => ! $match->is_result_confirmed && $this->allowsMatch($user, $match, 'manage'),
+            'canManage' => ! $match->isDspLocked() && $this->allowsMatch($user, $match, 'manage'),
             'canExportPdf' => $this->allowsMatch($user, $match, 'export_pdf'),
             'hasOperatorAccess' => AdminEventContext::hasOperatorAccess($user),
             'canViewCompetition' => $user->hasPermission('competitions.view') || CoreAccess::allows($user, 'events', 'view', $eventId),
@@ -102,6 +102,7 @@ class MatchLineupController extends Controller
             'players.*.selected' => ['nullable', 'boolean'],
             'players.*.competition_roster_id' => ['required', 'integer', 'distinct'],
             'players.*.is_starter' => ['nullable', 'boolean'],
+            'players.*.is_captain' => ['nullable', 'boolean'],
             'players.*.lineup_role' => ['nullable', 'string', 'max:30'],
             'players.*.sequence_number' => ['nullable', 'integer', 'min:1', 'max:65535'],
         ]);
@@ -119,6 +120,9 @@ class MatchLineupController extends Controller
             $match = MatchGame::whereKey($match->id)->lockForUpdate()->firstOrFail();
             if ($match->is_result_confirmed) {
                 throw ValidationException::withMessages(['players' => 'DSP terkunci karena hasil pertandingan sudah dikonfirmasi.']);
+            }
+            if ($match->isDspLocked()) {
+                throw ValidationException::withMessages(['players' => 'DSP terkunci karena pertandingan sudah kickoff atau selesai.']);
             }
 
             $teamId = (int) $data['team_competition_id'];
@@ -166,6 +170,7 @@ class MatchLineupController extends Controller
                     throw ValidationException::withMessages(['players' => 'Pemain tidak eligible untuk tim dan pertandingan ini.']);
                 }
 
+                $isCaptain = (bool) ($row['is_captain'] ?? (($row['lineup_role'] ?? '') === 'captain'));
                 $lineupPlayers[] = [
                     'match_lineup_id' => $lineup->id,
                     'team_competition_id' => $teamId,
@@ -173,12 +178,17 @@ class MatchLineupController extends Controller
                     'full_name_snapshot' => trim($roster->player->full_name),
                     'jersey_number_snapshot' => trim($roster->jersey_number),
                     'position_snapshot' => trim($roster->position),
-                    'lineup_role' => trim((string) ($row['lineup_role'] ?? 'player')) ?: 'player',
+                    'lineup_role' => trim((string) ($row['lineup_role'] ?? ($isCaptain ? 'captain' : 'player'))) ?: 'player',
                     'is_starter' => (bool) ($row['is_starter'] ?? false),
+                    'is_captain' => $isCaptain,
                     'sequence_number' => $row['sequence_number'] ?? null,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];
+            }
+
+            if (count(array_filter($lineupPlayers, fn (array $p): bool => $p['is_captain'])) > 1) {
+                throw ValidationException::withMessages(['players' => 'Hanya satu kapten yang dapat ditetapkan per tim.']);
             }
 
             $lineup->players()->delete();

@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 @section('content')
 <div class="mx-auto max-w-2xl space-y-6">
-  <a href="{{ route('internal.users.index') }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-midnight underline hover:text-muted">← Kembali ke daftar akun</a>
+  <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar akun" :href="route('internal.users.index')" />
 
   <div>
     <p class="label">Manajemen Akun Internal</p>

@@ -41,8 +41,13 @@
             </p>
 
             <div class="mt-4 flex flex-wrap gap-2">
+              @if($canScore && $match->competition->sport->code !== 'volleyball')
+                <x-ui.button href="{{ route('internal.scores.operator', $match) }}" class="flex-1 min-h-12 px-4 text-sm">
+                  Input Match Summary
+                </x-ui.button>
+              @endif
               @if($canScore)
-                <x-ui.button href="{{ route('internal.scores.show', $match) }}" class="flex-1 min-h-12 px-4 text-sm">
+                <x-ui.button variant="{{ $match->competition->sport->code !== 'volleyball' ? 'secondary' : 'primary' }}" href="{{ route('internal.scores.show', $match) }}" class="flex-1 min-h-12 px-4 text-sm">
                   Konsol Skor
                 </x-ui.button>
               @endif

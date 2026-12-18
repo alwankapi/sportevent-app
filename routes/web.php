@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\ArchiveController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\CompetitionController;
 use App\Http\Controllers\CompetitionRosterController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\InternalShellController;
 use App\Http\Controllers\MatchLineupController;
 use App\Http\Controllers\MatchScheduleController;
 use App\Http\Controllers\MatchScoreController;
+use App\Http\Controllers\MatchSummaryController;
 use App\Http\Controllers\OperatorHomeController;
 use App\Http\Controllers\PublicCompetitionController;
 use App\Http\Controllers\PublicHomeController;
@@ -94,6 +96,10 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             Route::get('/', [EventSettingController::class, 'index'])->name('index');
             Route::post('/', [EventSettingController::class, 'update'])->name('update');
         });
+        Route::prefix('archives/{resource}/{record}')->name('archives.')->where(['resource' => 'events|competitions', 'record' => '[0-9]+'])->group(function (): void {
+            Route::post('/restore', [ArchiveController::class, 'restore'])->name('restore');
+            Route::delete('/', [ArchiveController::class, 'destroy'])->name('destroy');
+        });
         Route::prefix('masters')->name('masters.')->where(['resource' => 'sports|events|teams|players', 'record' => '[0-9]+'])->group(function (): void {
             Route::get('/events/{record}/poster', [CoreMasterPageController::class, 'eventPoster'])->name('events.poster');
             Route::get('/{resource}', [CoreMasterPageController::class, 'index'])->name('index');
@@ -122,6 +128,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             Route::get('/', [CompetitionController::class, 'index'])->name('index');
             Route::get('/create', [CompetitionController::class, 'create'])->name('create');
             Route::post('/', [CompetitionController::class, 'store'])->name('store');
+            Route::post('/{competition}/archive', [ArchiveController::class, 'archive'])->whereNumber('competition')->name('archive');
             Route::get('/{competition}/edit', [CompetitionController::class, 'edit'])->name('edit');
             Route::put('/{competition}', [CompetitionController::class, 'update'])->name('update');
             Route::get('/{competition}/structure', [CompetitionStructureController::class, 'index'])->name('structure');
@@ -164,6 +171,19 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         });
         Route::prefix('scores')->name('scores.')->group(function (): void {
             Route::get('/{match}', [MatchScoreController::class, 'show'])->name('show');
+            Route::get('/{match}/operator', [MatchSummaryController::class, 'operator'])->name('operator');
+            Route::get('/{match}/summary', [MatchSummaryController::class, 'show'])->name('summary.show');
+            Route::get('/{match}/summary-pdf', [MatchScoreController::class, 'exportSummaryPdf'])->name('summary.export');
+            Route::get('/{match}/summary/state', [MatchSummaryController::class, 'state'])->name('summary.state');
+            Route::put('/{match}/summary/metadata', [MatchSummaryController::class, 'updateMetadata'])->name('summary.metadata.update');
+            Route::post('/{match}/summary/periods/start', [MatchSummaryController::class, 'startPeriod'])->name('summary.periods.start');
+            Route::post('/{match}/summary/periods/end', [MatchSummaryController::class, 'endPeriod'])->name('summary.periods.end');
+            Route::post('/{match}/summary/events', [MatchSummaryController::class, 'storeEvent'])->name('summary.events.store');
+            Route::post('/{match}/summary/substitutions', [MatchSummaryController::class, 'storeSubstitutions'])->name('summary.substitutions.store');
+            Route::post('/{match}/summary/events/{event}/void', [MatchSummaryController::class, 'voidEvent'])->whereNumber('event')->name('summary.events.void');
+            Route::post('/{match}/summary/draft', [MatchSummaryController::class, 'refreshDraft'])->name('summary.draft');
+            Route::post('/{match}/summary/finalize', [MatchSummaryController::class, 'finalize'])->name('summary.finalize');
+            Route::post('/{match}/summary/revise', [MatchSummaryController::class, 'revise'])->name('summary.revise');
             Route::post('/{match}/status', [MatchScoreController::class, 'updateStatus'])->name('status');
             Route::post('/{match}/finalize', [MatchScoreController::class, 'finalize'])->name('finalize');
             Route::post('/matches/{match}/score/finalize', [MatchScoreController::class, 'finalize'])->name('matches.score.finalize');

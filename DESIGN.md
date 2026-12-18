@@ -110,3 +110,20 @@ Semua field punya label; error dekat field dan diringkas di atas form; fokus key
 - [ ] State loading/kosong/error/sukses ada.
 - [ ] Diuji di mobile, tablet, desktop; navigasi keyboard berfungsi.
 - [ ] Tidak ada data dummy sebagai data aktual.
+
+
+
+## 11. Status Badge Colors (Competition Admin Index)
+
+Warna badge status kompetisi berdasar kombinasi `status` manual dan tanggal pendaftaran:
+
+| Status Label | Kondisi | Warna | Visual |
+|--------------|---------|-------|--------|
+| **Pendaftaran Dibuka** | `registration_open` + tanggal aktif | `border-lime bg-lime text-midnight` | Lime terang (aksen aktif) |
+| **Pendaftaran Belum Dibuka** | `registration_open` + belum dimulai | `border-line-subtle bg-white text-muted` | Putih tipis (netral terang) |
+| **Pendaftaran Ditutup** | `registration_open` + sudah lewat | `border-line bg-page text-muted` | Abu-abu page (non-aktif) |
+| **Berlangsung** | `ongoing` | `border-midnight bg-midnight text-lime` | Midnight + teks lime (merek) |
+| **Selesai** | `completed` | `border-line-subtle bg-page text-midnight` | Abu-abu lembut (informasi) |
+| **Draft / Archived** | lainnya | `border-line bg-white text-muted` | Putih netral |
+
+Hanya token dari `tokens.css`, tanpa palet Tailwind bawaan.

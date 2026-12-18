@@ -55,7 +55,8 @@ class AdminEventContext
         }
 
         $eventId = (int) $selected;
-        if ($eventId <= 0 || ! CoreAccess::allows($user, 'events', 'view', $eventId)) {
+        if ($eventId <= 0 || ! CoreAccess::allows($user, 'events', 'view', $eventId)
+            || ! Event::whereKey($eventId)->where('status', '!=', 'archived')->exists()) {
             session()->forget(self::SESSION_KEY);
 
             return null;
@@ -101,6 +102,26 @@ class AdminEventContext
 
         if (CoreAccess::allows($user, 'events', $eventAbility, $match->competition->event_id)
             && $user->hasPermission($permission)) {
+            return true;
+        }
+
+        return MatchUserAssignment::query()
+            ->where('match_id', $match->id)
+            ->where('user_id', $user->id)
+            ->where('status', 'active')
+            ->whereHas('role', fn ($q) => $q->where('scope', 'match')->whereHas('permissions', fn ($p) => $p->where('code', $permission)))
+            ->exists();
+    }
+
+    public static function allowsMatchPermission(User $user, MatchGame $match, string $permission): bool
+    {
+        if (! $user->isActive()) {
+            return false;
+        }
+
+        $match->loadMissing('competition.event');
+
+        if (CompetitionAccess::allowsEventPermission($user, $match->competition->event_id, $permission)) {
             return true;
         }
 

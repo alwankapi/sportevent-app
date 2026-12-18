@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 @section('content')
 <div class="space-y-6">
-  <a class="inline-flex min-h-11 items-center text-sm font-semibold text-midnight underline hover:text-muted" href="{{ route('internal.registration-submissions.index') }}">← Kembali ke pengajuan pendaftaran</a>
+  <x-ui.icon-button icon="arrow-left" label="Kembali ke pengajuan pendaftaran" :href="route('internal.registration-submissions.index')" />
 
   <div>
     <p class="label">{{ $submission->competition->event->name }} · {{ $submission->competition->name }}</p>

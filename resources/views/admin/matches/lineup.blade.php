@@ -37,26 +37,25 @@
 <div class="space-y-6">
   {{-- Navigasi Kontekstual --}}
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <nav aria-label="Navigasi kembali" class="flex flex-wrap items-center gap-2 text-sm font-semibold">
+    <nav aria-label="Navigasi kembali" class="flex items-center gap-2">
       @if($hasOperatorAccess ?? false)
-        <a class="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-midnight transition-colors hover:border-midnight hover:bg-line-subtle" href="{{ route('internal.operator.home') }}">
-          <span aria-hidden="true">←</span>
-          <span>Konsol Operator</span>
-        </a>
+        <x-ui.icon-button icon="arrow-left" label="Kembali ke Konsol Operator" :href="route('internal.operator.home')" />
       @endif
       @if($canViewCompetition ?? false)
-        <a class="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-midnight transition-colors hover:border-midnight hover:bg-line-subtle" href="{{ route('internal.competitions.matches.index', $match->competition) }}">
-          <span aria-hidden="true">←</span>
-          <span>Kembali ke jadwal</span>
-        </a>
+        <x-ui.icon-button :icon="($hasOperatorAccess ?? false) ? 'calendar' : 'arrow-left'" label="Kembali ke jadwal" :href="route('internal.competitions.matches.index', $match->competition)" />
       @endif
     </nav>
 
     @if($canScoreConsole ?? false)
-      <x-ui.button variant="secondary" href="{{ route('internal.scores.show', $match) }}" class="min-h-11 px-4 text-sm">
-        <x-ui.icon name="clipboard-check" />
-        <span>Konsol Skor</span>
-      </x-ui.button>
+      <div class="flex flex-wrap gap-2">
+        @if($match->competition->sport->code !== 'volleyball' && $match->competition->sport->scoring_model !== 'set_based')
+          <x-ui.button href="{{ route('internal.scores.operator', $match) }}">Lanjut ke Match Summary</x-ui.button>
+        @endif
+        <x-ui.button variant="secondary" href="{{ route('internal.scores.show', $match) }}" class="min-h-11 px-4 text-sm">
+          <x-ui.icon name="clipboard-check" />
+          <span>Konsol Skor</span>
+        </x-ui.button>
+      </div>
     @endif
   </div>
 
@@ -383,7 +382,12 @@
                                   #{{ $snapPlayer->jersey_number_snapshot ?? '-' }}
                                 </span>
                                 <div class="min-w-0">
-                                  <p class="break-words font-semibold text-midnight">{{ $snapPlayer->full_name_snapshot }}</p>
+                                  <p class="break-words font-semibold text-midnight">
+                                    {{ $snapPlayer->full_name_snapshot }}
+                                    @if($snapPlayer->is_captain || $snapPlayer->lineup_role === 'captain')
+                                      <span class="ml-1 inline-flex items-center rounded-full bg-midnight px-2 py-0.5 text-[10px] font-bold text-lime">Kapten</span>
+                                    @endif
+                                  </p>
                                   <p class="mt-0.5 text-xs text-muted">
                                     {{ $snapPlayer->position_snapshot ?: 'Posisi belum ditetapkan' }}
                                     @if($snapPlayer->sequence_number)
@@ -524,6 +528,11 @@
                         $isStarterChecked = $restoreInput
                             ? (bool) ($input['is_starter'] ?? false)
                             : (bool) ($selected?->is_starter ?? $roster->is_starter);
+                        $isCaptainChecked = $restoreInput
+                            ? (bool) ($input['is_captain'] ?? false)
+                            : ($selected !== null
+                                ? (bool) ($selected->is_captain || $selected->lineup_role === 'captain')
+                                : (bool) $roster->is_captain);
                         $roleValue = $restoreInput
                             ? ($input['lineup_role'] ?? '')
                             : ($selected?->lineup_role ?? $roster->position ?? '');
@@ -567,8 +576,8 @@
                             </div>
                           </div>
 
-                          {{-- Kontrol Pilihan DSP & Pemain Inti --}}
-                          <div class="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center">
+                          {{-- Kontrol Pilihan DSP, Pemain Inti, & Kapten --}}
+                          <div class="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center">
                             <label for="dsp-select-{{ $teamId }}-{{ $loop->index }}" class="dsp-pill-select inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold select-none">
                               <input id="dsp-select-{{ $teamId }}-{{ $loop->index }}" type="checkbox" name="players[{{ $loop->index }}][selected]" value="1" @checked($isSelectedChecked) data-lineup-select class="dsp-checkbox size-4">
                               <span>Masuk DSP</span>
@@ -577,6 +586,11 @@
                             <label for="dsp-starter-{{ $teamId }}-{{ $loop->index }}" class="dsp-pill-starter inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold select-none">
                               <input id="dsp-starter-{{ $teamId }}-{{ $loop->index }}" type="checkbox" name="players[{{ $loop->index }}][is_starter]" value="1" @checked($isStarterChecked) data-lineup-starter class="dsp-checkbox size-4">
                               <span>Pemain inti</span>
+                            </label>
+
+                            <label for="dsp-captain-{{ $teamId }}-{{ $loop->index }}" class="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 text-xs font-semibold text-midnight select-none sm:col-span-1">
+                              <input id="dsp-captain-{{ $teamId }}-{{ $loop->index }}" type="checkbox" name="players[{{ $loop->index }}][is_captain]" value="1" @checked($isCaptainChecked) class="dsp-checkbox size-4">
+                              <span>Kapten (C)</span>
                             </label>
                           </div>
                         </div>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CoreMasterRequest;
 use App\Http\Resources\CoreMasterResource;
+use App\Models\Competition;
 use App\Models\Event;
 use App\Support\CoreAccess;
 use App\Support\SlugGenerator;
@@ -119,8 +120,23 @@ class CoreMasterController extends Controller
             $model = CoreAccess::query($request->user(), $resource, 'archive')->lockForUpdate()->findOrFail($record);
             Gate::authorize('archive', $model);
             $before = $model->getAttributes();
+            if ($model instanceof Event && $model->status !== 'archived') {
+                $model->status_before_archive = $model->status;
+            }
             $model->forceFill($resource === 'sports' ? ['is_active' => false] : ['status' => 'archived'])->save();
             $this->audit($request, $model, 'archive', $before);
+
+            if ($model instanceof Event) {
+                Competition::where('event_id', $model->id)
+                    ->where('status', '!=', 'archived')
+                    ->get()
+                    ->each(function (Competition $competition) use ($request): void {
+                        $competition->status_before_archive = $competition->status;
+                        $competition->status = 'archived';
+                        $competition->save();
+                        $this->audit($request, $competition, 'archive', ['status' => $competition->status_before_archive]);
+                    });
+            }
 
             return $model;
         });
@@ -164,6 +180,9 @@ class CoreMasterController extends Controller
         ];
         if (! in_array($event->status, $allowed[$oldStatus], true)) {
             throw ValidationException::withMessages(['status' => 'Transisi status event tidak diizinkan.']);
+        }
+        if ($event->status === 'archived' && $oldStatus !== 'archived') {
+            $event->status_before_archive = $oldStatus;
         }
         $event->published_at = $event->status === 'draft' ? null : ($event->published_at ?? ($event->status === 'published' ? now() : null));
     }

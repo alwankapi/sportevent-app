@@ -6,6 +6,7 @@ use App\Models\Competition;
 use App\Models\Event;
 use App\Models\MatchGame;
 use App\Models\TeamCompetition;
+use App\Support\RegistrationStatus;
 use App\Support\StandingEngine;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -16,10 +17,7 @@ class PublicHomeController extends Controller
     {
         $openRegistrations = Competition::query()
             ->with(['event', 'sport'])
-            ->where('status', 'registration_open')
-            ->whereHas('event', fn ($query) => $query->where('status', 'published'))
-            ->where('registration_opens_at', '<=', now())
-            ->where('registration_closes_at', '>', now())
+            ->openForRegistration()
             ->orderBy('registration_closes_at')
             ->limit(10)
             ->get();
@@ -28,13 +26,13 @@ class PublicHomeController extends Controller
             ->with(['competition.event', 'competition.sport', 'homeTeam.team', 'awayTeam.team', 'venue.venue'])
             ->where('status', 'live')
             ->where('is_result_confirmed', false)
-            ->whereHas('competition.event', fn ($query) => $query->where('status', 'published'))
+            ->whereHas('competition', fn ($competition) => $competition->publiclyVisible())
             ->orderBy('starts_at')
             ->first();
 
         $featuredEvents = Event::query()
             ->where('status', 'published')
-            ->with(['competitions.sport'])
+            ->with(['competitions' => fn ($query) => $query->where('status', '!=', 'archived'), 'competitions.sport'])
             ->orderByDesc('starts_on')
             ->limit(8)
             ->get()
@@ -46,7 +44,7 @@ class PublicHomeController extends Controller
             ->where('status', 'scheduled')
             ->whereNotNull('home_team_competition_id')
             ->whereNotNull('away_team_competition_id')
-            ->whereHas('competition.event', fn ($query) => $query->where('status', 'published'))
+            ->whereHas('competition', fn ($competition) => $competition->publiclyVisible())
             ->where(function ($query): void {
                 $query->whereNull('starts_at')
                     ->orWhere('starts_at', '>=', now()->startOfDay());
@@ -90,14 +88,17 @@ class PublicHomeController extends Controller
             $dateRange = $event->starts_on->format('d/m/Y');
         }
 
+        $hasOpenRegistration = $event->competitions->contains(fn (Competition $c) => $c->registrationStatus() === RegistrationStatus::Open);
+
         return [
-            'url' => $event->isInProgress() ? route('public.event') : null,
+            'url' => $hasOpenRegistration ? route('public.events.registration', $event) : null,
             'poster' => ($event->poster_path && Storage::disk('local')->exists($event->poster_path))
                 ? route('public.events.poster', $event)
                 : null,
             'sport' => $sports->isNotEmpty() ? $sports->take(2)->implode(', ') : 'Olahraga',
             'name' => $event->name,
             'is_coming_soon' => $event->isComingSoon(),
+            'registration_closed' => ! $hasOpenRegistration && $event->competitions->contains(fn (Competition $c) => $c->registrationStatus() === RegistrationStatus::Closed),
             'meta' => collect([$event->location, $dateRange])->filter()->implode(' · ') ?: 'Jadwal segera diperbarui',
         ];
     }
@@ -175,7 +176,7 @@ class PublicHomeController extends Controller
     {
         $competition = Competition::query()
             ->with(['sport', 'groups', 'teamCompetitions'])
-            ->whereHas('event', fn ($query) => $query->where('status', 'published'))
+            ->publiclyVisible()
             ->whereHas('teamCompetitions')
             ->orderByDesc('id')
             ->first();

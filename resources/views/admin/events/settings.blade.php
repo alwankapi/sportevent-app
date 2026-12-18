@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 @section('content')
 <div class="mx-auto max-w-2xl space-y-6">
-  <a href="{{ route('internal.masters.index', 'events') }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-midnight underline hover:text-muted">← Kembali ke daftar event</a>
+  <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar event" :href="route('internal.masters.index', 'events')" />
 
   <div>
     <p class="label">Konfigurasi Event</p>
@@ -15,7 +15,7 @@
 
   <x-form.validation-summary :errors="$errors" />
 
-  <form method="POST" action="{{ route('internal.events.settings.update', $event) }}" class="space-y-5 rounded-card border border-line bg-white p-6">
+  <form enctype="multipart/form-data" method="POST" action="{{ route('internal.events.settings.update', $event) }}" class="space-y-5 rounded-card border border-line bg-white p-6">
     @csrf
 
     <div>
@@ -48,6 +48,27 @@
       <input type="checkbox" name="allow_live_polling" value="1" @checked(old('allow_live_polling', $settings['allow_live_polling'] ?? true)) class="size-5">
       Aktifkan pembaruan skor live publik untuk event ini
     </label>
+
+    <fieldset id="logo-match-summary" class="min-w-0 space-y-4 border-t border-line pt-4">
+      <legend class="text-sm font-semibold text-midnight">Logo PDF Match Summary</legend>
+      <p class="text-sm text-muted">Kedua logo berlaku untuk semua pertandingan di {{ $event->name }}, termasuk PDF final yang diunduh ulang.</p>
+      <p id="logo-help" class="text-sm text-muted">Unggah PNG atau JPG, maksimal 2 MB dan 2048 × 2048 piksel per logo. Kosongkan sisi yang tidak ingin diubah.</p>
+      @foreach(['league' => 'kiri (liga)', 'sponsor' => 'kanan (sponsor)'] as $kind => $label)
+        @php($key = 'match_summary_'.$kind.'_logo')
+        <div>
+          <label for="field-{{ $key }}" class="block text-sm font-semibold text-midnight">Logo {{ $label }}</label>
+          <img src="{{ $logoPreviews[$kind] }}" alt="Logo {{ $label }} yang digunakan di PDF" class="mt-2 h-16 w-32 object-contain object-left">
+          @if(empty($settings[$key]))
+            <p class="mt-1 text-xs text-muted">Menggunakan logo bawaan.</p>
+          @endif
+          <input id="field-{{ $key }}" name="{{ $key }}" type="file" accept="image/png,image/jpeg" aria-describedby="logo-help {{ $key }}-error" class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white p-3 text-sm">
+          <p id="{{ $key }}-error" class="mt-1 text-xs font-semibold text-danger">@error($key){{ $message }}@enderror</p>
+          @if(!empty($settings[$key]))
+            <label class="flex min-h-11 items-center gap-3 text-sm text-midnight"><input type="checkbox" name="remove_{{ $kind }}_logo" value="1" class="size-5">Kembali ke logo {{ $label }} bawaan (unggahan baru didahulukan)</label>
+          @endif
+        </div>
+      @endforeach
+    </fieldset>
 
     <div class="pt-2">
       <x-ui.button type="submit">Simpan pengaturan</x-ui.button>

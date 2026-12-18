@@ -2,11 +2,26 @@
 @section('content')
 <div class="space-y-6">
   <div class="flex flex-wrap items-center gap-4 text-sm font-semibold">
-    @if(\App\Support\AdminEventContext::hasOperatorAccess(auth()->user()))
-      <a class="inline-flex min-h-11 items-center text-midnight underline hover:text-muted" href="{{ route('internal.operator.home') }}">← Konsol Operator</a>
+    @php($hasOperatorAccess = \App\Support\AdminEventContext::hasOperatorAccess(auth()->user()))
+    @if($hasOperatorAccess)
+      <x-ui.icon-button icon="arrow-left" label="Kembali ke Konsol Operator" :href="route('internal.operator.home')" />
     @endif
     @if(auth()->user()->hasPermission('competitions.view') || \App\Support\CoreAccess::allows(auth()->user(), 'events', 'view', $match->competition->event_id))
-      <a class="inline-flex min-h-11 items-center text-midnight underline hover:text-muted" href="{{ route('internal.competitions.matches.index', $match->competition) }}">Kembali ke jadwal</a>
+      <x-ui.icon-button :icon="$hasOperatorAccess ? 'calendar' : 'arrow-left'" label="Kembali ke jadwal" :href="route('internal.competitions.matches.index', $match->competition)" />
+    @endif
+    @if($match->competition->sport->code !== 'volleyball')
+      <x-ui.button href="{{ route('internal.scores.operator', $match) }}" class="min-h-11 px-4 text-sm">
+        Input Match Summary (Live &amp; Offline)
+      </x-ui.button>
+      <x-ui.button variant="secondary" href="{{ route('internal.scores.summary.show', $match) }}" class="min-h-11 px-4 text-sm">
+        Metadata &amp; Finalisasi Summary
+      </x-ui.button>
+    @endif
+    @if($canExportSummary ?? false)
+      <x-ui.button variant="secondary" href="{{ route('internal.scores.summary.export', $match) }}" class="ml-auto min-h-11 px-4 text-sm">
+        <x-ui.icon name="file-text" />
+        <span>Unduh PDF Match Summary</span>
+      </x-ui.button>
     @endif
   </div>
 

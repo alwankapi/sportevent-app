@@ -30,6 +30,10 @@ Thumbs.db
 !.env.example
 !.env.production.example
 
+# Local development tunnels
+/start-tunnel.sh
+/stop-tunnel.sh
+
 # Local SQLite database dumps
 /bananusport_db
 /bananusportevent_dev

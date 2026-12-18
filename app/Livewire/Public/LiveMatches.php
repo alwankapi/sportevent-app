@@ -16,7 +16,7 @@ class LiveMatches extends Component
             ->with(['competition.event', 'competition.sport', 'homeTeam.team', 'awayTeam.team', 'venue.venue'])
             ->where('status', 'live')
             ->where('is_result_confirmed', false)
-            ->whereHas('competition.event', fn ($query) => $query->where('status', 'published'))
+            ->whereHas('competition', fn ($competition) => $competition->publiclyVisible())
             ->orderBy('starts_at')
             ->get();
 
