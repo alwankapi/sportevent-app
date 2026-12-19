@@ -54,9 +54,9 @@
     @endif
 
     @if($canOperate)
-      <a class="inline-flex min-h-11 items-center text-midnight underline hover:text-muted" href="{{ route('internal.scores.show', $match) }}">
-        Konsol Skor
-      </a>
+      <x-ui.button variant="secondary" :href="route('internal.scores.show', $match)">
+        <x-ui.icon name="whistle" /> Konsol Skor
+      </x-ui.button>
     @endif
 
     @if($canExportPdf)
@@ -160,8 +160,12 @@
 
   <nav aria-label="Langkah Match Summary" class="flex flex-wrap items-center gap-3 text-sm">
     @if($isFinished)
-      <a href="#metadata-heading" class="inline-flex min-h-11 items-center font-semibold underline">Periksa data pertandingan</a>
-      <a href="#events-review-heading" class="inline-flex min-h-11 items-center font-semibold underline">Periksa kejadian</a>
+      <x-ui.button variant="secondary" href="#metadata-heading">
+        <x-ui.icon name="clipboard-check" /> Periksa data pertandingan
+      </x-ui.button>
+      <x-ui.button variant="secondary" href="#events-review-heading">
+        <x-ui.icon name="list-ordered" /> Periksa kejadian
+      </x-ui.button>
       <x-ui.button href="#summary-lifecycle-heading">{{ $canFinalize && ! $latestFinal && ! $hasGoalMismatch ? 'Lanjut ke finalisasi' : 'Lihat status laporan' }}</x-ui.button>
     @else
       <p class="w-full text-muted">

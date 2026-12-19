@@ -159,6 +159,8 @@ class MatchScheduleFeatureTest extends TestCase
             ->assertOk()
             ->assertSee('G-01')
             ->assertSee('K-01')
+            ->assertDontSee('openCreator(@js(')
+            ->assertSee('aria-label="Lihat pertandingan yang perlu dilengkapi"', false)
             ->assertSee(route('internal.competitions.matches.index', [$competition, 'perlu_dilengkapi' => 1]).'#daftar-pertandingan', false);
 
         // Filter by stage
@@ -176,6 +178,7 @@ class MatchScheduleFeatureTest extends TestCase
         // Filter by needs_attention
         $this->actingAs($admin)->get(route('internal.competitions.matches.index', [$competition, 'perlu_dilengkapi' => 1]))
             ->assertOk()
+            ->assertSee('aria-label="Reset filter pertandingan"', false)
             ->assertSee('K-01')
             ->assertDontSee('G-01');
     }

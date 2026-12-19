@@ -44,6 +44,7 @@
   class="space-y-6"
   x-data="{
     creatorOpen: @js($openCreatorInitially),
+    hasMatches: @js($flowPlan['has_existing_matches']),
     mode: @js($creatorMode),
     showReadiness: @js($openReadinessInitially),
     init() {
@@ -110,10 +111,10 @@
       </div>
       <div class="flex flex-col bg-white p-5">
         <dt class="label">Perlu dilengkapi</dt>
-        <dd class="mt-2.5 flex items-baseline justify-between gap-2">
+        <dd class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
           <span class="display num text-3xl leading-none text-midnight sm:text-4xl">{{ $summary['needs_attention'] }}</span>
           @if($summary['needs_attention'] > 0)
-            <a href="{{ $baseUrl }}?perlu_dilengkapi=1#daftar-pertandingan" class="inline-flex min-h-11 items-center text-xs font-semibold text-midnight underline hover:text-muted">Lihat</a>
+            <x-ui.icon-button icon="eye" label="Lihat pertandingan yang perlu dilengkapi" href="{{ $baseUrl }}?perlu_dilengkapi=1#daftar-pertandingan" />
           @endif
         </dd>
       </div>
@@ -154,7 +155,7 @@
         @if($canUpdate)
           <x-ui.button
             type="button"
-            @click="openCreator(@js(! $flowPlan['has_existing_matches'] ? 'auto_flow' : null))"
+            @click="openCreator(hasMatches ? null : 'auto_flow')"
             x-bind:aria-expanded="creatorOpen.toString()"
             aria-controls="buat-jadwal"
             class="min-h-11 whitespace-nowrap px-4 text-sm"
@@ -319,14 +320,14 @@
               </div>
             </div>
           @elseif($item['action_url'])
-            <a href="{{ $item['action_url'] }}" class="group flex h-full flex-col items-start gap-2.5 rounded-[22px] border border-midnight/30 bg-white p-4 text-sm transition-colors hover:border-midnight hover:bg-page">
+            <a href="{{ $item['action_url'] }}" class="flex h-full flex-col items-start gap-2.5 rounded-[22px] border border-midnight/30 bg-white p-4 text-sm transition-colors hover:border-midnight hover:bg-page">
               <span class="inline-flex items-center gap-1 rounded-full bg-line-subtle px-2.5 py-0.5 text-xs font-semibold text-midnight"><span aria-hidden="true">!</span> Perlu dilengkapi</span>
               <span class="space-y-0.5">
                 <span class="block font-semibold text-midnight">{{ $item['label'] }}</span>
                 <span class="num block text-xs leading-relaxed text-muted">{{ $item['detail'] }}</span>
               </span>
-              <span class="mt-auto inline-flex items-center gap-1 text-xs font-semibold text-midnight underline group-hover:no-underline">
-                {{ $item['action_label'] }} <span aria-hidden="true">→</span>
+              <span class="mt-auto inline-flex items-center gap-2 text-xs font-semibold text-midnight">
+                {{ $item['action_label'] }} <x-ui.icon name="chevron-down" class="-rotate-90" />
               </span>
             </a>
           @else
@@ -434,11 +435,12 @@
 
       <div class="p-5 sm:p-6">
         @if(! $hasActiveRuleSet)
-          <p class="mb-5 rounded-xl border border-midnight/30 bg-page p-3.5 text-sm text-midnight">
-            Belum ada versi aturan aktif.
-            <a href="{{ route('internal.competitions.rules.index', $competition) }}#ruleset-form-heading" class="font-semibold underline">Buat atau aktifkan aturan</a>
-            terlebih dahulu sebelum menjadwalkan pertandingan.
-          </p>
+          <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-midnight/30 bg-page p-3.5 text-sm text-midnight">
+            <p>Belum ada versi aturan aktif. Aktifkan aturan sebelum menjadwalkan pertandingan.</p>
+            <x-ui.button variant="secondary" href="{{ route('internal.competitions.rules.index', $competition) }}#ruleset-form-heading">
+              <x-ui.icon name="sliders" /> Buat atau aktifkan aturan
+            </x-ui.button>
+          </div>
         @endif
 
         {{-- Mode 1: ALUR OTOMATIS (Cukup satu kali buat mulai dari tahap sampai Final & Juara) --}}
@@ -849,11 +851,12 @@
         @endphp
         <div class="space-y-4" x-show="mode === 'knockout'" @if($creatorMode !== 'knockout') x-cloak @endif x-data="{ sourceMode: @js($knockoutSourceMode) }">
           @if($knockoutStages->isEmpty())
-            <p class="rounded-xl border border-midnight/30 bg-page p-3.5 text-sm text-midnight">
-              Belum ada tahap knockout.
-              <a href="{{ route('internal.competitions.structure', $competition) }}#stages-heading" class="font-semibold underline">Tambah tahap bertipe knockout</a>
-              di struktur kompetisi.
-            </p>
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-midnight/30 bg-page p-3.5 text-sm text-midnight">
+              <p>Belum ada tahap knockout di struktur kompetisi.</p>
+              <x-ui.button variant="secondary" href="{{ route('internal.competitions.structure', $competition) }}#stages-heading">
+                <x-ui.icon name="plus" /> Tambah tahap bertipe knockout
+              </x-ui.button>
+            </div>
           @endif
 
           <div class="flex flex-wrap gap-2">
@@ -1055,7 +1058,7 @@
       @if($brackets->isEmpty())
         <x-ui.empty-state title="Bracket belum dibuat" text="Gunakan tombol Buat alur otomatis untuk membangun penyisihan hingga Final sekaligus, atau bangun bracket secara manual.">
           @if($canUpdate)
-            <x-ui.button type="button" @click="openCreator(@js(! $flowPlan['has_existing_matches'] ? 'auto_flow' : 'knockout'))">
+            <x-ui.button type="button" @click="openCreator(hasMatches ? 'knockout' : 'auto_flow')">
               {{ ! $flowPlan['has_existing_matches'] ? 'Buat alur otomatis' : 'Bangun bracket' }}
             </x-ui.button>
           @endif
@@ -1093,6 +1096,7 @@
               :timezone-suffix="$timezoneSuffix"
               :match-url="fn ($match) => route('internal.scores.show', $match)"
               match-url-label="Konsol Skor"
+              match-url-icon="whistle"
               :secondary-url="$canUpdate ? fn ($match) => route('internal.competitions.matches.index', [$competition, 'tahap' => $match->stage_id]).'#pertandingan-'.$match->id : null"
               secondary-url-label="Atur jadwal"
               :label="'Bracket '.$bracket['label']" />
@@ -1140,7 +1144,7 @@
         <div class="flex gap-2">
           <x-ui.button variant="secondary" type="submit" class="min-h-12 px-5 text-sm">Terapkan</x-ui.button>
           @if($hasActiveFilter)
-            <a href="{{ $baseUrl }}#daftar-pertandingan" class="inline-flex min-h-12 items-center px-2 text-sm font-semibold text-midnight underline hover:text-muted">Reset</a>
+            <x-ui.icon-button icon="rotate-ccw" label="Reset filter pertandingan" href="{{ $baseUrl }}#daftar-pertandingan" class="self-center" />
           @endif
         </div>
       </form>

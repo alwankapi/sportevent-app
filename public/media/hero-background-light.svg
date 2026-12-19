@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true">
+  <defs>
+    <filter id="grain-light" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".82" numOctaves="3" stitchTiles="stitch" seed="17"/>
+      <feColorMatrix type="matrix" values="2 0 0 0 -.5
+                                           2 0 0 0 -.5
+                                           2 0 0 0 -.5
+                                           0 0 0 0 1"/>
+    </filter>
+    <pattern id="paper-light" width="192" height="192" patternUnits="userSpaceOnUse">
+      <rect width="192" height="192" filter="url(#grain-light)"/>
+    </pattern>
+  </defs>
+
+  <rect width="100%" height="100%" fill="#fdfdfd"/>
+  <g fill="#a9a9a9">
+    <svg width="100%" height="100%" viewBox="0 0 480 700" preserveAspectRatio="xMaxYMin meet">
+      <path d="M443-8 C428 59 410 127 403 187 Q400 208 412 190 C431 153 457 78 487 17 L487-8Z"/>
+      <path d="M488 175 C443 214 395 259 364 289 C356 298 364 305 373 300 Q418 274 488 229Z"/>
+    </svg>
+    <svg width="100%" height="100%" viewBox="0 153 480 700" preserveAspectRatio="xMinYMax meet">
+      <circle cx="91.5" cy="610.5" r="27.5"/>
+      <path d="M-6 640 C48 646 92 666 91.5 708 C91 734 74 749 54 762 L-6 800 V736 C14 717 29 704 29 688 C29 673 16 664-6 657Z"/>
+      <path d="M33.5 775.5 L79 816 Q104 838 78 858 H10 C30 847 28 832-5 821Z"/>
+    </svg>
+  </g>
+  <rect width="100%" height="100%" fill="url(#paper-light)" opacity=".065"/>
+</svg>

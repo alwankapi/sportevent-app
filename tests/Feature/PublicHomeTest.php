@@ -24,6 +24,13 @@ class PublicHomeTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_home_renders_a_complete_headline_without_javascript_and_a_pause_control(): void
+    {
+        $this->get(route('public.home'))
+            ->assertOk()
+            ->assertSeeTextInOrder(['Satu platform', 'semua kompetisi', 'Jelajahi Event', 'Jeda animasi']);
+    }
+
     public function test_public_layout_lists_open_competitions_for_registration(): void
     {
         $event = Event::factory()->create([

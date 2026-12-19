@@ -9,6 +9,7 @@
     timezoneSuffix    string              mis. "WIB"
     matchUrl          ?Closure            fn (MatchGame) => string|null, tautan aksi utama per laga (opsional)
     matchUrlLabel     string              label tautan aksi utama
+    matchUrlIcon      ?string             ikon aksi utama sebagai pengganti garis bawah
     secondaryUrl      ?Closure            fn (MatchGame) => string|null, tautan aksi tambahan per laga (opsional)
     secondaryUrlLabel string              label tautan aksi tambahan
     headingTag        string              level heading untuk nama ronde (h3 atau h4)
@@ -22,6 +23,7 @@
   'timezoneSuffix' => 'WIB',
   'matchUrl' => null,
   'matchUrlLabel' => 'Buka pertandingan',
+  'matchUrlIcon' => null,
   'secondaryUrl' => null,
   'secondaryUrlLabel' => 'Atur jadwal',
   'headingTag' => 'h4',
@@ -30,6 +32,8 @@
 ])
 @php
   $totalRounds = $rounds->count();
+  $matchLinkClass = 'inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-xs font-semibold text-midnight transition-colors ' .
+      ($matchUrlIcon ? 'border border-line bg-white hover:bg-line-subtle' : 'underline decoration-line underline-offset-4 hover:decoration-midnight');
 @endphp
 <div {{ $attributes->class('bracket') }} data-bracket>
   <nav hidden data-bracket-navigation class="mb-4 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-line bg-page p-1" aria-label="Ronde {{ $label }}">
@@ -196,7 +200,10 @@
                               <a href="{{ $extraUrl }}" class="inline-flex min-h-11 items-center rounded-full px-2 text-xs font-semibold text-muted transition-colors hover:text-midnight">{{ $secondaryUrlLabel }}<span class="visually-hidden"> {{ $match->match_number }}</span></a>
                             @endif
                             @if($actionUrl)
-                              <a href="{{ $actionUrl }}" class="inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-xs font-semibold text-midnight underline decoration-line underline-offset-4 transition-colors hover:decoration-midnight">{{ $matchUrlLabel }}<span class="visually-hidden"> {{ $match->match_number }}</span></a>
+                              <a href="{{ $actionUrl }}" class="{{ $matchLinkClass }}">
+                                @if($matchUrlIcon)<x-ui.icon :name="$matchUrlIcon" />@endif
+                                {{ $matchUrlLabel }}<span class="visually-hidden"> {{ $match->match_number }}</span>
+                              </a>
                             @endif
                           </div>
                         @endif
@@ -322,7 +329,10 @@
                               <a href="{{ $tpExtraUrl }}" class="inline-flex min-h-11 items-center rounded-full px-2 text-xs font-semibold text-muted transition-colors hover:text-midnight">{{ $secondaryUrlLabel }}<span class="visually-hidden"> {{ $tp->match_number }}</span></a>
                             @endif
                             @if($tpActionUrl)
-                              <a href="{{ $tpActionUrl }}" class="inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-xs font-semibold text-midnight underline decoration-line underline-offset-4 transition-colors hover:decoration-midnight">{{ $matchUrlLabel }}<span class="visually-hidden"> {{ $tp->match_number }}</span></a>
+                              <a href="{{ $tpActionUrl }}" class="{{ $matchLinkClass }}">
+                                @if($matchUrlIcon)<x-ui.icon :name="$matchUrlIcon" />@endif
+                                {{ $matchUrlLabel }}<span class="visually-hidden"> {{ $tp->match_number }}</span>
+                              </a>
                             @endif
                           </div>
                         @endif

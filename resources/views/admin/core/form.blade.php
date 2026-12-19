@@ -49,9 +49,13 @@
   @if($errors->any())
     <div data-form-errors tabindex="-1" role="alert" class="rounded-card border border-danger/30 bg-danger/10 p-5">
       <h2 class="text-sm font-bold text-danger">Periksa isian berikut</h2>
-      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-danger">
+      <ul class="mt-2 space-y-1 text-sm text-danger">
         @foreach($errors->messages() as $field => $messages)
-          <li><a class="underline" href="#{{ $field }}">{{ $messages[0] }}</a></li>
+          <li>
+            <a class="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 font-medium hover:bg-danger/10" href="#{{ $field }}">
+              <x-ui.icon name="edit" /> {{ $messages[0] }}
+            </a>
+          </li>
         @endforeach
       </ul>
     </div>

@@ -3,10 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\MatchGame;
-use App\Models\MatchUserAssignment;
 use App\Support\AdminEventContext;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class OperatorHomeController extends Controller
@@ -18,56 +17,44 @@ class OperatorHomeController extends Controller
 
         $hasGlobalMatchAccess = $user->hasPermission('matches.score.update') || $user->hasPermission('match_lineups.view');
 
-        if ($hasGlobalMatchAccess) {
-            $activeEventId = AdminEventContext::activeEventId($user);
-            $matches = MatchGame::query()
-                ->with(['competition.event', 'competition.sport', 'homeTeam.team', 'awayTeam.team', 'venue.venue'])
-                ->when($activeEventId !== null, fn ($query) => $query->whereHas('competition', fn ($comp) => $comp->where('event_id', $activeEventId)))
-                ->orderByRaw("CASE status WHEN 'live' THEN 0 WHEN 'break' THEN 1 WHEN 'scheduled' THEN 2 ELSE 3 END")
-                ->orderBy('starts_at')
-                ->limit(30)
-                ->get();
+        $showHistory = $request->query('tampilan') === 'riwayat';
+        $activeEventId = AdminEventContext::activeEventId($user);
+        $history = fn (Builder $query) => $query->whereIn('status', ['finished', 'cancelled'])
+            ->orWhereRelation('competition', 'status', 'archived')
+            ->orWhereRelation('competition.event', 'status', 'archived');
 
-            $matchPermissions = collect();
-        } else {
-            /** @var Collection<int, MatchUserAssignment> $assignments */
-            $assignments = MatchUserAssignment::query()
-                ->with([
-                    'role.permissions',
-                    'match.competition.event',
-                    'match.competition.sport',
-                    'match.homeTeam.team',
-                    'match.awayTeam.team',
-                    'match.venue.venue',
-                ])
+        $query = MatchGame::query()
+            ->with(['competition.event', 'competition.sport', 'homeTeam.team', 'awayTeam.team', 'venue.venue'])
+            ->when($activeEventId !== null, fn ($query) => $query->whereRelation('competition', 'event_id', $activeEventId));
+
+        if (! $hasGlobalMatchAccess) {
+            $query->withWhereHas('assignments', fn ($assignments) => $assignments
                 ->where('user_id', $user->id)
                 ->where('status', 'active')
-                ->whereHas('role', fn ($query) => $query->where('scope', 'match'))
-                ->get();
-
-            $matches = $assignments
-                ->pluck('match')
-                ->filter()
-                ->unique('id')
-                ->sortBy(fn (MatchGame $match): array => [
-                    match ($match->status) {
-                        'live' => 0,
-                        'break' => 1,
-                        'scheduled' => 2,
-                        default => 3,
-                    },
-                    $match->starts_at?->timestamp ?? PHP_INT_MAX,
-                ])
-                ->values();
-
-            $matchPermissions = $assignments
-                ->groupBy('match_id')
-                ->map(fn (Collection $rows) => $rows->flatMap(fn (MatchUserAssignment $row) => $row->role?->permissions?->pluck('code') ?? collect())->unique()->values());
+                ->whereRelation('role', 'scope', 'match')
+                ->with('role.permissions'));
         }
+
+        if ($showHistory) {
+            $query->where($history);
+        } else {
+            $query->whereNot($history)
+                ->orderByRaw("CASE status WHEN 'live' THEN 0 WHEN 'break' THEN 1 WHEN 'scheduled' THEN 2 ELSE 3 END");
+        }
+
+        $matches = $query->orderByRaw('starts_at IS NULL')
+            ->orderBy('starts_at', $showHistory ? 'desc' : 'asc')
+            ->orderBy('id', $showHistory ? 'desc' : 'asc')
+            ->get();
+
+        $matchPermissions = $hasGlobalMatchAccess ? collect() : $matches->mapWithKeys(fn (MatchGame $match) => [
+            $match->id => $match->assignments->flatMap(fn ($assignment) => $assignment->role->permissions->pluck('code')),
+        ]);
 
         return view('admin.operator.home', [
             'title' => 'Konsol Operator',
-            'matches' => $matches,
+            'showHistory' => $showHistory,
+            'matchesByEvent' => $matches->groupBy(['competition.event_id', 'competition_id']),
             'hasGlobalMatchAccess' => $hasGlobalMatchAccess,
             'matchPermissions' => $matchPermissions,
         ]);

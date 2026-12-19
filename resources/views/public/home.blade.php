@@ -2,20 +2,47 @@
 <x-layouts.public title="Beranda">
   <x-slot:hero>
     <div class="on-dark mx-auto max-w-300 overflow-x-clip px-5 pb-20 pt-12 text-white lg:pb-24 lg:pt-14">
-      <div class="motion-hero max-w-240" x-data="{ 
-        words: ['semua kompetisi', 'setiap turnamen', 'semua pertandingan', 'setiap championship'],
-        current: 0
-      }" x-init="setInterval(() => { current = (current + 1) % words.length }, 2500)">
+      @php($phrases = ['semua kompetisi', 'setiap turnamen', 'setiap laga', 'semua cabang'])
+      <div class="home-hero max-w-240" x-data="{
+        current: 0,
+        previous: null,
+        paused: false,
+        init() {
+          const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+          this.timer = setInterval(() => {
+            if (this.paused || reducedMotion.matches || document.hidden) return;
+            this.previous = this.current;
+            this.current = (this.current + 1) % {{ count($phrases) }};
+          }, 3000);
+        },
+        destroy() { clearInterval(this.timer); }
+      }">
         <p class="label text-lime!">Platform manajemen event olahraga</p>
-        <h1 class="display mt-5 text-[clamp(40px,10.5vw,112px)]">Satu platform<br><span class="text-lime relative inline-block max-w-full">
-          <span class="invisible">setiap championship</span>
-          <template x-for="(word, index) in words" :key="index">
-            <span x-show="current === index" x-transition:enter="transition ease-out duration-500" x-transition:enter-start="opacity-0 -translate-x-4" x-transition:enter-end="opacity-100 translate-x-0" x-transition:leave="transition ease-in duration-300" x-transition:leave-start="opacity-100 translate-x-0" x-transition:leave-end="opacity-0 translate-x-4" x-text="word" class="absolute inset-0"></span>
-          </template>
-        </span></h1>
+        <h1 class="display mt-5 text-[clamp(36px,10.5vw,112px)]">
+          <span class="block overflow-clip"><span class="block home-hero-title">Satu platform</span></span>
+          <span class="sr-only">{{ $phrases[0] }}</span>
+          <span class="home-hero-phrases grid overflow-clip text-lime" aria-hidden="true">
+            @foreach ($phrases as $index => $phrase)
+              <span class="col-start-1 row-start-1 flex" @if ($loop->first) data-position="current" @endif
+                x-bind:data-position="current === {{ $index }} ? 'current' : previous === {{ $index }} ? 'previous' : null">
+                @if ($loop->first)
+                  @foreach (mb_str_split($phrase) as $letter)
+                    <span class="whitespace-pre" style="--letter: {{ $loop->index }}">{{ $letter }}</span>
+                  @endforeach
+                @else
+                  {{ $phrase }}
+                @endif
+              </span>
+            @endforeach
+          </span>
+        </h1>
         <p class="mt-6 max-w-120 text-[17px] leading-relaxed text-on-dark-muted">#From Concept to Champion Event.</p>
         <div class="mt-8 flex flex-wrap gap-3">
           <x-ui.button href="{{ route('public.event') }}" wire:navigate>Jelajahi Event</x-ui.button>
+          <x-ui.button variant="ghost" class="motion-reduce:hidden" x-cloak x-on:click="paused = !paused">
+            <span x-show="!paused">Jeda animasi</span>
+            <span x-show="paused">Lanjutkan animasi</span>
+          </x-ui.button>
         </div>
       </div>
     </div>

@@ -6,9 +6,10 @@
       <p class="label">Manajemen Turnamen</p>
       <h1 class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ request()->boolean('archived') ? 'Arsip Kompetisi' : $title }}</h1>
       <p class="mt-2 text-sm text-muted">{{ request()->boolean('archived') ? 'Kompetisi yang diarsipkan tidak tampil di halaman publik.' : 'Kelola struktur grup/tahap, jadwal pertandingan, bracket, dan status setiap kompetisi.' }}</p>
-      <a class="inline-flex min-h-11 items-center text-sm font-semibold underline" href="{{ route('internal.competitions.index', request()->boolean('archived') ? [] : ['archived' => 1]) }}">
+      <x-ui.button variant="secondary" class="mt-3" :href="route('internal.competitions.index', request()->boolean('archived') ? [] : ['archived' => 1])">
+        <x-ui.icon :name="request()->boolean('archived') ? 'arrow-left' : 'archive'" />
         {{ request()->boolean('archived') ? 'Kembali ke daftar kompetisi' : 'Lihat arsip kompetisi' }}
-      </a>
+      </x-ui.button>
     </div>
     @if(\App\Support\CompetitionAccess::allowsAny(auth()->user(), 'create'))
       <x-ui.button href="{{ route('internal.competitions.create') }}" class="min-h-11 px-5 text-sm">+ Tambah Kompetisi</x-ui.button>

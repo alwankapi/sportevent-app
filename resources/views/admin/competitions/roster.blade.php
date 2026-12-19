@@ -206,7 +206,9 @@
             <p class="mt-1 text-sm text-muted">
               Tim yang disetujui lewat
               @if($canViewRegistrations)
-                <a href="{{ route('internal.registration-submissions.index') }}" class="font-semibold text-midnight underline hover:text-muted">Pendaftaran Tim</a>
+                <a href="{{ route('internal.registration-submissions.index') }}" class="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 align-middle font-semibold text-midnight hover:bg-line-subtle">
+                  <x-ui.icon name="clipboard-check" /> Pendaftaran Tim
+                </a>
               @else
                 Pendaftaran Tim
               @endif

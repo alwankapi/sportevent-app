@@ -6,7 +6,9 @@
     <x-ui.icon-button icon="arrow-left" label="Kembali ke penugasan" :href="$endpoints['operatorHome']" />
     <div class="flex items-center gap-3">
       @if(! $isVolleyball)
-        <a class="inline-flex min-h-11 items-center underline hover:text-muted" href="{{ route('internal.scores.summary.show', $match) }}">Data &amp; laporan</a>
+        <x-ui.button variant="secondary" :href="route('internal.scores.summary.show', $match)">
+          <x-ui.icon name="file-text" /> Data &amp; laporan
+        </x-ui.button>
       @endif
       <x-ui.action-menu id="match-tools" label="Menu pertandingan">
         <a href="{{ $endpoints['scoreConsole'] }}">Konsol Skor &amp; Status</a>
@@ -55,8 +57,9 @@
           <span x-text="isOnline ? 'Terhubung' : 'Tanpa koneksi'" class="font-semibold"></span>
           <span x-show="!queue.length" class="text-success">Tersimpan</span>
           <span x-show="pendingQueueCount" class="num">Menunggu sinkron (<span x-text="pendingQueueCount"></span>)</span>
-          <a x-show="failedQueueCount" href="#timeline-list-heading" class="inline-flex min-h-11 items-center font-semibold text-danger underline">
-            Gagal (<span x-text="failedQueueCount"></span>) · Periksa riwayat
+          <a x-show="failedQueueCount" href="#timeline-list-heading" class="inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-semibold text-danger hover:bg-danger/10">
+            <x-ui.icon name="alert-triangle" />
+            <span>Gagal (<span x-text="failedQueueCount"></span>) · Periksa riwayat</span>
           </a>
         </div>
         <div x-show="isOnline" class="flex flex-wrap gap-2">
@@ -170,7 +173,9 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <p class="font-semibold">Periksa Susunan Pemain (DSP)</p>
               @if($canViewDsp)
-                <a x-show="lineupsReady && preparing" href="{{ $endpoints['dsp'] }}" class="inline-flex min-h-11 items-center font-semibold underline">Lihat DSP</a>
+                <x-ui.button variant="ghost" x-show="lineupsReady && preparing" :href="$endpoints['dsp']">
+                  <x-ui.icon name="users" /> Lihat DSP
+                </x-ui.button>
               @endif
             </div>
             @foreach(['home' => 'Kandang', 'away' => 'Tandang'] as $side => $label)
@@ -210,7 +215,11 @@
       </section>
 
       <section x-show="canRecord" class="rounded-card border border-line bg-white p-4 sm:p-6" aria-labelledby="quick-input-heading">
-        <button type="button" x-show="readyForReview" @click="lateEntryOpen = !lateEntryOpen" :aria-expanded="lateEntryOpen" aria-controls="event-input" class="min-h-11 font-semibold underline" x-text="lateEntryOpen ? 'Tutup formulir kejadian' : 'Catat kejadian yang terlewat'"></button>
+        <x-ui.button variant="secondary" x-show="readyForReview" @click="lateEntryOpen = !lateEntryOpen" ::aria-expanded="lateEntryOpen" aria-controls="event-input">
+          <x-ui.icon name="plus" x-show="!lateEntryOpen" />
+          <x-ui.icon name="x" x-show="lateEntryOpen" />
+          <span x-text="lateEntryOpen ? 'Tutup formulir kejadian' : 'Catat kejadian yang terlewat'"></span>
+        </x-ui.button>
         <div id="event-input" x-show="!readyForReview || lateEntryOpen">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -482,7 +491,9 @@
         </div>
         <p x-show="actionError" role="alert" class="mt-3 text-sm font-semibold text-danger" x-text="actionError"></p>
         <p x-show="actionMessage" role="status" class="mt-3 text-sm font-semibold text-success" x-text="actionMessage"></p>
-        <a x-show="failedQueueCount" href="#timeline-list-heading" class="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-danger underline">Ada kejadian gagal dikirim. Periksa riwayat.</a>
+        <a x-show="failedQueueCount" href="#timeline-list-heading" class="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-danger hover:bg-danger/10">
+          <x-ui.icon name="alert-triangle" /> Ada kejadian gagal dikirim. Periksa riwayat.
+        </a>
       </section>
 
       {{-- Status sesudah pertandingan dikunci --}}

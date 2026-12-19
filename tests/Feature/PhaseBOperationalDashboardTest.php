@@ -257,9 +257,90 @@ class PhaseBOperationalDashboardTest extends TestCase
         $this->get(route('internal.scores.show', $second['match']))->assertForbidden();
         $this->get('/admin')->assertForbidden();
 
+        $first['match']->update(['status' => 'finished']);
+        $second['match']->update(['status' => 'cancelled']);
+        $this->get(route('internal.operator.home'))
+            ->assertOk()
+            ->assertSeeText('Tidak ada pertandingan aktif')
+            ->assertDontSeeText('Rajawali FC');
+        $this->get(route('internal.operator.home', ['tampilan' => 'riwayat']))
+            ->assertOk()
+            ->assertSeeText('Rajawali FC')
+            ->assertSee(route('internal.scores.show', $first['match']), false)
+            ->assertDontSeeText('Kijang FC');
+
         // Revocation immediately blocks operator home
         $assignment->update(['status' => 'revoked']);
         $this->get(route('internal.operator.home'))->assertForbidden();
+    }
+
+    public function test_operator_home_groups_matches_by_event_and_competition_beyond_the_first_thirty(): void
+    {
+        $first = $this->createEventWithMatch('Piala Utara', 'Elang', 'Garuda', 'live');
+        $second = $this->createEventWithMatch('Piala Selatan', 'Singa', 'Harimau', 'break');
+        $otherCompetition = Competition::factory()->for($first['event'])->create(['name' => 'Junior']);
+        MatchGame::factory()->for($otherCompetition)->create(['match_number' => 'JR-01', 'status' => 'postponed']);
+        MatchGame::factory()->for($first['competition'])->count(29)->create();
+
+        $this->actingAs($this->createSuperAdmin())
+            ->get(route('internal.operator.home'))
+            ->assertOk()
+            ->assertSeeTextInOrder([
+                'Piala Utara', 'Kompetisi Piala Utara', '30 pertandingan', 'Elang',
+                'Junior', '1 pertandingan', 'JR-01', 'Piala Selatan', 'Kompetisi Piala Selatan', 'Singa',
+            ]);
+
+        $this->withSession([AdminEventContext::SESSION_KEY => $second['event']->id])
+            ->get(route('internal.operator.home'))
+            ->assertOk()
+            ->assertSeeText('Singa')
+            ->assertDontSeeText('Kompetisi Piala Utara')
+            ->assertDontSeeText('Junior');
+    }
+
+    public function test_operator_home_separates_history_by_event_and_returns_reopened_matches_to_active(): void
+    {
+        $first = $this->createEventWithMatch('Piala Barat', 'Merpati', 'Badak', 'finished');
+        $this->createEventWithMatch('Piala Timur', 'Macan', 'Kancil', 'cancelled');
+        $active = route('internal.operator.home');
+        $history = route('internal.operator.home', ['tampilan' => 'riwayat']);
+
+        $this->actingAs($this->createSuperAdmin())->get($active)
+            ->assertOk()
+            ->assertSee($history, false)
+            ->assertSeeText('Tidak ada pertandingan aktif')
+            ->assertDontSeeText('Kompetisi Piala Barat')
+            ->assertDontSeeText('Kompetisi Piala Timur');
+        $this->get($history)->assertOk()->assertSeeText('Merpati')->assertSeeText('Macan');
+
+        $this->withSession([AdminEventContext::SESSION_KEY => $first['event']->id])
+            ->get($history)->assertOk()->assertSeeText('Merpati')->assertDontSeeText('Macan');
+        $first['match']->update(['status' => 'live']);
+        $this->get($active)->assertOk()->assertSeeText('Merpati');
+        $this->get($history)->assertOk()->assertSeeText('Belum ada riwayat pertandingan');
+    }
+
+    public function test_operator_home_only_shows_archived_groups_in_history(): void
+    {
+        $current = $this->createEventWithMatch('Piala Kota', 'Kuda', 'Gajah', 'suspended');
+        $old = $this->createEventWithMatch('Piala Lama', 'Banteng', 'Rusa', 'scheduled');
+        $old['event']->update(['status' => 'archived']);
+        MatchGame::factory()->for($current['competition'])->create([
+            'match_number' => 'KOTA-01', 'status' => 'finished', 'starts_at' => now()->subDay(),
+        ]);
+        $archived = Competition::factory()->for($current['event'])->create(['status' => 'archived', 'name' => 'Junior']);
+        MatchGame::factory()->for($archived)->create(['match_number' => 'JR-02']);
+
+        $this->actingAs($this->createSuperAdmin())->get(route('internal.operator.home'))
+            ->assertOk()
+            ->assertSeeText('Kuda')
+            ->assertDontSeeText('KOTA-01')
+            ->assertDontSeeText('Banteng')
+            ->assertDontSeeText('JR-02');
+        $this->get(route('internal.operator.home', ['tampilan' => 'riwayat']))
+            ->assertOk()
+            ->assertDontSeeText('Kuda')
+            ->assertSeeTextInOrder(['Diarsipkan', 'Banteng', 'KOTA-01', 'Junior', 'Diarsipkan', 'JR-02']);
     }
 
     public function test_user_without_operator_access_is_denied_operator_home(): void

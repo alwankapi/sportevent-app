@@ -55,7 +55,9 @@
           <p class="label">Tinjauan peserta</p>
           <h2 id="pending-heading" class="mt-1 text-lg font-semibold text-midnight">Pendaftaran menunggu review</h2>
         </div>
-        <a href="{{ route('internal.registration-submissions.index') }}" class="text-sm font-semibold text-midnight underline hover:text-muted">Semua pengajuan</a>
+        <x-ui.button variant="secondary" :href="route('internal.registration-submissions.index')">
+          <x-ui.icon name="clipboard-check" /> Semua pengajuan
+        </x-ui.button>
       </div>
 
       @if($pendingSubmissions->isEmpty())
@@ -88,7 +90,9 @@
           <h2 id="matches-heading" class="mt-1 text-lg font-semibold text-midnight">Pertandingan aktif &amp; terdekat</h2>
         </div>
         @if(\App\Support\AdminEventContext::hasOperatorAccess(auth()->user()))
-          <a href="{{ route('internal.operator.home') }}" class="text-sm font-semibold text-midnight underline hover:text-muted">Buka konsol operator</a>
+          <x-ui.button variant="secondary" :href="route('internal.operator.home')">
+            <x-ui.icon name="whistle" /> Buka konsol operator
+          </x-ui.button>
         @endif
       </div>
 
