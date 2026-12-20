@@ -1,16 +1,16 @@
 {{-- Dikirim controller: $liveMatch (nullable), $featuredEvents, $upcoming, $standings --}}
 <x-layouts.public title="Beranda">
   <x-slot:hero>
-    <div class="on-dark mx-auto max-w-300 overflow-x-clip px-5 pb-20 pt-12 text-white lg:pb-24 lg:pt-14">
+    <div class="on-dark relative isolate overflow-x-clip pb-20 pt-12 text-white lg:pb-24 lg:pt-14">
+      <img src="{{ asset('media/hero-background.svg') }}" alt="" class="absolute inset-0 -z-10 h-full w-full opacity-50">
       @php($phrases = ['semua kompetisi', 'setiap turnamen', 'setiap laga', 'semua cabang'])
-      <div class="home-hero max-w-240" x-data="{
+      <div class="home-hero mx-auto max-w-300 px-5" x-data="{
         current: 0,
         previous: null,
-        paused: false,
         init() {
           const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
           this.timer = setInterval(() => {
-            if (this.paused || reducedMotion.matches || document.hidden) return;
+            if (reducedMotion.matches || document.hidden) return;
             this.previous = this.current;
             this.current = (this.current + 1) % {{ count($phrases) }};
           }, 3000);
@@ -37,12 +37,8 @@
           </span>
         </h1>
         <p class="mt-6 max-w-120 text-[17px] leading-relaxed text-on-dark-muted">#From Concept to Champion Event.</p>
-        <div class="mt-8 flex flex-wrap gap-3">
+        <div class="mt-8 flex">
           <x-ui.button href="{{ route('public.event') }}" wire:navigate>Jelajahi Event</x-ui.button>
-          <x-ui.button variant="ghost" class="motion-reduce:hidden" x-cloak x-on:click="paused = !paused">
-            <span x-show="!paused">Jeda animasi</span>
-            <span x-show="paused">Lanjutkan animasi</span>
-          </x-ui.button>
         </div>
       </div>
     </div>

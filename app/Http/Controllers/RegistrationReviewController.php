@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Competition;
 use App\Models\CompetitionRoster;
 use App\Models\EventUserAssignment;
 use App\Models\Player;
@@ -20,24 +21,66 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RegistrationReviewController extends Controller
 {
+    private const STATUSES = ['pending' => 'Menunggu tinjauan', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'];
+
     public function index(Request $request): View
     {
-        abort_unless($request->user()->hasPermission('registrations.view') || $this->assignments($request, 'view')->exists(), 403);
+        $canViewAll = $request->user()->hasPermission('registrations.view');
+        abort_unless($canViewAll || $this->assignments($request, 'view')->exists(), 403);
+
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:160'],
+            'competition_id' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', 'string', 'in:'.implode(',', array_keys(self::STATUSES))],
+            'page' => ['sometimes', 'integer', 'min:1'],
+        ], [
+            'q.*' => 'Masukkan nama tim maksimal 160 karakter.',
+            'competition_id.*' => 'Pilih kompetisi dari daftar.',
+            'status.*' => 'Pilih status dari daftar.',
+            'page.*' => 'Nomor halaman tidak valid.',
+        ]);
 
         $activeEventId = AdminEventContext::activeEventId($request->user());
-
-        $submissions = TeamRegistrationSubmission::query()
-            ->with(['competition.event', 'players'])
-            ->when($activeEventId !== null, fn ($query) => $query->whereHas('competition', fn ($comp) => $comp->where('event_id', $activeEventId)))
-            ->whereHas('competition.event', function ($query) use ($request): void {
-                if (! $request->user()->hasPermission('registrations.view')) {
-                    $query->whereIn('id', $this->assignments($request, 'view')->select('event_id'));
+        $query = TeamRegistrationSubmission::query()
+            ->whereHas('competition.event', function (Builder $events) use ($request, $activeEventId, $canViewAll): void {
+                if ($activeEventId !== null) {
+                    $events->whereKey($activeEventId);
                 }
-            })
-            ->orderByDesc('submitted_at')
-            ->paginate(25);
+                if (! $canViewAll) {
+                    $events->whereIn('id', $this->assignments($request, 'view')->select('event_id'));
+                }
+            });
 
-        return view('admin.registrations.index', ['title' => 'Pengajuan pendaftaran', 'submissions' => $submissions]);
+        $competitions = Competition::query()
+            ->whereIn('id', (clone $query)->select('competition_id'))
+            ->with('event:id,name')->orderBy('name')->get(['id', 'name', 'event_id']);
+
+        if ($request->filled('competition_id')) {
+            $query->where('competition_id', $filters['competition_id']);
+        }
+        if ($request->filled('q')) {
+            $query->whereLike('team_name', '%'.$filters['q'].'%');
+        }
+
+        $counts = (clone $query)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $total = $counts->sum();
+        if ($request->filled('status')) {
+            $query->where('status', $filters['status']);
+            $total = $counts->get($filters['status'], 0);
+        }
+
+        $submissions = $query->with('competition.event')->withCount('players')
+            ->orderByDesc('submitted_at')->orderByDesc('id')
+            ->paginate(25, total: $total)->appends($filters);
+
+        return view('admin.registrations.index', [
+            'title' => 'Pendaftaran Tim',
+            'statuses' => self::STATUSES,
+            'counts' => $counts,
+            'competitions' => $competitions,
+            'filters' => $filters,
+            'submissions' => $submissions,
+        ]);
     }
 
     public function show(Request $request, TeamRegistrationSubmission $submission): View
@@ -46,7 +89,8 @@ class RegistrationReviewController extends Controller
         $submission->load(['competition.event', 'players', 'approvedTeamCompetition.team']);
 
         return view('admin.registrations.show', [
-            'title' => 'Detail pengajuan pendaftaran',
+            'title' => $submission->team_name.' · Pendaftaran Tim',
+            'statuses' => self::STATUSES,
             'submission' => $submission,
             'canReview' => $this->allowsSubmission($request, $submission, 'review'),
         ]);

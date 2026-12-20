@@ -1,56 +1,64 @@
 @extends('layouts.admin')
 @section('content')
 <div class="space-y-6">
-  <x-ui.icon-button icon="arrow-left" label="Kembali ke pengajuan pendaftaran" :href="route('internal.registration-submissions.index')" />
-
-  <div>
-    <p class="label">{{ $submission->competition->event->name }} · {{ $submission->competition->name }}</p>
-    <h1 class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ $title }}</h1>
-  </div>
+  @php($event = $submission->competition->event)
+  @php($timezone = $event->timezone ?: 'Asia/Jakarta')
+  <x-ui.button variant="secondary" :href="route('internal.registration-submissions.index', request()->only(['q', 'competition_id', 'status', 'page']))">
+    <x-ui.icon name="arrow-left" /> Pendaftaran Tim
+  </x-ui.button>
 
   @if(session('status'))
     <p role="status" class="rounded-card border border-success/30 bg-success/10 p-4 text-sm font-semibold text-success">{{ session('status') }}</p>
   @endif
-  @if($errors->any())
-    <div data-form-errors tabindex="-1" role="alert" class="rounded-card border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
-      <ul class="list-disc pl-5">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
-    </div>
-  @endif
+  <x-form.validation-summary />
 
-  <section class="rounded-card border border-line bg-white p-6" aria-labelledby="team-heading">
-    <div class="flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <p class="label">Identitas Pengajuan</p>
-        <h2 id="team-heading" class="mt-1 text-xl font-semibold text-midnight">{{ $submission->team_name }}</h2>
+  <section class="space-y-5 rounded-card border border-line bg-white p-4 wrap-anywhere sm:p-6" aria-labelledby="team-heading">
+    <div class="flex flex-wrap items-center gap-4 border-b border-line-subtle pb-5">
+      <x-match.team-logo :size="72" :centered="false" aria-hidden="true"
+        :team="['name' => $submission->team_name, 'logo' => $submission->logo_path ? route('internal.registration-submissions.logo', $submission) : null]" />
+      <div class="min-w-0 grow basis-36">
+        <h1 id="team-heading" class="display text-4xl sm:text-5xl">{{ $submission->team_name }}</h1>
+        <p class="mt-2 text-sm text-muted">{{ $submission->competition->name }} · {{ $event->name }}</p>
       </div>
-      @php($statusLabel = ['pending' => 'Menunggu tinjauan', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'][$submission->status] ?? $submission->status)
       <span @class([
         'inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold',
         'bg-lime text-midnight' => $submission->status === 'pending',
         'bg-success/10 text-success' => $submission->status === 'approved',
         'bg-danger/10 text-danger' => $submission->status === 'rejected',
       ])>
-        {{ $statusLabel }}
+        {{ $statuses[$submission->status] ?? $submission->status }}
       </span>
     </div>
 
-    @if($submission->logo_path)
-      <img src="{{ route('internal.registration-submissions.logo', $submission) }}" alt="Logo {{ $submission->team_name }}" width="128" height="128" class="mt-4 size-28 rounded-xl border border-line object-contain p-2">
-    @endif
-
-    <dl class="mt-6 grid gap-4 text-sm sm:grid-cols-2 break-words">
-      @if($submission->reference_code)
-        <div><dt class="label">Kode referensi</dt><dd class="num mt-1 font-mono font-semibold text-midnight">{{ $submission->reference_code }}</dd></div>
-      @endif
-      <div><dt class="label">Organisasi</dt><dd class="mt-1 text-midnight">{{ $submission->organization_name ?: '—' }}</dd></div>
-      <div><dt class="label">Kota</dt><dd class="mt-1 text-midnight">{{ $submission->city ?: '—' }}</dd></div>
-      <div><dt class="label">Nama kontak privat</dt><dd class="mt-1 font-medium text-midnight">{{ $submission->contact_name }}</dd></div>
-      <div><dt class="label">Telepon kontak privat</dt><dd class="num mt-1 font-medium text-midnight">{{ $submission->contact_phone }}</dd></div>
-      <div><dt class="label">Email kontak privat</dt><dd class="mt-1 text-midnight">{{ $submission->contact_email ?: '—' }}</dd></div>
-      <div><dt class="label">Diajukan</dt><dd class="num mt-1 text-midnight">{{ $submission->submitted_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</dd></div>
-      <div><dt class="label">Persetujuan privasi</dt><dd class="num mt-1 text-midnight">{{ $submission->privacy_notice_version }} · {{ $submission->privacy_accepted_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</dd></div>
+    <div class="grid gap-5 text-sm sm:grid-cols-2">
+      @foreach([
+        'Informasi tim' => [
+          'Organisasi' => $submission->organization_name,
+          'Kota' => $submission->city,
+          'Kode referensi' => $submission->reference_code,
+        ],
+        'Kontak privat' => [
+          'Nama' => $submission->contact_name,
+          'Telepon' => $submission->contact_phone,
+          'Email' => $submission->contact_email,
+        ],
+      ] as $heading => $fields)
+        <div>
+          <h2 class="label mb-2">{{ $heading }}</h2>
+          <dl class="num grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+            @foreach($fields as $label => $value)
+              <dt class="text-muted">{{ $label }}</dt>
+              <dd class="font-medium">{{ $value ?: '—' }}</dd>
+            @endforeach
+          </dl>
+        </div>
+      @endforeach
+    </div>
+    <dl class="num grid gap-4 border-t border-line-subtle pt-4 text-sm sm:grid-cols-2">
+      <div><dt class="label">Diajukan</dt><dd class="mt-1">{{ $submission->submitted_at?->timezone($timezone)->format('d/m/Y H:i T') }}</dd></div>
+      <div><dt class="label">Persetujuan privasi</dt><dd class="mt-1">{{ $submission->privacy_notice_version }} · {{ $submission->privacy_accepted_at?->timezone($timezone)->format('d/m/Y H:i T') }}</dd></div>
       @if($submission->reviewed_at)
-        <div><dt class="label">Ditinjau</dt><dd class="num mt-1 text-midnight">{{ $submission->reviewed_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</dd></div>
+        <div><dt class="label">Ditinjau</dt><dd class="mt-1">{{ $submission->reviewed_at->timezone($timezone)->format('d/m/Y H:i T') }}</dd></div>
       @endif
       @if($submission->approvedTeamCompetition)
         <div><dt class="label">Tim peserta resmi</dt><dd class="mt-1 font-semibold text-midnight">{{ $submission->approvedTeamCompetition->team->name }}</dd></div>
@@ -61,14 +69,11 @@
     </dl>
   </section>
 
-  <section class="rounded-card border border-line bg-white p-6" aria-labelledby="players-heading"
+  <section class="rounded-card border border-line bg-white p-4 sm:p-6" aria-labelledby="players-heading"
            x-data="{ documentUrl: null, documentTitle: '', loading: false, failed: false }"
            @preview-document="documentTitle = $event.detail.title; loading = true; failed = false; documentUrl = $event.detail.url; $refs.documentDialog.showModal()">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <p class="label">Pengajuan pemain</p>
-        <h2 id="players-heading" class="display mt-1 text-3xl text-midnight">Daftar pemain</h2>
-      </div>
+      <h2 id="players-heading" class="display text-3xl">Daftar pemain</h2>
       <span class="num rounded-full bg-page px-4 py-2 text-sm font-semibold text-midnight">{{ $submission->players->count() }} pemain</span>
     </div>
     <p class="mt-3 text-sm text-muted">Foto dan identitas bersifat privat. Buka dokumen untuk memeriksa detail sebelum menyetujui pengajuan.</p>
@@ -77,31 +82,26 @@
         <x-ui.empty-state title="Belum ada pemain" text="Belum ada pemain dalam pengajuan ini." />
       </div>
     @else
-      <ul class="mt-6 grid gap-4 xl:grid-cols-2" aria-label="Daftar pemain pengajuan">
+      <ul class="mt-5 grid gap-3 xl:grid-cols-2" aria-label="Daftar pemain pengajuan">
         @foreach($submission->players as $player)
-          <li class="flex flex-col overflow-hidden rounded-card border border-line sm:flex-row">
-            <div class="relative flex shrink-0 items-center justify-center bg-page p-4 sm:w-40">
+          <li class="grid grid-cols-[auto_1fr] items-center gap-3 rounded-card border border-line p-3 sm:p-4">
+            <div class="w-16 sm:row-span-2 sm:w-24">
               @if($player->photo_path)
                 <img src="{{ route('internal.registration-submissions.players.document', [$submission, $player, 'photo']) }}"
                      alt="Pas foto {{ $player->full_name }}" width="240" height="320" loading="lazy" decoding="async"
-                     class="aspect-3/4 w-32 rounded-xl border border-line object-cover sm:w-full">
+                     class="aspect-3/4 w-full rounded-xl border border-line object-cover">
               @else
-                <div class="flex aspect-3/4 w-32 items-center justify-center rounded-xl border border-dashed border-line px-3 text-center text-sm text-muted sm:w-full">
+                <div class="flex aspect-3/4 items-center justify-center rounded-xl border border-dashed border-line bg-page text-center text-xs text-muted">
                   Pas foto belum tersedia
                 </div>
               @endif
-              <span class="on-dark num absolute bottom-3 right-3 rounded-full bg-midnight px-3 py-1 text-sm font-semibold text-white" aria-label="Nomor punggung {{ $player->jersey_number }}">#{{ $player->jersey_number }}</span>
             </div>
-            <div class="flex min-w-0 flex-1 flex-col gap-4 p-5">
-              <div>
-                <p class="label">{{ $player->position }}</p>
-                <h3 class="mt-1 break-words text-lg font-semibold text-midnight">{{ $player->full_name }}</h3>
-              </div>
-              <dl class="rounded-xl bg-page px-4 py-3 text-sm">
-                <dt class="text-xs font-semibold text-muted">NIK privat</dt>
-                <dd class="num mt-1 break-all font-medium text-midnight">{{ $player->nik ?: 'Belum tersedia' }}</dd>
-              </dl>
-              <div class="mt-auto flex flex-wrap gap-2">
+            <div class="min-w-0 wrap-anywhere">
+              <h3 class="text-base font-semibold">{{ $player->full_name }}</h3>
+              <p class="mt-1 text-sm text-muted"><span class="num font-semibold text-midnight"><span class="sr-only">Nomor punggung </span>#{{ $player->jersey_number }}</span> · {{ $player->position }}</p>
+              <p class="num mt-1 text-sm"><span class="text-muted">NIK</span> {{ $player->nik ?: 'Belum tersedia' }}</p>
+            </div>
+            <div class="col-span-2 flex flex-wrap gap-2 sm:col-span-1">
                 @if($player->photo_path)
                   <x-ui.button variant="secondary" aria-haspopup="dialog" aria-controls="player-document-dialog"
                                data-document-url="{{ route('internal.registration-submissions.players.document', [$submission, $player, 'photo']) }}"
@@ -118,7 +118,6 @@
                 @else
                   <p class="flex min-h-12 items-center text-sm text-muted">Foto KTP belum tersedia</p>
                 @endif
-              </div>
             </div>
           </li>
         @endforeach
@@ -130,9 +129,9 @@
             @click="if ($event.target === $el) { const rect = $el.getBoundingClientRect(); if ($event.clientX < rect.left || $event.clientX > rect.right || $event.clientY < rect.top || $event.clientY > rect.bottom) $el.close(); }"
             x-on:close="documentUrl = null; loading = false; failed = false">
       <div class="flex items-start justify-between gap-4 border-b border-line p-5">
-        <div>
+        <div class="min-w-0">
           <p class="label">Dokumen privat</p>
-          <h3 id="player-document-title" class="mt-1 break-words text-lg font-semibold" x-text="documentTitle"></h3>
+          <h3 id="player-document-title" class="mt-1 text-lg font-semibold wrap-anywhere" x-text="documentTitle"></h3>
         </div>
         <x-ui.button variant="secondary" autofocus @click="$refs.documentDialog.close()">Tutup</x-ui.button>
       </div>
@@ -152,47 +151,29 @@
   </section>
 
   @if($submission->status === 'pending' && $canReview)
-    <section class="space-y-4" aria-labelledby="review-heading">
+    <form method="POST" aria-labelledby="review-heading" class="space-y-4 rounded-card border border-line bg-white p-4 sm:p-6"
+          x-data="{ saving: false }" @submit="saving = true" @pageshow.window="saving = false">
+      @csrf
       <div>
-        <h2 id="review-heading" class="text-lg font-semibold text-midnight">Keputusan pengajuan</h2>
-        <p class="mt-1 text-sm text-muted">Persetujuan membuat tim peserta dan daftar pemain resmi. Penolakan tidak membuat peserta resmi.</p>
+        <h2 id="review-heading" class="display text-3xl">Keputusan pengajuan</h2>
+        <p class="mt-2 text-sm text-muted">Jika disetujui, tim dan pemain akan terdaftar sebagai peserta resmi.</p>
       </div>
-      <div class="grid gap-6 xl:grid-cols-2">
-        @foreach(['approve' => 'Setujui pengajuan', 'reject' => 'Tolak pengajuan'] as $action => $label)
-          <form method="POST" action="{{ route('internal.registration-submissions.'.$action, $submission) }}" class="space-y-4 rounded-card border border-line bg-white p-6">
-            @csrf
-            <label for="review-reason-{{ $action }}" class="block text-sm font-semibold text-midnight">
-              Alasan {{ $action === 'approve' ? 'persetujuan (opsional)' : 'penolakan' }}@if($action !== 'approve') <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>@endif
-            </label>
-            <p id="reason-help-{{ $action }}" class="text-xs text-muted">
-              {{ $action === 'approve' ? 'Opsional. Jika diisi, minimal 3–2000 karakter.' : 'Isi alasan keputusan, 3–2000 karakter.' }}
-            </p>
-            <textarea
-              id="review-reason-{{ $action }}"
-              name="review_reason"
-              @if($action === 'reject') required @endif
-              minlength="3"
-              maxlength="2000"
-              rows="4"
-              aria-describedby="reason-help-{{ $action }}{{ $errors->has('review_reason') ? ' review-reason-error' : '' }}"
-              @if($errors->has('review_reason')) aria-invalid="true" @endif
-              class="w-full rounded-xl border border-line bg-white p-3"
-            >{{ old('review_reason') }}</textarea>
-            <button
-              type="submit"
-              @class([
-                'min-h-12 rounded-full px-6 text-sm font-semibold transition',
-                'bg-lime text-midnight hover:bg-lime-hover' => $action === 'approve',
-                'border border-danger text-danger hover:bg-danger/10' => $action === 'reject',
-              ])
-            >
-              {{ $label }}
-            </button>
-          </form>
-        @endforeach
+      <x-form.field id="field-review_reason" name="review_reason" label="Alasan keputusan"
+                    hint="Wajib untuk penolakan, opsional untuk persetujuan. Jika diisi, gunakan 3–2000 karakter.">
+        <textarea id="field-review_reason" name="review_reason" rows="3" minlength="3" maxlength="2000" x-ref="reason"
+                  aria-describedby="field-review_reason-hint{{ $errors->has('review_reason') ? ' field-review_reason-error' : '' }}"
+                  @if($errors->has('review_reason')) aria-invalid="true" @endif
+                  class="block w-full rounded-xl border border-line p-3 aria-[invalid=true]:border-danger">{{ old('review_reason') }}</textarea>
+      </x-form.field>
+      <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
+        <button type="submit" formaction="{{ route('internal.registration-submissions.reject', $submission) }}"
+                @click="$refs.reason.required = true" :disabled="saving"
+                class="min-h-11 rounded-full border border-danger px-5 text-sm font-semibold text-danger hover:bg-danger/10">Tolak pengajuan</button>
+        <x-ui.button type="submit" :formaction="route('internal.registration-submissions.approve', $submission)"
+                     @click="$refs.reason.required = false" x-bind:disabled="saving">Setujui pengajuan</x-ui.button>
       </div>
-      @error('review_reason')<p id="review-reason-error" class="text-sm font-semibold text-danger">{{ $message }}</p>@enderror
-    </section>
+      <p x-cloak x-show="saving" role="status" class="text-sm text-muted">Menyimpan keputusan…</p>
+    </form>
   @endif
 </div>
 @endsection

@@ -405,6 +405,51 @@ class Phase5RegistrationTest extends TestCase
             ->assertOk()->assertSee($submission->team_name);
     }
 
+    public function test_registration_filters_show_scoped_counts_and_keep_the_search_on_the_next_page(): void
+    {
+        Storage::fake('local');
+        $this->seed(RolePermissionSeeder::class);
+        $admin = User::factory()->create();
+        $admin->roles()->attach(Role::where('code', 'super_admin')->firstOrFail());
+        $competition = $this->competition();
+        $second = $competition->replicate();
+        $second->fill(['name' => 'Liga Junior', 'slug' => 'liga-junior'])->save();
+        $other = $this->competition();
+        $other->update(['name' => 'Liga luar event']);
+        $this->post(route('public.registrations.store', $competition), $this->payload((string) Str::uuid()))->assertSessionHasNoErrors();
+        $submission = TeamRegistrationSubmission::firstOrFail();
+        foreach ([
+            [$competition, 'Bintang', 'pending'],
+            [$competition, 'Harapan Senior', 'approved'],
+            [$competition, 'Harapan Putri', 'rejected'],
+            [$second, 'Harapan Junior', 'pending'],
+            [$other, 'Harapan Barat', 'pending'],
+        ] as [$league, $name, $status]) {
+            $submission->replicate()->fill([
+                'competition_id' => $league->id, 'team_name' => $name, 'status' => $status, 'idempotency_key' => (string) Str::uuid(),
+            ])->save();
+        }
+
+        $index = 'internal.registration-submissions.index';
+        $this->actingAs($admin)->withSession(['admin_active_event_id' => $competition->event_id])->get(route($index))
+            ->assertOk()->assertSee($second->name)->assertDontSee($other->name)->assertDontSee('Harapan Barat')
+            ->assertViewHas('counts', fn ($counts) => $counts->sum() === 5);
+
+        $filters = ['q' => 'harap', 'competition_id' => $competition->id, 'status' => 'pending'];
+        $this->get(route($index, $filters))->assertOk()->assertSee('Tim Harapan')->assertSee('2 pemain')
+            ->assertDontSee('Harapan Junior')->assertDontSee('Bintang')->assertDontSee('Harapan Senior')->assertDontSee('Harapan Putri')
+            ->assertViewHas('counts', fn ($counts) => $counts->get('pending') === 1 && $counts->get('approved') === 1 && $counts->get('rejected') === 1);
+        $this->get(route($index, ['competition_id' => $other->id]))->assertOk()
+            ->assertSee('Tidak ada pengajuan yang cocok')->assertDontSee($other->name);
+
+        foreach (range(1, 25) as $number) {
+            $submission->replicate()->fill(['team_name' => 'Harapan '.$number, 'idempotency_key' => (string) Str::uuid()])->save();
+        }
+        $this->get(route($index, $filters))->assertSee(route($index, $filters + ['page' => 2]));
+        $this->get(route($index, ['status' => 'invalid', 'q' => ['x'], 'competition_id' => -1]))
+            ->assertSessionHasErrors(['q', 'competition_id', 'status']);
+    }
+
     public function test_guests_and_users_without_registration_permission_cannot_access_submissions(): void
     {
         $competition = $this->competition();
