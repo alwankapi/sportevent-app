@@ -9,6 +9,7 @@ use App\Models\MatchEvent;
 use App\Models\MatchGame;
 use App\Models\Player;
 use App\Models\TeamCompetition;
+use App\Support\PublicCompetitionFilter;
 use App\Support\StandingEngine;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,7 @@ class PublicCompetitionController extends Controller
     public function event(): View
     {
         $events = Event::where('status', 'published')
-            ->with(['competitions' => fn ($query) => $query->where('status', '!=', 'archived'), 'competitions.sport', 'competitions.teamCompetitions'])
+            ->with(['competitions' => fn ($query) => $query->publiclyVisible()->orderBy('name'), 'competitions.sport', 'competitions.teamCompetitions'])
             ->orderByDesc('starts_on')
             ->get();
 
@@ -60,53 +61,42 @@ class PublicCompetitionController extends Controller
         ]);
     }
 
-    public function matches(): View
+    public function matches(PublicCompetitionFilter $filter): View
     {
-        $matches = MatchGame::with(['competition.event', 'competition.sport', 'homeTeam.team', 'awayTeam.team', 'venue.venue'])
-            ->whereHas('competition', fn ($competition) => $competition->publiclyVisible())
+        $matches = MatchGame::publicFixtures($filter->event?->id, $filter->competition?->id)
             ->orderByDesc('starts_at')
             ->limit(100)
             ->get()
-            ->groupBy(fn (MatchGame $match) => $match->starts_at?->format('Y-m-d') ?? 'unknown')
+            ->groupBy(fn (MatchGame $match) => $match->starts_at?->timezone($match->competition->event->timezone ?: 'Asia/Jakarta')->toDateString() ?? 'unknown')
             ->map(fn ($group) => $group->map(fn (MatchGame $match) => $this->formatMatchCard($match)));
 
-        return view('public.matches', ['title' => 'Pertandingan', 'matchesByDate' => $matches]);
+        return view('public.matches', ['title' => 'Pertandingan', 'matchesByDate' => $matches, 'filter' => $filter]);
     }
 
-    public function live(): View
+    public function live(PublicCompetitionFilter $filter): View
     {
-        $matches = MatchGame::with(['competition.event', 'competition.sport', 'homeTeam.team', 'awayTeam.team', 'venue.venue'])
-            ->where('status', 'live')
-            ->where('is_result_confirmed', false)
-            ->whereHas('competition', fn ($competition) => $competition->publiclyVisible())
-            ->orderBy('starts_at')
-            ->get();
-
-        return view('public.live', ['title' => 'Live', 'matches' => $matches]);
+        return view('public.live', ['title' => 'Live', 'filter' => $filter]);
     }
 
-    public function standings(): View
+    public function standings(PublicCompetitionFilter $filter, StandingEngine $engine): View
     {
-        $competitions = Competition::with(['sport', 'event', 'groups.teamPlacements.teamCompetition.team'])
-            ->publiclyVisible()
-            ->orderByDesc('id')
-            ->get();
+        $competition = $filter->competition?->load(['sport', 'groups', 'stages']);
+        $standings = collect();
+        if ($competition && $competition->hasStandingsPhase()) {
+            $groups = $competition->groups->isEmpty() ? collect([null]) : $competition->groups;
+            $standings = $groups->map(fn (?CompetitionGroup $group): array => [
+                'group' => $group,
+                'rows' => $engine->tableRows($competition, $group?->id),
+            ]);
+        }
 
-        $engine = app(StandingEngine::class);
-        $tables = $competitions->map(function (Competition $competition) use ($engine): array {
-            $groups = $competition->groups;
-
-            return [
-                'competition' => $competition,
-                'columns' => $engine->columnsFor($competition),
-                'legend' => $engine->legendFor($competition),
-                'tables' => $groups->isNotEmpty()
-                    ? $groups->map(fn (CompetitionGroup $group) => ['group' => $group, 'rows' => $engine->tableRows($competition, $group->id)])
-                    : collect([['group' => null, 'rows' => $engine->tableRows($competition)]]),
-            ];
-        });
-
-        return view('public.standings', ['title' => 'Klasemen', 'tables' => $tables]);
+        return view('public.standings', [
+            'title' => 'Klasemen',
+            'filter' => $filter,
+            'standings' => $standings,
+            'columns' => $competition ? $engine->columnsFor($competition) : null,
+            'legend' => $competition ? $engine->legendFor($competition) : null,
+        ]);
     }
 
     public function statistics(): View
@@ -161,12 +151,10 @@ class PublicCompetitionController extends Controller
         ]);
     }
 
-    public function bracket(): View
+    public function bracket(PublicCompetitionFilter $filter): View
     {
-        $competitions = Competition::with(['sport', 'event', 'stages'])
-            ->publiclyVisible()
-            ->orderByDesc('id')
-            ->get();
+        $selected = $filter->competition?->load(['sport', 'event', 'stages']);
+        $competitions = collect([$selected])->filter();
 
         $brackets = $competitions->flatMap(function (Competition $competition) {
             $matches = MatchGame::with(['stage', 'homeTeam.team', 'awayTeam.team', 'venue.venue'])
@@ -287,7 +275,9 @@ class PublicCompetitionController extends Controller
                 ->values();
         })->values();
 
-        return view('public.bracket', ['title' => 'Bracket', 'brackets' => $brackets]);
+        $leagueOnly = $selected?->format === 'league' && ! $selected->stages->contains('stage_type', 'knockout');
+
+        return view('public.bracket', ['title' => 'Bracket', 'brackets' => $brackets, 'filter' => $filter, 'leagueOnly' => $leagueOnly]);
     }
 
     public function match(int $id): Response
@@ -322,6 +312,7 @@ class PublicCompetitionController extends Controller
 
         return view('public.match-detail', [
             'title' => 'Detail Pertandingan',
+            'selection' => ['event' => $match->competition->event_id, 'competition' => $match->competition_id],
             'match' => $match,
             'timeline' => $lineups,
         ]);
@@ -378,6 +369,8 @@ class PublicCompetitionController extends Controller
 
         return [
             'url' => route('public.matches.show', $match),
+            'event' => $match->competition->event->name,
+            'competition' => $match->competition->name,
             'home' => $this->formatTeam($match->homeTeam, 'TBD'),
             'away' => $this->formatTeam($match->awayTeam, 'TBD'),
             'sport' => $match->competition->sport->name,
@@ -449,13 +442,10 @@ class PublicCompetitionController extends Controller
             ->header('Expires', '0');
     }
 
-    public function livePayload(): JsonResponse
+    public function livePayload(PublicCompetitionFilter $filter): JsonResponse
     {
-        $matches = MatchGame::with(['competition.event', 'competition.sport', 'homeTeam.team', 'awayTeam.team', 'venue.venue'])
-            ->where('status', 'live')
-            ->where('is_result_confirmed', false)
-            ->whereHas('competition', fn ($competition) => $competition->publiclyVisible())
-            ->orderBy('starts_at')
+        $matches = MatchGame::publicFixtures($filter->event?->id, $filter->competition?->id)
+            ->live()
             ->get()
             ->map(fn (MatchGame $match) => [
                 'id' => $match->id,

@@ -4,21 +4,20 @@ namespace App\Livewire\Public;
 
 use App\Models\MatchGame;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Collection;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class LiveMatches extends Component
 {
+    #[Locked]
+    public ?int $eventId = null;
+
+    #[Locked]
+    public ?int $competitionId = null;
+
     public function render(): View
     {
-        /** @var Collection<int, MatchGame> $matches */
-        $matches = MatchGame::query()
-            ->with(['competition.event', 'competition.sport', 'homeTeam.team', 'awayTeam.team', 'venue.venue'])
-            ->where('status', 'live')
-            ->where('is_result_confirmed', false)
-            ->whereHas('competition', fn ($competition) => $competition->publiclyVisible())
-            ->orderBy('starts_at')
-            ->get();
+        $matches = MatchGame::publicFixtures($this->eventId, $this->competitionId)->live()->get();
 
         return view('livewire.public.live-matches', [
             'matches' => $matches,

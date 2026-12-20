@@ -13,19 +13,26 @@
     <p class="mt-2 max-w-2xl text-[15px] text-muted">Ikuti jalur eliminasi dari babak gugur hingga Final dan Perebutan Juara 3 secara berurutan.</p>
   </div>
   @if($brackets->count() > 1)
-    <nav aria-label="Daftar kompetisi dengan bracket" class="flex flex-wrap gap-2">
+    <nav aria-label="Daftar babak gugur" class="flex flex-wrap gap-2">
       @foreach($brackets as $bracket)
         <a href="#bracket-{{ $bracket['competition']->id }}-{{ $bracket['stage']?->id ?? 'all' }}"
            class="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 text-xs font-semibold text-midnight transition-colors hover:border-midnight hover:bg-page">
-          {{ $bracket['competition']->name }}
+          {{ $bracket['stage']?->name ?? 'Bagan '.$loop->iteration }}
         </a>
       @endforeach
     </nav>
   @endif
 </div>
 
-@if($brackets->isEmpty())
-  <x-ui.empty-state title="Belum ada bracket" text="Bracket sistem gugur akan tampil otomatis setelah dibentuk pada tahap knockout." />
+@include('public.competition-filter')
+@if(! $filter->competition)
+  <x-ui.empty-state :title="$filter->eventGroups->isEmpty() ? 'Belum ada kompetisi publik' : ($filter->event ? 'Pilih kompetisi untuk melihat bracket' : 'Pilih event untuk melihat bracket')" />
+@elseif($brackets->isEmpty() && $leagueOnly)
+  <x-ui.empty-state title="Bracket tidak tersedia" text="Kompetisi ini menggunakan sistem liga tanpa fase gugur.">
+    <x-ui.button :href="route('public.klasemen', $filter->parameters())" wire:navigate>Lihat klasemen</x-ui.button>
+  </x-ui.empty-state>
+@elseif($brackets->isEmpty())
+  <x-ui.empty-state title="Belum ada bracket" text="Bagan akan tampil setelah panitia menyusun babak gugur untuk kompetisi ini." />
 @else
   <div class="space-y-8">
     @foreach($brackets as $bracket)

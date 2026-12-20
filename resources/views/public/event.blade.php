@@ -12,7 +12,8 @@
 <div data-stagger class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
 @foreach($events as $event)
 @php($hasPoster = $event->poster_path && \Illuminate\Support\Facades\Storage::disk('local')->exists($event->poster_path))
-<a href="{{ route('public.events.registration', $event) }}" wire:navigate class="card-interactive block overflow-hidden rounded-card border border-line bg-white transition-colors hover:border-midnight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-midnight">
+<article class="overflow-hidden rounded-card border border-line bg-white">
+<a href="{{ route('public.events.registration', $event) }}" wire:navigate class="block hover:bg-page focus-visible:-outline-offset-4">
     @if($hasPoster)
         <div class="aspect-[4/3] w-full overflow-hidden bg-graphite">
             <img src="{{ route('public.events.poster', $event) }}" alt="Poster {{ $event->name }}" class="size-full object-cover">
@@ -38,6 +39,18 @@
         <p class="mt-5 text-sm font-semibold text-midnight underline underline-offset-4">Daftarkan Tim</p>
     </div>
 </a>
+@foreach($event->competitions as $competition)
+    <div class="border-t border-line-subtle px-6 py-4">
+        <h3 class="font-semibold text-midnight">{{ $competition->name }}</h3>
+        <nav aria-label="{{ $event->name }} · {{ $competition->name }}" class="flex flex-wrap gap-x-4">
+            @foreach(['pertandingan' => 'Pertandingan', 'live' => 'Live', 'klasemen' => 'Klasemen', 'bracket' => 'Bracket'] as $page => $label)
+                <a href="{{ route('public.'.$page, ['event' => $event, 'competition' => $competition]) }}" wire:navigate
+                   class="inline-flex min-h-11 items-center text-sm font-semibold text-midnight underline underline-offset-4 hover:text-muted">{{ $label }}</a>
+            @endforeach
+        </nav>
+    </div>
+@endforeach
+</article>
 @endforeach
 </div>
 @endif

@@ -6,5 +6,6 @@
   <span class="text-midnight">{{ $title }}</span>
 </nav>
 <h1 class="display mb-8 text-4xl sm:text-5xl text-midnight">Pertandingan Live</h1>
-<livewire:public.live-matches />
+@include('public.competition-filter')
+<livewire:public.live-matches :event-id="$filter->event?->id" :competition-id="$filter->competition?->id" />
 @endsection

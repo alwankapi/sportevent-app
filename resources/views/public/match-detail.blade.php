@@ -1,7 +1,7 @@
 @extends('layouts.public')
 @section('content')
     <nav aria-label="Breadcrumb" class="mb-8 text-sm text-muted">
-        <a href="{{ route('public.pertandingan') }}" class="underline">Pertandingan</a> / Detail
+        <a href="{{ route('public.pertandingan', $selection) }}" class="underline">Pertandingan</a> / Detail
     </nav>
     <section data-reveal class="rounded-card border border-line bg-white p-5 sm:p-8">
         <p class="text-sm text-muted">{{ $match->competition->event->name }} · {{ $match->competition->name }}</p>

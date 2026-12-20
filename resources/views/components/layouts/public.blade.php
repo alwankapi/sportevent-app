@@ -12,6 +12,8 @@
 <body class="min-h-screen bg-page font-sans text-midnight flex flex-col">
 <a href="#content" class="skip-link visually-hidden">Lewati ke konten utama</a>
 @php
+  $selection ??= [];
+  $navUrl = fn (string $route) => route($route, in_array($route, ['public.pertandingan', 'public.live', 'public.klasemen', 'public.bracket'], true) ? $selection : []);
   $nav = [
     ['Beranda', 'public.home', ['public.home']],
     ['Event', 'public.event', ['public.event*']],
@@ -33,7 +35,7 @@
       @foreach ($nav as [$label, $route, $patterns])
         @if (Route::has($route))
           @php($isActive = request()->routeIs(...$patterns))
-          <a href="{{ route($route) }}" wire:navigate @class(['nav-link-animated whitespace-nowrap transition-colors duration-150 hover:text-lime', 'text-lime font-semibold' => $isActive]) @if($isActive) aria-current="page" @endif>{{ $label }}</a>
+          <a href="{{ $navUrl($route) }}" wire:navigate @class(['nav-link-animated whitespace-nowrap transition-colors duration-150 hover:text-lime', 'text-lime font-semibold' => $isActive]) @if($isActive) aria-current="page" @endif>{{ $label }}</a>
         @endif
       @endforeach
     </nav>
@@ -109,7 +111,7 @@
       @foreach ($nav as [$label, $route, $patterns])
         @if (Route::has($route))
           @php($isActive = request()->routeIs(...$patterns))
-          <a href="{{ route($route) }}" wire:navigate x-on:click="mobileMenuOpen = false" @class(['rounded-lg px-4 py-3 text-sm font-semibold transition-colors duration-150', 'bg-graphite text-lime' => $isActive, 'hover:bg-graphite' => !$isActive]) @if($isActive) aria-current="page" @endif>{{ $label }}</a>
+          <a href="{{ $navUrl($route) }}" wire:navigate x-on:click="mobileMenuOpen = false" @class(['rounded-lg px-4 py-3 text-sm font-semibold transition-colors duration-150', 'bg-graphite text-lime' => $isActive, 'hover:bg-graphite' => !$isActive]) @if($isActive) aria-current="page" @endif>{{ $label }}</a>
         @endif
       @endforeach
       <div class="mt-2" x-data="{ registrationMenuOpen: false }" x-on:click.outside="registrationMenuOpen = false" x-on:keydown.escape.window="registrationMenuOpen = false">
@@ -181,8 +183,8 @@
       <b class="text-white">Jelajahi</b>
       <p class="mt-2 leading-8">
         <a class="block hover:text-lime" href="{{ route('public.event') }}" wire:navigate>Event</a>
-        <a class="block hover:text-lime" href="{{ route('public.pertandingan') }}" wire:navigate>Pertandingan</a>
-        <a class="block hover:text-lime" href="{{ route('public.klasemen') }}" wire:navigate>Klasemen</a>
+        <a class="block hover:text-lime" href="{{ $navUrl('public.pertandingan') }}" wire:navigate>Pertandingan</a>
+        <a class="block hover:text-lime" href="{{ $navUrl('public.klasemen') }}" wire:navigate>Klasemen</a>
       </p>
     </div>
     <div>

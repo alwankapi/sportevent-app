@@ -6,26 +6,27 @@
   <span class="text-midnight">{{ $title }}</span>
 </nav>
 <h1 class="display mb-8 text-4xl sm:text-5xl text-midnight">Klasemen</h1>
-@if($tables->isEmpty())
-  <x-ui.empty-state title="Belum ada klasemen" text="Klasemen akan dihitung dari hasil pertandingan yang sudah dikunci." />
+@include('public.competition-filter')
+@if(! $filter->competition)
+  <x-ui.empty-state :title="$filter->eventGroups->isEmpty() ? 'Belum ada kompetisi publik' : ($filter->event ? 'Pilih kompetisi untuk melihat klasemen' : 'Pilih event untuk melihat klasemen')" />
+@elseif($standings->isEmpty())
+  <x-ui.empty-state title="Klasemen tidak tersedia" text="Kompetisi ini menggunakan sistem gugur tanpa fase grup atau liga.">
+    <x-ui.button :href="route('public.bracket', $filter->parameters())" wire:navigate>Lihat bracket</x-ui.button>
+  </x-ui.empty-state>
 @else
-  <div data-stagger class="space-y-8">
-    @foreach($tables as $table)
-      <section class="rounded-card border border-line bg-white p-6" aria-label="Klasemen {{ $table['competition']->name }}">
-        <p class="label">{{ $table['competition']->sport->name }} · {{ $table['competition']->event->name }}</p>
-        <h2 class="display mt-1 text-2xl sm:text-3xl text-midnight">{{ $table['competition']->name }}</h2>
-        <div class="mt-5 space-y-6">
-          @foreach($table['tables'] as $standing)
-            <div>
-              @if($standing['group'])
-                <h3 class="mb-3 text-lg font-semibold text-midnight">{{ $standing['group']->name }}</h3>
-              @endif
-              <x-standings.table :rows="$standing['rows']" :columns="$table['columns']" :legend="$loop->last ? $table['legend'] : null" />
-            </div>
-          @endforeach
+  <section class="rounded-card border border-line bg-white p-6" aria-label="Klasemen {{ $filter->competition->name }}">
+    <p class="label">{{ $filter->competition->sport->name }} · {{ $filter->event->name }}</p>
+    <h2 class="display mt-1 text-2xl sm:text-3xl text-midnight">{{ $filter->competition->name }}</h2>
+    <div class="mt-5 space-y-6">
+      @foreach($standings as $standing)
+        <div>
+          @if($standing['group'])
+            <h3 class="mb-3 text-lg font-semibold text-midnight">{{ $standing['group']->name }}</h3>
+          @endif
+          <x-standings.table :rows="$standing['rows']" :columns="$columns" :legend="$loop->last ? $legend : null" />
         </div>
-      </section>
-    @endforeach
-  </div>
+      @endforeach
+    </div>
+  </section>
 @endif
 @endsection

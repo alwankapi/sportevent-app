@@ -4,10 +4,11 @@
         <a href="{{ route('public.home') }}" class="text-midnight hover:underline">Beranda</a> <span class="text-muted">/
             {{ $title }}</span>
     </nav>
-    <h1 class="mb-10 display text-5xl text-midnight">Pertandingan</h1>
+    <h1 class="mb-8 display text-4xl sm:text-5xl text-midnight">Pertandingan</h1>
+    @include('public.competition-filter')
     @if ($matchesByDate->isEmpty())
-        <x-empty-state heading="Belum ada jadwal"
-            description="Jadwal pertandingan resmi akan tampil setelah kompetisi dipublikasi." />
+        <x-ui.empty-state title="Belum ada jadwal"
+            :text="$filter->event ? 'Belum ada jadwal pertandingan untuk pilihan ini.' : 'Jadwal pertandingan resmi belum tersedia.'" />
     @else
         <div class="space-y-8">
             @foreach ($matchesByDate as $date => $matches)
@@ -18,6 +19,7 @@
                     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         @foreach ($matches as $match)
                             <a href="{{ $match['url'] }}" class="group block rounded-card border border-line bg-white p-5 transition-all duration-150 hover:border-midnight hover:shadow-sm">
+                                <p class="mb-4 text-sm text-muted">{{ $match['event'] }} · {{ $match['competition'] }}</p>
                                 <div class="flex items-center justify-between gap-4">
                                     <div class="flex-1 text-center">
                                         <x-match.team-logo :team="$match['home']" :size="56" />

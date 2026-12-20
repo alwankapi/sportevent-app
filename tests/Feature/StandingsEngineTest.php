@@ -409,22 +409,29 @@ class StandingsEngineTest extends TestCase
             'result_confirmed_at' => now(),
         ]);
 
-        $response = $this->get(route('public.klasemen'));
-        $response->assertOk()
+        $this->get(route('public.klasemen', ['event' => $volley['competition']->event_id]))
+            ->assertOk()
             ->assertSee('Spike Jaya')
             ->assertSee('Block Hebat')
-            ->assertSee('Garuda Bola')
-            ->assertSee('Elang Bola')
+            ->assertDontSee('Garuda Bola')
             ->assertSee('>SF<', false)
             ->assertSee('>SA<', false)
             ->assertSee('>SR<', false)
             ->assertSee('>PF<', false)
             ->assertSee('>PA<', false)
             ->assertSee('>PR<', false)
+            ->assertSee('∞')
+            ->assertDontSee('Tim Rahasia Voli')
+            ->assertDontSee('>M<', false);
+
+        $this->get(route('public.klasemen', ['event' => $footballEvent]))
+            ->assertOk()
+            ->assertSee('Garuda Bola')
+            ->assertSee('Elang Bola')
+            ->assertDontSee('Spike Jaya')
             ->assertSee('>GF<', false)
             ->assertSee('>GA<', false)
             ->assertSee('>GD<', false)
-            ->assertSee('∞')
             ->assertDontSee('Tim Rahasia Voli')
             ->assertDontSee('>M<', false);
     }

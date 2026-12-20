@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Database\Factories\MatchGameFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -41,6 +43,21 @@ class MatchGame extends Model
             'home_penalty_score' => 'integer',
             'away_penalty_score' => 'integer',
         ];
+    }
+
+    #[Scope]
+    protected function publicFixtures(Builder $query, ?int $eventId, ?int $competitionId): void
+    {
+        $query->with(['competition.event', 'competition.sport', 'homeTeam.team', 'awayTeam.team', 'venue.venue'])
+            ->when($competitionId, fn (Builder $matches) => $matches->where('competition_id', $competitionId))
+            ->whereHas('competition', fn (Builder $competitions) => $competitions->publiclyVisible()
+                ->when($eventId, fn (Builder $query) => $query->where('event_id', $eventId)));
+    }
+
+    #[Scope]
+    protected function live(Builder $query): void
+    {
+        $query->where('status', 'live')->where('is_result_confirmed', false)->orderBy('starts_at');
     }
 
     public function hasPenaltyShootout(): bool

@@ -37,7 +37,7 @@ class Competition extends Model
     #[Scope]
     protected function publiclyVisible(Builder $query): void
     {
-        $query->where('status', '!=', 'archived')->whereRelation('event', 'status', 'published');
+        $query->whereNotIn('status', ['draft', 'archived'])->whereRelation('event', 'status', 'published');
     }
 
     #[Scope]
@@ -102,6 +102,15 @@ class Competition extends Model
     public function activeRuleSet(): BelongsTo
     {
         return $this->belongsTo(CompetitionRuleSet::class, 'active_rule_set_id');
+    }
+
+    public function hasStandingsPhase(): bool
+    {
+        if ($this->groups->isNotEmpty() || $this->stages->whereIn('stage_type', ['league', 'group', 'group_stage'])->isNotEmpty()) {
+            return true;
+        }
+
+        return $this->format !== 'knockout' && ! $this->stages->contains('stage_type', 'knockout');
     }
 
     public function isRegistrationOpen(): bool
