@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Public\LiveMatches;
 use App\Models\Competition;
 use App\Models\CompetitionRoster;
 use App\Models\CompetitionRuleSet;
@@ -24,6 +25,7 @@ use App\Support\MatchSummarySnapshotBuilder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class MatchSummaryCoreLogicTest extends TestCase
@@ -196,6 +198,26 @@ class MatchSummaryCoreLogicTest extends TestCase
                 ],
             ])
             ->assertSessionHasErrors('players');
+    }
+
+    public function test_public_live_match_shows_both_lineups_and_refreshes_the_clock_and_report(): void
+    {
+        $this->freezeTime();
+        app(MatchPeriodService::class)->startPeriod($this->match, 1, $this->admin->id, now()->subMinutes(24));
+        $goal = app(MatchEventService::class)->record($this->match, [
+            'team_competition_id' => $this->home->id,
+            'event_type' => 'goal',
+            'competition_roster_id' => $this->homeRosters[1]->id,
+        ], $this->admin->id);
+
+        $live = Livewire::test(LiveMatches::class)
+            ->assertSee('25′')->assertSee('Gol')->assertSee('Lineup')
+            ->assertSee('Home Pemain 2')->assertSee('Away Pemain 4')->assertSee('Cadangan')
+            ->assertDontSee('Pemain Tidak Masuk DSP');
+
+        $goal->update(['voided_at' => now()]);
+        $this->travel(2)->minutes();
+        $live->call('$refresh')->assertSee('25+2′')->assertDontSee('Gol');
     }
 
     public function test_period_lifecycle_and_server_clock_compute_regulation_and_stoppage_minutes(): void

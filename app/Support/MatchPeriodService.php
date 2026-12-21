@@ -156,6 +156,12 @@ class MatchPeriodService
             ->orderByDesc('period_number')
             ->first();
 
+        return $this->clockForPeriod($match, $activePeriod, $at);
+    }
+
+    /** @return array{period_number: ?int, clock_minute: ?int, stoppage_minute: ?int} */
+    public function clockForPeriod(MatchGame $match, ?MatchPeriod $activePeriod, ?CarbonInterface $at = null): array
+    {
         if ($activePeriod === null || $activePeriod->started_at === null) {
             return [
                 'period_number' => null,

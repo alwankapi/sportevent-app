@@ -1,24 +1,27 @@
 @props(['event'])
-@php($isClickable = ! empty($event['url']))
+@php
+  $isClickable = ! empty($event['url']);
+  $hasPoster = ! empty($event['poster']);
+@endphp
 <{{ $isClickable ? 'a' : 'article' }}
-  @if ($isClickable) href="{{ $event['url'] }}" @endif
-  {{ $attributes->class(['relative block h-[360px] w-[268px] shrink-0 snap-start overflow-hidden rounded-[22px] bg-graphite', 'group card-interactive' => $isClickable]) }}
+  @if ($isClickable) href="{{ $event['url'] }}" @elseif ($hasPoster) tabindex="0" @endif
+  {{ $attributes->class(['on-dark w-[268px] shrink-0 snap-start overflow-hidden rounded-[22px] bg-graphite text-white focus-visible:-outline-offset-4', 'event-poster block self-start' => $hasPoster, 'flex aspect-[3/4] items-end' => ! $hasPoster]) }}
 >
-  @if (! empty($event['poster']))<img src="{{ $event['poster'] }}" alt="Poster {{ $event['name'] }}" class="absolute inset-0 size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]">@endif
-  <span class="absolute right-3.5 top-3.5 rounded-full bg-lime px-3 py-1 text-xs font-semibold text-midnight transition-transform duration-200 group-hover:-translate-y-0.5">{{ $event['sport'] }}</span>
-  <div class="absolute inset-x-0 bottom-0 bg-midnight/90 p-5 text-white transition-colors duration-200 group-hover:bg-midnight">
-    @if ($event['is_coming_soon'] ?? false)
-      <span class="mb-2 inline-flex items-center gap-1.5 rounded-full bg-lime px-3 py-1 text-xs font-semibold text-midnight">
-        <x-ui.icon name="lock" />
-        Segera hadir
-      </span>
-    @elseif ($event['registration_closed'] ?? false)
-      <span class="mb-2 inline-flex items-center gap-1.5 rounded-full bg-line px-3 py-1 text-xs font-semibold text-muted">
-        <x-ui.icon name="x-circle" />
-        Pendaftaran ditutup
-      </span>
+  @if ($hasPoster)
+    <img src="{{ $event['poster'] }}" alt="Poster {{ $event['name'] }}" class="aspect-[3/4] w-full object-contain">
+  @endif
+  <div class="event-caption w-full bg-midnight p-5 wrap-anywhere">
+    <div class="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold">
+      <span class="inline-flex items-center gap-2 text-lime"><x-ui.icon :name="$event['sport_icon']" /> {{ $event['sport'] }}</span>
+      <x-event.registration-badge :status="$event['registration_status']" />
+    </div>
+    <p class="flex items-start gap-2 text-xl font-semibold"><x-ui.icon name="flag" class="mt-1.5" /> {{ $event['name'] }}</p>
+    @if ($event['location'])
+      <p class="mt-2 flex items-start gap-2 text-sm text-on-dark-muted"><x-ui.icon name="map-pin" class="mt-0.5" /> {{ $event['location'] }}</p>
     @endif
-    <p class="text-xl font-semibold">{{ $event['name'] }}</p>
-    <p class="mt-1 text-[13px] text-on-dark-muted">{{ $event['meta'] }}</p>
+    <p class="num mt-2 flex items-start gap-2 text-sm text-on-dark-muted"><x-ui.icon name="calendar" class="mt-0.5" /> {{ $event['dates'] ?? 'Jadwal segera diperbarui' }}</p>
+    @if ($isClickable)
+      <p class="mt-4 flex items-center gap-2 text-sm font-semibold text-lime"><x-ui.icon name="user-plus" /> Daftarkan Tim</p>
+    @endif
   </div>
 </{{ $isClickable ? 'a' : 'article' }}>

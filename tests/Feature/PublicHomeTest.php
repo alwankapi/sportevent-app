@@ -29,6 +29,8 @@ class PublicHomeTest extends TestCase
         $this->get(route('public.home'))
             ->assertOk()
             ->assertSeeTextInOrder(['Satu platform', 'semua kompetisi', 'Jelajahi Event'])
+            ->assertSee('href="https://www.instagram.com/bananusportevent_org/"', false)
+            ->assertSeeText('@bananusportevent_org')
             ->assertDontSeeText(['Jeda animasi', 'Lanjutkan animasi']);
     }
 

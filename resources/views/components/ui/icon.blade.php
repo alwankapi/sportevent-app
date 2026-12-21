@@ -12,6 +12,12 @@
     <rect width="18" height="11" x="3" y="11" rx="2" />
     <path d="M7 11V7a5 5 0 0 1 10 0v4" />
   </svg>
+@elseif($name === 'soccer-ball')
+  <svg aria-hidden="true" {{ $attributes->class('size-4 shrink-0') }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="10" />
+    <path d="m12 8 4 3-1.5 4.5h-5L8 11z" fill="currentColor" />
+    <path d="M12 8V4l-3-1.5M12 4l3-1.5M8 11 4 9.5 3.5 7M4 9.5l-2 2.5M16 11l4-1.5.5-2.5M20 9.5l2 2.5M9.5 15.5 7 19H5m2 0 1 2M14.5 15.5 17 19h2m-2 0-1 2" stroke-width="1.5" />
+  </svg>
 @elseif($name === 'whistle')
   <svg aria-hidden="true" {{ $attributes->class('size-4 shrink-0') }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M9 8H2v5h5a7 7 0 1 0 7-7h-2v2" />
@@ -37,6 +43,12 @@
   <svg aria-hidden="true" {{ $attributes->class('size-4 shrink-0') }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" />
     <path d="m9 12 2 2 4-4" />
+  </svg>
+@elseif($name === 'instagram')
+  <svg aria-hidden="true" {{ $attributes->class('size-4 shrink-0') }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <rect x="2" y="2" width="20" height="20" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <path d="M17.5 6.5h.01" />
   </svg>
 @elseif($name === 'camera')
   <svg aria-hidden="true" {{ $attributes->class('size-4 shrink-0') }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

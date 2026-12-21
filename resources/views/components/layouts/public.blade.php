@@ -170,33 +170,7 @@
 </header>
 <main id="content" tabindex="-1" class="motion-page-enter flex-1">{{ $slot }}</main>
 @unless (request()->routeIs('login'))
-<footer class="on-dark bg-midnight text-on-dark-muted">
-  <div class="mx-auto grid max-w-300 gap-8 px-5 py-12 text-sm sm:grid-cols-2 lg:grid-cols-4">
-    <div>
-      <div class="flex items-center gap-2">
-        <img src="{{ asset('media/logo-bananusportevent.svg') }}?v=2" alt="" class="h-7 w-auto shrink-0">
-        <b class="text-[17px] text-white">BANANU<span class="text-lime">SPORT</span>EVENT</b>
-      </div>
-      <p class="mt-3 leading-relaxed">Platform manajemen event dan kompetisi olahraga.</p>
-    </div>
-    <div>
-      <b class="text-white">Jelajahi</b>
-      <p class="mt-2 leading-8">
-        <a class="block hover:text-lime" href="{{ route('public.event') }}" wire:navigate>Event</a>
-        <a class="block hover:text-lime" href="{{ $navUrl('public.pertandingan') }}" wire:navigate>Pertandingan</a>
-        <a class="block hover:text-lime" href="{{ $navUrl('public.klasemen') }}" wire:navigate>Klasemen</a>
-      </p>
-    </div>
-    <div>
-      <b class="text-white">Platform</b>
-      <p class="mt-2 leading-8">
-        <a class="block hover:text-lime" href="{{ route('public.tentang') }}" wire:navigate>Tentang</a>
-        <a class="block hover:text-lime" href="{{ route('public.privacy') }}" wire:navigate>Privasi</a>
-      </p>
-    </div>
-    <div><b class="text-white">Ikuti</b><p class="mt-2 leading-8">@bananusportevent_org</p></div>
-  </div>
-</footer>
+  <x-navigation.public-footer :nav-url="$navUrl" />
 @endunless
 </body>
 </html>

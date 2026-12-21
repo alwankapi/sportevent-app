@@ -23,7 +23,7 @@ class PublicCompetitionController extends Controller
     public function event(): View
     {
         $events = Event::where('status', 'published')
-            ->with(['competitions' => fn ($query) => $query->publiclyVisible()->orderBy('name'), 'competitions.sport', 'competitions.teamCompetitions'])
+            ->with(['competitions' => fn ($query) => $query->chaperone()->publiclyVisible()->orderBy('name'), 'competitions.teamCompetitions'])
             ->orderByDesc('starts_on')
             ->get();
 

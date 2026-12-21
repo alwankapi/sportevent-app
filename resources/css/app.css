@@ -3,6 +3,43 @@
 @import '@fontsource-variable/inter';
 @import './tokens.css';
 
+/* Layar sentuh menampilkan keterangan di bawah poster, tanpa menutup gambar. */
+@media (hover: hover) and (pointer: fine) {
+    .event-poster {
+        display: grid;
+    }
+
+    .event-poster > * {
+        grid-area: 1 / 1;
+    }
+
+    .event-poster > img {
+        align-self: center;
+    }
+
+    .event-poster > .event-caption {
+        align-self: end;
+        position: relative;
+        background-color: color-mix(in srgb, var(--color-midnight) 72%, transparent);
+        color: var(--color-white);
+    }
+
+    .event-poster > .event-caption :is(h2, p, .num) {
+        color: var(--color-white);
+    }
+
+    .event-poster:not(:hover, :focus-visible) > .event-caption {
+        opacity: 0;
+        translate: 0 0.75rem;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .event-poster > .event-caption {
+        transition: opacity 180ms ease-out, translate 180ms ease-out;
+    }
+}
+
 [x-cloak] {
     display: none !important;
 }

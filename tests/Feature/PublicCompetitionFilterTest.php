@@ -44,7 +44,7 @@ class PublicCompetitionFilterTest extends TestCase
         $directory = $this->get(route('public.event'))->assertOk();
         foreach (['pertandingan', 'live', 'klasemen', 'bracket'] as $page) {
             $url = route('public.'.$page, $params);
-            $directory->assertSee($url);
+            $directory->assertDontSee($url);
             $this->get($url)->assertOk()->assertSee($team)->assertDontSee($sibling)->assertDontSee($outside)
                 ->assertSee(route('public.klasemen', $params))->assertSee(route('public.live', $params));
         }

@@ -1,36 +1,38 @@
-<footer class="on-dark mt-20 border-t border-line bg-midnight px-4 py-12 text-sm text-on-dark-muted">
-    <div class="mx-auto max-w-7xl">
-        <div class="flex flex-wrap justify-between gap-10">
-            <div class="max-w-sm">
-                <div class="flex items-center gap-2 mb-4">
-                    <img src="{{ asset('media/logo-bananusportevent.svg') }}?v=2" alt="" class="w-12 h-12 shrink-0" aria-hidden="true">
-                    <p class="font-sans text-xl font-bold text-white">BANANU<span class="text-lime">SPORT</span>EVENT</p>
-                </div>
-                <p class="text-base text-white font-semibold">Olahraga, dikelola bersama.</p>
-                <p class="mt-4 text-sm text-on-dark-muted">Platform manajemen event olahraga multi-event dan multi-sport untuk komunitas Indonesia.</p>
-            </div>
-            
-            <div class="flex flex-wrap gap-12">
-                <div>
-                    <h4 class="font-semibold text-white mb-3 text-sm uppercase tracking-wide">Platform</h4>
-                    <ul class="space-y-2">
-                        <li><a href="{{ route('public.event') }}" class="text-sm hover:text-lime transition-colors">Event</a></li>
-                        <li><a href="{{ route('public.pertandingan') }}" class="text-sm hover:text-lime transition-colors">Pertandingan</a></li>
-                        <li><a href="{{ route('public.klasemen') }}" class="text-sm hover:text-lime transition-colors">Klasemen</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4 class="font-semibold text-white mb-3 text-sm uppercase tracking-wide">Tentang</h4>
-                    <ul class="space-y-2">
-                        <li><a href="{{ route('public.tentang') }}" class="text-sm hover:text-lime transition-colors">Tentang Kami</a></li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-        
-        <div class="mt-10 pt-6 border-t border-graphite flex flex-wrap justify-between gap-4 text-xs">
-            <p>© 2026 BANANU<span class="text-lime">SPORT</span>EVENT. Kerangka pengembangan.</p>
-            <p>Waktu tampilan WIB</p>
-        </div>
+@props(['navUrl'])
+<footer class="on-dark bg-midnight text-sm text-on-dark-muted">
+  <div class="mx-auto max-w-300 px-5">
+    <div class="grid grid-cols-2 gap-x-6 gap-y-8 py-10 lg:grid-cols-[2fr_1fr_1fr_auto] lg:gap-12 lg:py-14">
+      <div class="col-span-2 lg:col-span-1">
+        <a href="{{ route('public.home') }}" wire:navigate class="inline-flex min-h-11 items-center gap-2 text-[17px] font-bold text-white">
+          <img src="{{ asset('media/logo-bananusportevent.svg') }}?v=2" alt="" class="h-9 w-auto">
+          <span>BANANU<span class="text-lime">SPORT</span>EVENT</span>
+        </a>
+        <p class="mt-3 max-w-xs leading-6">Platform manajemen event dan kompetisi olahraga.</p>
+      </div>
+      @foreach (['Jelajahi' => ['Event' => 'public.event', 'Pertandingan' => 'public.pertandingan', 'Live' => 'public.live'], 'Kompetisi' => ['Klasemen' => 'public.klasemen', 'Bracket' => 'public.bracket']] as $heading => $links)
+        <nav aria-label="{{ $heading }}">
+          <h2 class="mb-2 font-semibold text-white">{{ $heading }}</h2>
+          @foreach ($links as $label => $route)
+            <a href="{{ $navUrl($route) }}" wire:navigate class="flex min-h-11 w-fit items-center transition-colors hover:text-lime focus-visible:text-lime">{{ $label }}</a>
+          @endforeach
+        </nav>
+      @endforeach
+      <div class="col-span-2 lg:col-span-1">
+        <h2 class="mb-4 font-semibold text-white">Ikuti</h2>
+        <a href="https://www.instagram.com/bananusportevent_org/" target="_blank" rel="noopener noreferrer"
+           class="inline-flex min-h-12 max-w-full items-center gap-3 rounded-full border border-graphite-soft px-4 font-medium text-white transition-colors hover:border-lime hover:text-lime focus-visible:border-lime">
+          <x-ui.icon name="instagram" class="text-lime" />
+          <span class="wrap-anywhere">@bananusportevent_org</span>
+          <span class="sr-only">di Instagram (buka tab baru)</span>
+        </a>
+      </div>
     </div>
+    <div class="flex flex-col-reverse gap-2 border-t border-graphite-soft py-5 sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-xs">© {{ now()->year }} BANANUSPORTEVENT</p>
+      <div class="flex gap-6">
+        <a href="{{ route('public.tentang') }}" wire:navigate class="flex min-h-11 items-center hover:text-lime">Tentang</a>
+        <a href="{{ route('public.privacy') }}" wire:navigate class="flex min-h-11 items-center hover:text-lime">Privasi</a>
+      </div>
+    </div>
+  </div>
 </footer>

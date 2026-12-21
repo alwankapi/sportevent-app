@@ -95,16 +95,21 @@ class RegistrationStatusDisplayTest extends TestCase
             'status' => 'ongoing',
         ]);
 
-        $this->get(route('public.home'))
-            ->assertOk()
-            ->assertSee('Event Kompetisi Ditutup')
-            ->assertSee('Pendaftaran ditutup');
+        foreach (['public.home', 'public.event'] as $page) {
+            $this->get(route($page))->assertOk()
+                ->assertSee('Event Kompetisi Ditutup')
+                ->assertSee('Pendaftaran ditutup')
+                ->assertDontSee('Segera hadir')
+                ->assertDontSee(route('public.events.registration', $event));
+        }
     }
 
     public function test_event_card_is_clickable_when_at_least_one_competition_open(): void
     {
         $event = Event::factory()->create([
             'name' => 'Event Aktif',
+            'starts_on' => now()->addWeeks(2),
+            'ends_on' => now()->addWeeks(3),
             'status' => 'published',
             'published_at' => now(),
         ]);
@@ -126,10 +131,13 @@ class RegistrationStatusDisplayTest extends TestCase
             'registration_closes_at' => now()->subDay(),
         ]);
 
-        $response = $this->get(route('public.home'))->assertOk();
-        $response->assertSee('Event Aktif');
-        $response->assertSee(route('public.events.registration', $event));
-        $response->assertDontSee('Pendaftaran ditutup');
+        foreach (['public.home', 'public.event'] as $page) {
+            $this->get(route($page))->assertOk()
+                ->assertSee('Event Aktif')
+                ->assertSee('Pendaftaran dibuka')
+                ->assertDontSee('Segera hadir')
+                ->assertSee(route('public.events.registration', $event));
+        }
     }
 
     public function test_event_card_not_clickable_when_no_registration_open(): void
@@ -147,9 +155,13 @@ class RegistrationStatusDisplayTest extends TestCase
             'status' => 'ongoing',
         ]);
 
-        $response = $this->get(route('public.home'))->assertOk();
-        $response->assertSee('Event Tanpa Pendaftaran');
-        $response->assertDontSee(route('public.events.registration', $event));
+        foreach (['public.home', 'public.event'] as $page) {
+            $this->get(route($page))->assertOk()
+                ->assertSee('Event Tanpa Pendaftaran')
+                ->assertSee('Pendaftaran belum tersedia')
+                ->assertDontSee('Segera hadir')
+                ->assertDontSee(route('public.events.registration', $event));
+        }
     }
 
     private function makeAdmin(): User

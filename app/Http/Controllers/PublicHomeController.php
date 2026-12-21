@@ -32,7 +32,7 @@ class PublicHomeController extends Controller
 
         $featuredEvents = Event::query()
             ->where('status', 'published')
-            ->with(['competitions' => fn ($query) => $query->where('status', '!=', 'archived'), 'competitions.sport'])
+            ->with(['competitions' => fn ($query) => $query->chaperone()->publiclyVisible(), 'competitions.sport'])
             ->orderByDesc('starts_on')
             ->limit(8)
             ->get()
@@ -88,18 +88,19 @@ class PublicHomeController extends Controller
             $dateRange = $event->starts_on->format('d/m/Y');
         }
 
-        $hasOpenRegistration = $event->competitions->contains(fn (Competition $c) => $c->registrationStatus() === RegistrationStatus::Open);
+        $status = $event->registrationStatus();
 
         return [
-            'url' => $hasOpenRegistration ? route('public.events.registration', $event) : null,
+            'url' => $status === RegistrationStatus::Open ? route('public.events.registration', $event) : null,
             'poster' => ($event->poster_path && Storage::disk('local')->exists($event->poster_path))
                 ? route('public.events.poster', $event)
                 : null,
+            'sport_icon' => $event->competitions->contains('sport.code', 'football') ? 'soccer-ball' : 'whistle',
             'sport' => $sports->isNotEmpty() ? $sports->take(2)->implode(', ') : 'Olahraga',
             'name' => $event->name,
-            'is_coming_soon' => $event->isComingSoon(),
-            'registration_closed' => ! $hasOpenRegistration && $event->competitions->contains(fn (Competition $c) => $c->registrationStatus() === RegistrationStatus::Closed),
-            'meta' => collect([$event->location, $dateRange])->filter()->implode(' · ') ?: 'Jadwal segera diperbarui',
+            'registration_status' => $status,
+            'location' => $event->location,
+            'dates' => $dateRange,
         ];
     }
 

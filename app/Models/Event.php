@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\RegistrationStatus;
 use Database\Factories\EventFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -74,11 +75,17 @@ class Event extends Model
             && $this->ends_on->toDateString() >= $today;
     }
 
-    public function isComingSoon(): bool
+    public function registrationStatus(): RegistrationStatus
     {
-        return $this->isPublished()
-            && $this->starts_on !== null
-            && $this->starts_on->toDateString() > now($this->timezone ?: 'Asia/Jakarta')->toDateString();
+        $statuses = $this->competitions->map->registrationStatus();
+
+        foreach ([RegistrationStatus::Open, RegistrationStatus::Upcoming, RegistrationStatus::Closed] as $status) {
+            if ($statuses->containsStrict($status)) {
+                return $status;
+            }
+        }
+
+        return RegistrationStatus::Unavailable;
     }
 
     public function isPublished(): bool

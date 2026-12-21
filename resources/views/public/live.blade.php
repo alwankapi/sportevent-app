@@ -1,11 +1,17 @@
 @extends('layouts.public')
 @section('content')
-<nav aria-label="Breadcrumb" class="mb-8 text-sm font-medium text-muted">
-  <a href="{{ route('public.home') }}" wire:navigate class="text-midnight hover:underline">Beranda</a>
-  <span class="mx-2 text-line">/</span>
-  <span class="text-midnight">{{ $title }}</span>
-</nav>
-<h1 class="display mb-8 text-4xl sm:text-5xl text-midnight">Pertandingan Live</h1>
-@include('public.competition-filter')
-<livewire:public.live-matches :event-id="$filter->event?->id" :competition-id="$filter->competition?->id" />
+<div class="mx-auto max-w-3xl">
+  <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <h1 class="display text-4xl text-midnight sm:text-5xl">Pertandingan Live</h1>
+    @if($filter->eventGroups->isNotEmpty())
+      <details class="w-full">
+        <summary class="min-h-11 cursor-pointer py-3 text-sm font-semibold text-midnight">
+          {{ $filter->event?->name ?? 'Semua event' }} · {{ $filter->competition?->name ?? 'Semua kompetisi' }}
+        </summary>
+        @include('public.competition-filter')
+      </details>
+    @endif
+  </div>
+  <livewire:public.live-matches :event-id="$filter->event?->id" :competition-id="$filter->competition?->id" />
+</div>
 @endsection
