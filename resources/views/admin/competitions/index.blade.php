@@ -63,7 +63,12 @@
                   <p class="mt-2 text-xs font-normal text-muted">{{ Str::limit($competition->description, 60) }}</p>
                 @endif
               </th>
-              <td class="p-4 text-muted">{{ $competition->event->name ?? '—' }}</td>
+              <td class="p-4 text-muted">
+                {{ $competition->event->name ?? '—' }}
+                @if($competition->event?->status === 'draft')
+                  <p class="mt-1 text-xs font-semibold">Menunggu publikasi event</p>
+                @endif
+              </td>
               <td class="p-4 text-muted">{{ $competition->sport->name ?? '—' }}</td>
               <td class="p-4">
                 <span @class([
@@ -86,7 +91,7 @@
                   </a>
                   <a href="{{ route('internal.competitions.rules.index', $competition) }}">
                     <x-ui.icon name="sliders" class="text-muted" />
-                    <span>Aturan <span class="visually-hidden">{{ $competition->name }}</span></span>
+                    <span>Regulasi Pertandingan <span class="visually-hidden">{{ $competition->name }}</span></span>
                   </a>
                   <a href="{{ route('internal.competitions.roster.index', $competition) }}">
                     <x-ui.icon name="users" class="text-muted" />

@@ -121,6 +121,70 @@ class CompetitionRuleSetAndRosterTest extends TestCase
         $this->assertSame(25, $ruleSet->sport_config['points_per_set']);
     }
 
+    public function test_knockout_has_no_standings_and_cannot_disable_penalties_on_a_draw(): void
+    {
+        $data = $this->seedCompetitions();
+        $competition = $data['footballComp'];
+        $competition->update(['format' => 'knockout']);
+        $this->actingAs($data['eventAdmin']);
+        $store = route('internal.competitions.rules.store', $competition);
+        $this->post($store, ['periods' => 2, 'period_minutes' => 45])->assertSessionHasNoErrors();
+        $this->get(route('internal.competitions.rules.index', $competition))
+            ->assertOk()->assertSee('Regulasi Pertandingan')->assertSee('Langsung adu penalti')
+            ->assertDontSee('points_for_win')->assertDontSee('tiebreaker_preset')
+            ->assertDontSee('Poin M / S / K')->assertDontSee('Poin 3/1/0');
+
+        $this->post($store, [
+            'periods' => 2, 'period_minutes' => 35, 'penalty_shootout_enabled' => 0,
+            'points_for_win' => 17, 'tiebreaker_preset' => 'points_gf_gd', 'extra_time_minutes' => 12,
+        ])->assertSessionHasNoErrors();
+        $rules = $competition->fresh()->activeRuleSet;
+        $this->assertSame(3, $rules->points_for_win);
+        $this->assertNull($rules->tiebreaker_order);
+        $this->assertTrue($rules->sport_config['penalty_shootout_enabled']);
+        $this->assertFalse($rules->sport_config['extra_time_enabled']);
+        $this->assertArrayNotHasKey('extra_time_minutes', $rules->sport_config);
+
+        $extraTime = ['period_minutes' => 45, 'extra_time_enabled' => 1];
+        $this->post($store, $extraTime + ['periods' => 2])->assertSessionHasErrors(['extra_time_minutes' => 'Isi durasi setiap babak tambahan.']);
+        $this->post($store, $extraTime + ['periods' => 5, 'extra_time_minutes' => 31])->assertSessionHasErrors(['periods', 'extra_time_minutes']);
+        $this->assertSame($rules->id, $competition->fresh()->active_rule_set_id);
+    }
+
+    public function test_league_requires_standings_and_ignores_knockout_settings(): void
+    {
+        $data = $this->seedCompetitions();
+        $competition = $data['footballComp'];
+        $this->actingAs($data['eventAdmin'])->get(route('internal.competitions.rules.index', $competition))
+            ->assertOk()->assertSee('Liga · Klasemen')->assertSee('points_for_draw')->assertDontSee('extra_time_enabled');
+        $store = route('internal.competitions.rules.store', $competition);
+        $match = ['periods' => 2, 'period_minutes' => 45];
+        $this->post($store, $match)->assertSessionHasErrors(['points_for_win', 'points_for_draw', 'points_for_loss', 'tiebreaker_preset']);
+        $this->post($store, $match + [
+            'points_for_win' => 2, 'points_for_draw' => 1, 'points_for_loss' => 0,
+            'tiebreaker_preset' => 'points_gf_gd', 'extra_time_enabled' => 1, 'penalty_shootout_enabled' => 1,
+        ])->assertSessionHasNoErrors();
+        $rules = $competition->fresh()->activeRuleSet;
+        $this->assertSame(2, $rules->points_for_win);
+        $this->assertFalse($rules->sport_config['extra_time_enabled']);
+        $this->assertFalse($rules->sport_config['penalty_shootout_enabled']);
+    }
+
+    public function test_volleyball_knockout_only_saves_set_rules(): void
+    {
+        $data = $this->seedCompetitions();
+        $competition = $data['volleyballComp'];
+        $competition->update(['format' => 'knockout']);
+        $this->actingAs($data['eventAdmin'])->get(route('internal.competitions.rules.index', $competition))
+            ->assertOk()->assertSee('Best of 3')->assertSee('Penentuan pemenang')
+            ->assertDontSee('points_for_win_straight')->assertDontSee('tiebreaker_preset')->assertDontSee('penalti');
+        $sets = ['best_of' => 3, 'points_per_set' => 21, 'deciding_set_points' => 15, 'minimum_point_difference' => 2];
+        $this->post(route('internal.competitions.rules.store', $competition), $sets + [
+            'penalty_shootout_enabled' => 1, 'extra_time_enabled' => 1, 'points_for_win_decider' => 7,
+        ])->assertSessionHasNoErrors();
+        $this->assertEquals($sets, $competition->fresh()->activeRuleSet->sport_config);
+    }
+
     public function test_rule_set_versioning_activation_and_cross_event_isolation(): void
     {
         $data = $this->seedCompetitions();

@@ -135,6 +135,15 @@
     <p role="status" class="rounded-card border border-success/30 bg-success/10 p-4 text-sm font-semibold text-success">{{ session('status') }}</p>
   @endif
 
+  @if($competition->event->status === 'draft')
+    <p class="rounded-card border border-line bg-white p-4 text-sm text-midnight">
+      <strong>Event masih draft.</strong> Publikasikan event agar kompetisi bisa tampil dan menerima pendaftaran sesuai jadwal.
+      @can('update', $competition->event)
+        <a class="font-semibold underline" href="{{ route('internal.masters.edit', ['events', $competition->event_id]) }}">Ubah Event</a>
+      @endcan
+    </p>
+  @endif
+
   @if(session('competition_created') && auth()->user()->hasPermission('users.view'))
     <section class="flex flex-col gap-4 rounded-card border border-line bg-white p-5 sm:flex-row sm:items-center sm:justify-between" aria-labelledby="event-assignment-heading">
       <div class="min-w-0">

@@ -134,6 +134,9 @@
 
     <div class="flex flex-wrap gap-3 pt-2">
       <x-ui.button type="submit">Simpan {{ \App\Http\Controllers\CoreMasterPageController::LABELS[$resource] }}</x-ui.button>
+      @if($resource === 'events' && ! $model->exists && auth()->user()->hasPermission('competitions.create'))
+        <x-ui.button type="submit" variant="secondary" name="add_competition" value="1">Simpan &amp; Tambah Kompetisi</x-ui.button>
+      @endif
       <x-ui.button variant="secondary" href="{{ route('internal.masters.index', $resource) }}">Batal</x-ui.button>
     </div>
   </form>

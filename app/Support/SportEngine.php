@@ -47,6 +47,16 @@ class SportEngine
                 throw ValidationException::withMessages(['result' => 'Sport engine belum mendukung cabang olahraga ini.']);
             }
 
+            if ($match->requiresWinner() && $match->extraTimeMinutes() !== null) {
+                $normalPeriods = (int) ($match->ruleSet->sport_config['periods'] ?? 2);
+                $extraPeriods = $match->periods->where('period_number', '>', $normalPeriods);
+                // Manual result entry has no period log; the submitted score includes extra time.
+                if ($match->periods->isNotEmpty() && ($homeScore === $awayScore || $extraPeriods->isNotEmpty())
+                    && $extraPeriods->whereNotNull('ended_at')->count() < 2) {
+                    throw ValidationException::withMessages(['result' => 'Selesaikan kedua babak tambahan sebelum mengunci hasil.']);
+                }
+            }
+
             [$winnerId, $savedHomePenalty, $savedAwayPenalty] = $this->resolveGoalBasedOutcome(
                 $match,
                 $homeScore,
@@ -295,6 +305,10 @@ class SportEngine
     ): array {
         $hasHomePk = $homePenaltyScore !== null;
         $hasAwayPk = $awayPenaltyScore !== null;
+
+        if (($hasHomePk || $hasAwayPk) && ! $match->requiresWinner()) {
+            throw ValidationException::withMessages(['penalty' => 'Adu penalti hanya berlaku untuk pertandingan yang wajib memiliki pemenang.']);
+        }
 
         if ($hasHomePk !== $hasAwayPk) {
             throw ValidationException::withMessages([

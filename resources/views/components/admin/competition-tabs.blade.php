@@ -2,7 +2,7 @@
 @php
   $tabs = [
       ['key' => 'structure', 'label' => 'Struktur & Venue', 'route' => route('internal.competitions.structure', $competition)],
-      ['key' => 'rules', 'label' => 'Aturan & Poin', 'route' => route('internal.competitions.rules.index', $competition)],
+      ['key' => 'rules', 'label' => 'Regulasi Pertandingan', 'route' => route('internal.competitions.rules.index', $competition)],
       ['key' => 'roster', 'label' => 'Tim & Daftar Pemain', 'route' => route('internal.competitions.roster.index', $competition)],
       ['key' => 'matches', 'label' => 'Jadwal & Bracket', 'route' => route('internal.competitions.matches.index', $competition)],
   ];

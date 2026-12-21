@@ -86,6 +86,20 @@ class MatchGame extends Model
             || in_array($this->stage?->stage_type, ['knockout', 'final', 'placement'], true);
     }
 
+    public function extraTimeMinutes(): ?int
+    {
+        $config = $this->ruleSet?->sport_config;
+        if (empty($config['extra_time_enabled']) || ! $this->requiresWinner()) {
+            return null;
+        }
+
+        return match ($this->competition->sport->code) {
+            'football' => (int) ($config['extra_time_minutes'] ?? 15),
+            'futsal' => (int) ($config['extra_time_minutes'] ?? 5),
+            default => null,
+        };
+    }
+
     public function competition(): BelongsTo
     {
         return $this->belongsTo(Competition::class);

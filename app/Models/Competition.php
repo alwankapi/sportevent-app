@@ -110,7 +110,13 @@ class Competition extends Model
             return true;
         }
 
-        return $this->format !== 'knockout' && ! $this->stages->contains('stage_type', 'knockout');
+        return ! $this->hasKnockoutPhase();
+    }
+
+    public function hasKnockoutPhase(): bool
+    {
+        return $this->format === 'knockout'
+            || $this->stages->whereIn('stage_type', ['knockout', 'final', 'placement'])->isNotEmpty();
     }
 
     public function isRegistrationOpen(): bool

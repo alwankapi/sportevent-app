@@ -128,7 +128,9 @@ class MatchSummarySnapshotBuilder
         $periodMinutes = (int) ($config['period_minutes'] ?? 0);
 
         if ($periods > 0 && $periodMinutes > 0) {
-            return (string) ($periods * $periodMinutes);
+            $extraPeriods = $match->periods->where('period_number', '>', $periods)->count();
+
+            return (string) ($periods * $periodMinutes + $extraPeriods * ($match->extraTimeMinutes() ?? 0));
         }
 
         return '';
@@ -169,10 +171,12 @@ class MatchSummarySnapshotBuilder
             return [(string) $home, (string) $away];
         };
 
+        $normalPeriods = (int) ($match->ruleSet?->sport_config['periods'] ?? 2);
+
         return [
             $periodRow([1]),
-            $periodRow([2]),
-            $periodRow([3, 4]),
+            $periodRow($normalPeriods > 1 ? range(2, $normalPeriods) : []),
+            $periodRow([$normalPeriods + 1, $normalPeriods + 2]),
             $match->hasPenaltyShootout()
                 ? [(string) $match->home_penalty_score, (string) $match->away_penalty_score]
                 : ['', ''],

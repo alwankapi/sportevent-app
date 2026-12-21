@@ -23,6 +23,19 @@ class MatchPeriodService
                 throw ValidationException::withMessages(['period_number' => 'Pertandingan sudah selesai; babak baru tidak dapat dimulai.']);
             }
 
+            $normalPeriods = (int) ($locked->ruleSet?->sport_config['periods'] ?? 2);
+            if ($periodNumber > $normalPeriods) {
+                if (! $locked->extraTimeMinutes() || $periodNumber > $normalPeriods + 2) {
+                    throw ValidationException::withMessages(['period_number' => 'Babak tambahan tidak tersedia untuk pertandingan ini.']);
+                }
+                if ($periodNumber === $normalPeriods + 1 && $locked->home_score !== $locked->away_score) {
+                    throw ValidationException::withMessages(['period_number' => 'Perpanjangan waktu hanya berlaku saat skor seri.']);
+                }
+                if ($locked->periods()->where('period_number', '<', $periodNumber)->whereNotNull('ended_at')->count() !== $periodNumber - 1) {
+                    throw ValidationException::withMessages(['period_number' => 'Selesaikan semua babak sebelumnya terlebih dahulu.']);
+                }
+            }
+
             $openPeriod = MatchPeriod::where('match_id', $locked->id)
                 ->whereNotNull('started_at')
                 ->whereNull('ended_at')
@@ -159,8 +172,14 @@ class MatchPeriodService
         $elapsedSeconds = max(0, $activePeriod->started_at->diffInSeconds($now, false));
         $elapsedMinutes = (int) floor($elapsedSeconds / 60) + 1;
 
+        $normalPeriods = (int) ($config['periods'] ?? 2);
         $baseOffset = ($periodNumber - 1) * $periodMinutes;
-        $periodCap = $periodNumber * $periodMinutes;
+        if ($periodNumber > $normalPeriods) {
+            $extraMinutes = $match->extraTimeMinutes() ?? $periodMinutes;
+            $baseOffset = $normalPeriods * $periodMinutes + ($periodNumber - $normalPeriods - 1) * $extraMinutes;
+            $periodMinutes = $extraMinutes;
+        }
+        $periodCap = $baseOffset + $periodMinutes;
 
         if ($elapsedMinutes <= $periodMinutes) {
             return [

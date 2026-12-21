@@ -16,7 +16,7 @@ class CompetitionPostCreationFlowTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_standalone_competition_creates_its_own_draft_event_without_prior_setup(): void
+    public function test_registration_stays_closed_until_admin_publishes_the_new_event(): void
     {
         $this->seed(RolePermissionSeeder::class);
         $admin = User::factory()->create(['status' => 'active']);
@@ -24,44 +24,63 @@ class CompetitionPostCreationFlowTest extends TestCase
         $sport = Sport::factory()->create();
 
         $this->actingAs($admin)->get(route('internal.competitions.create'))
-            ->assertOk()
-            ->assertSee('Kompetisi mandiri')
-            ->assertSee('Simpan Kompetisi');
+            ->assertOk()->assertSee('Buat event terlebih dahulu')
+            ->assertSee(route('internal.masters.create', 'events'), false)
+            ->assertDontSee('Simpan Kompetisi');
+        $this->get(route('internal.masters.create', 'events'))->assertOk()->assertSee('Simpan & Tambah Kompetisi');
 
+        $previous = Event::factory()->create();
+        $response = $this->withSession(['admin_active_event_id' => $previous->id])
+            ->post(route('internal.masters.store', 'events'), [
+                'name' => 'Piala Kampus', 'timezone' => 'Asia/Jakarta', 'status' => 'draft',
+                'starts_on' => '2027-05-10', 'ends_on' => '2027-05-10', 'add_competition' => '1',
+            ]);
+        $response->assertSessionHasNoErrors()->assertRedirect(route('internal.competitions.create'));
+        $event = Event::where('slug', 'piala-kampus')->sole();
+        $response->assertSessionHas('admin_active_event_id', $event->id);
+        $this->get(route('internal.competitions.create'))->assertOk()
+            ->assertSee('value="'.$event->id.'" selected', false)
+            ->assertSee('Event masih draft')->assertDontSee('Kompetisi mandiri');
+
+        $this->freezeTime();
         $response = $this->post(route('internal.competitions.store'), [
-            'event_id' => 'standalone',
-            'sport_id' => $sport->id,
-            'name' => 'Piala Kampus',
-            'starts_on' => '2027-05-10',
-            'format' => 'knockout',
-            'status' => 'registration_open',
+            'event_id' => $event->id, 'sport_id' => $sport->id, 'name' => 'Futsal Putra',
+            'format' => 'knockout', 'status' => 'registration_open',
+            'registration_opens_at' => now()->subDay()->format('Y-m-d\TH:i'),
+            'registration_closes_at' => now()->addDay()->format('Y-m-d\TH:i'),
         ]);
 
-        $response->assertSessionHasNoErrors();
         $competition = Competition::sole();
-        $response->assertRedirect(route('internal.competitions.structure', $competition))
-            ->assertSessionHas('admin_active_event_id', $competition->event_id);
-        $this->assertDatabaseHas('events', [
-            'id' => $competition->event_id,
-            'name' => 'Piala Kampus',
-            'slug' => 'piala-kampus',
-            'status' => 'draft',
-            'published_at' => null,
-            'created_by' => $admin->id,
-        ]);
-        $this->assertSame('2027-05-10', $competition->event->starts_on->toDateString());
-        $this->assertSame('2027-05-10', $competition->event->ends_on->toDateString());
-        $this->assertDatabaseHas('activity_logs', ['event_id' => $competition->event_id, 'action' => 'events.create']);
+        $response->assertRedirect(route('internal.competitions.structure', $competition));
+        $this->assertSame($event->id, $competition->event_id);
+        $this->assertFalse($competition->isRegistrationOpen());
+        $this->assertDatabaseCount('events', 2);
+        $this->assertDatabaseHas('events', ['id' => $event->id, 'status' => 'draft', 'published_at' => null]);
         $this->assertDatabaseHas('competition_rule_sets', ['id' => $competition->active_rule_set_id, 'competition_id' => $competition->id]);
+        $this->get(route('internal.competitions.structure', $competition))->assertOk()
+            ->assertSee('Event masih draft')->assertSee(route('internal.masters.edit', ['events', $event->id]), false);
+        $this->get(route('internal.competitions.index'))->assertOk()->assertSee('Menunggu publikasi event');
+        $this->get(route('public.events.registration', $event))->assertNotFound();
+        $this->assertFalse(Competition::publiclyVisible()->whereKey($competition->id)->exists());
+
+        $this->put(route('internal.masters.update', ['events', $event->id]), [
+            'name' => $event->name, 'timezone' => 'Asia/Jakarta', 'status' => 'published',
+            'starts_on' => '2027-05-10', 'ends_on' => '2027-05-10',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('internal.masters.index', 'events'));
+        $this->assertTrue(Competition::publiclyVisible()->whereKey($competition->id)->exists());
+        $this->get(route('public.events.registration', $event))
+            ->assertRedirect(route('public.registrations.create', $competition));
+        $this->assertTrue($competition->fresh()->isRegistrationOpen());
+        $this->travelTo($competition->registration_closes_at);
+        $this->assertFalse($competition->fresh()->isRegistrationOpen());
     }
 
-    public function test_standalone_competition_requires_valid_dates_before_creating_an_event(): void
+    public function test_competition_requires_existing_event_even_for_super_admin(): void
     {
         $this->seed(RolePermissionSeeder::class);
         $admin = User::factory()->create(['status' => 'active']);
         $admin->roles()->attach(Role::where('code', 'super_admin')->firstOrFail());
         $payload = [
-            'event_id' => 'standalone',
             'sport_id' => Sport::factory()->create()->id,
             'name' => 'Piala Kampus',
             'format' => 'league',
@@ -69,13 +88,41 @@ class CompetitionPostCreationFlowTest extends TestCase
         ];
 
         $this->actingAs($admin)->post(route('internal.competitions.store'), $payload)
-            ->assertSessionHasErrors(['starts_on' => 'Isi tanggal mulai kompetisi.']);
+            ->assertSessionHasErrors(['event_id' => 'Pilih event terlebih dahulu.']);
         $this->post(route('internal.competitions.store'), $payload + [
-            'starts_on' => '2027-05-10', 'ends_on' => '2027-05-09',
-        ])->assertSessionHasErrors(['ends_on' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.']);
+            'event_id' => 'standalone', 'starts_on' => '2027-05-10',
+        ])->assertSessionHasErrors(['event_id' => 'Pilih event yang tersedia.']);
 
         $this->assertDatabaseCount('events', 0);
         $this->assertDatabaseCount('competitions', 0);
+    }
+
+    public function test_open_registration_requires_a_complete_ordered_window_on_create_and_update(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $admin = User::factory()->create(['status' => 'active']);
+        $admin->roles()->attach(Role::where('code', 'super_admin')->firstOrFail());
+        $payload = [
+            'event_id' => Event::factory()->create()->id,
+            'sport_id' => Sport::factory()->create()->id,
+            'name' => 'Liga Kampus', 'format' => 'league', 'status' => 'registration_open',
+        ];
+        $errors = [
+            'registration_opens_at' => 'Isi waktu buka pendaftaran.',
+            'registration_closes_at' => 'Isi waktu tutup pendaftaran.',
+        ];
+
+        $this->actingAs($admin)->post(route('internal.competitions.store'), $payload)->assertSessionHasErrors($errors);
+        $this->post(route('internal.competitions.store'), $payload + [
+            'registration_opens_at' => '2027-01-01T09:00', 'registration_closes_at' => '2027-01-01T09:00',
+        ])->assertSessionHasErrors(['registration_closes_at' => 'Waktu tutup harus setelah waktu buka pendaftaran.']);
+        $this->assertDatabaseCount('competitions', 0);
+
+        $competition = Competition::factory()->create(['status' => 'draft'] + $payload);
+        $this->put(route('internal.competitions.update', $competition), $payload + [
+            'registration_opens_at' => '', 'registration_closes_at' => '',
+        ])->assertSessionHasErrors($errors);
+        $this->assertSame('draft', $competition->refresh()->status);
     }
 
     public function test_successful_competition_creation_offers_separate_event_assignments(): void

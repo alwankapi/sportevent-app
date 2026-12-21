@@ -72,12 +72,12 @@
       ? (bool) $sportConfig['allow_reentry']
       : ($competition->sport->code === 'futsal');
   $activeExtraTime = (bool) ($sportConfig['extra_time_enabled'] ?? false);
-  $activePenaltyShootout = (bool) ($sportConfig['penalty_shootout_enabled'] ?? false);
+  $extraTimeMinutes = $sportConfig['extra_time_minutes'] ?? ($competition->sport->code === 'futsal' ? 5 : 15);
+  $standingsLabel = $competition->format === 'league' && $competition->groups->isEmpty() ? 'Liga' : 'Fase grup';
 
   $hasOldSubmission = old('_token') !== null;
   $checkedAllowReentry = $hasOldSubmission ? (bool) old('allow_reentry') : $activeAllowReentry;
   $checkedExtraTime = $hasOldSubmission ? (bool) old('extra_time_enabled') : $activeExtraTime;
-  $checkedPenaltyShootout = $hasOldSubmission ? (bool) old('penalty_shootout_enabled') : $activePenaltyShootout;
 
   $selectedBestOf = (int) old('best_of', $activeBestOf);
   $selectedPreset = (string) old('tiebreaker_preset', $currentPreset);
@@ -113,7 +113,7 @@
   {{-- Ringkasan aturan aktif saat ini --}}
   <section class="overflow-hidden rounded-card border border-line bg-white" aria-label="Ringkasan aturan aktif">
     @if($activeRuleSet)
-      <dl class="grid grid-cols-2 gap-px bg-line-subtle lg:grid-cols-4">
+      <dl @class(['grid grid-cols-2 gap-px bg-line-subtle', 'lg:grid-cols-4' => $hasStandings, 'lg:grid-cols-3' => ! $hasStandings])>
         <div class="flex flex-col bg-white p-5">
           <dt class="label">Versi aktif</dt>
           <dd class="mt-2.5 flex flex-wrap items-center gap-2.5">
@@ -133,35 +133,7 @@
               <span class="num mt-2 block text-xs text-muted">Target {{ $activePointsPerSet }} / {{ $activeDecidingPoints }} · selisih {{ $activeMinDiff }}</span>
             </dd>
           </div>
-          <div class="flex flex-col bg-white p-5">
-            <dt class="label">Poin klasemen</dt>
-            <dd class="mt-2.5">
-              <span class="display num inline-flex items-baseline gap-1 text-3xl leading-none text-midnight sm:text-4xl">
-                <span>{{ $activeWinStraight }}</span>
-                <span class="font-sans text-xl font-medium text-muted">/</span>
-                <span>{{ $activeWinDecider }}</span>
-                <span class="font-sans text-xl font-medium text-muted">/</span>
-                <span>{{ $activeLossDecider }}</span>
-                <span class="font-sans text-xl font-medium text-muted">/</span>
-                <span>{{ $activeLossStraight }}</span>
-              </span>
-              <span class="mt-2 block text-xs text-muted">Menang cepat / penentuan / kalah</span>
-            </dd>
-          </div>
         @else
-          <div class="flex flex-col bg-white p-5">
-            <dt class="label">Poin M / S / K</dt>
-            <dd class="mt-2.5">
-              <span class="display num inline-flex items-baseline gap-1.5 text-3xl leading-none text-midnight sm:text-4xl">
-                <span>{{ $activeRuleSet->points_for_win }}</span>
-                <span class="font-sans text-xl font-medium text-muted">/</span>
-                <span>{{ $activeRuleSet->points_for_draw }}</span>
-                <span class="font-sans text-xl font-medium text-muted">/</span>
-                <span>{{ $activeRuleSet->points_for_loss }}</span>
-              </span>
-              <span class="mt-2 block text-xs text-muted">Menang / Seri / Kalah</span>
-            </dd>
-          </div>
           <div class="flex flex-col bg-white p-5">
             <dt class="label">Durasi main</dt>
             <dd class="mt-2.5">
@@ -175,12 +147,59 @@
           </div>
         @endif
 
-        <div class="flex flex-col bg-white p-5">
-          <dt class="label">Tiebreaker</dt>
-          <dd class="mt-2.5">
-            <span class="block text-sm font-semibold leading-relaxed text-midnight">{{ $activeTiebreakerLabel }}</span>
-          </dd>
-        </div>
+        @if($hasStandings)
+          @if($isVolleyball)
+            <div class="flex flex-col bg-white p-5">
+              <dt class="label">Poin klasemen</dt>
+              <dd class="mt-2.5">
+                <span class="display num inline-flex items-baseline gap-1 text-3xl leading-none text-midnight sm:text-4xl">
+                  <span>{{ $activeWinStraight }}</span>
+                  <span class="font-sans text-xl font-medium text-muted">/</span>
+                  <span>{{ $activeWinDecider }}</span>
+                  <span class="font-sans text-xl font-medium text-muted">/</span>
+                  <span>{{ $activeLossDecider }}</span>
+                  <span class="font-sans text-xl font-medium text-muted">/</span>
+                  <span>{{ $activeLossStraight }}</span>
+                </span>
+                <span class="mt-2 block text-xs text-muted">Menang cepat / penentuan / kalah</span>
+              </dd>
+            </div>
+          @else
+            <div class="flex flex-col bg-white p-5">
+              <dt class="label">Poin M / S / K</dt>
+              <dd class="mt-2.5">
+                <span class="display num inline-flex items-baseline gap-1.5 text-3xl leading-none text-midnight sm:text-4xl">
+                  <span>{{ $activeRuleSet->points_for_win }}</span>
+                  <span class="font-sans text-xl font-medium text-muted">/</span>
+                  <span>{{ $activeRuleSet->points_for_draw }}</span>
+                  <span class="font-sans text-xl font-medium text-muted">/</span>
+                  <span>{{ $activeRuleSet->points_for_loss }}</span>
+                </span>
+                <span class="mt-2 block text-xs text-muted">Menang / Seri / Kalah</span>
+              </dd>
+            </div>
+          @endif
+          <div class="flex flex-col bg-white p-5">
+            <dt class="label">Penentu peringkat</dt>
+            <dd class="mt-2.5">
+              <span class="block text-sm font-semibold leading-relaxed text-midnight">{{ $activeTiebreakerLabel }}</span>
+            </dd>
+          </div>
+        @endif
+        @if($hasKnockout)
+          <div @class(['flex flex-col bg-white p-5', 'col-span-full' => $hasStandings, 'col-span-2 lg:col-span-1' => ! $hasStandings])>
+            <dt class="label">Babak gugur</dt>
+            <dd class="mt-2 text-sm font-semibold text-midnight">
+              @if($isVolleyball)
+                Tim pertama yang menang {{ $activeBestOf === 5 ? 3 : 2 }} set menjadi pemenang.
+              @elseif($activeExtraTime)
+                Jika seri, perpanjangan waktu <span class="num">2 × {{ $extraTimeMinutes }} menit</span>. Jika masih seri, adu penalti.
+              @else
+                Jika seri, langsung adu penalti.
+              @endif
+            </dd>
+          </div>
+        @endif
       </dl>
     @else
       <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
@@ -201,7 +220,7 @@
           <div>
             <p class="label">Regulasi {{ $competition->sport->name }}</p>
             <h2 id="ruleset-form-heading" class="mt-1 text-lg font-semibold text-midnight">
-              {{ $activeRuleSet ? 'Perbarui aturan & poin' : 'Buat versi aturan pertama' }}
+              {{ $activeRuleSet ? 'Perbarui regulasi' : 'Buat versi aturan pertama' }}
             </h2>
           </div>
           <span class="num inline-flex items-center rounded-full border border-line bg-page px-3 py-1 text-xs font-semibold text-midnight">
@@ -293,135 +312,13 @@
                   </div>
                 </div>
               </fieldset>
-
-              {{-- Grup 2 Voli: Skema Poin Klasemen --}}
-              <fieldset class="rounded-[22px] border border-line-subtle bg-page/60 p-4 sm:p-5">
-                <legend class="label float-left mb-3 w-full">Skema poin klasemen</legend>
-
-                <div class="clear-both grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label for="points_for_win_straight" class="{{ $labelClass }}">Menang 3-0 / 3-1 (atau 2-0) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
-                    <input
-                      id="points_for_win_straight"
-                      name="points_for_win_straight"
-                      type="number"
-                      min="0"
-                      max="20"
-                      required
-                      value="{{ old('points_for_win_straight', $activeWinStraight) }}"
-                      aria-invalid="{{ $errors->has('points_for_win_straight') ? 'true' : 'false' }}"
-                      class="{{ $fieldClass }}"
-                    >
-                    @error('points_for_win_straight')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
-                  </div>
-                  <div>
-                    <label for="points_for_loss_straight" class="{{ $labelClass }}">Kalah 0-3 / 1-3 (atau 0-2) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
-                    <input
-                      id="points_for_loss_straight"
-                      name="points_for_loss_straight"
-                      type="number"
-                      min="0"
-                      max="20"
-                      required
-                      value="{{ old('points_for_loss_straight', $activeLossStraight) }}"
-                      aria-invalid="{{ $errors->has('points_for_loss_straight') ? 'true' : 'false' }}"
-                      class="{{ $fieldClass }}"
-                    >
-                    @error('points_for_loss_straight')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
-                  </div>
-                  <div>
-                    <label for="points_for_win_decider" class="{{ $labelClass }}">Menang set penentuan (3-2 / 2-1) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
-                    <input
-                      id="points_for_win_decider"
-                      name="points_for_win_decider"
-                      type="number"
-                      min="0"
-                      max="20"
-                      required
-                      value="{{ old('points_for_win_decider', $activeWinDecider) }}"
-                      aria-invalid="{{ $errors->has('points_for_win_decider') ? 'true' : 'false' }}"
-                      class="{{ $fieldClass }}"
-                    >
-                    @error('points_for_win_decider')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
-                  </div>
-                  <div>
-                    <label for="points_for_loss_decider" class="{{ $labelClass }}">Kalah set penentuan (2-3 / 1-2) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
-                    <input
-                      id="points_for_loss_decider"
-                      name="points_for_loss_decider"
-                      type="number"
-                      min="0"
-                      max="20"
-                      required
-                      value="{{ old('points_for_loss_decider', $activeLossDecider) }}"
-                      aria-invalid="{{ $errors->has('points_for_loss_decider') ? 'true' : 'false' }}"
-                      class="{{ $fieldClass }}"
-                    >
-                    @error('points_for_loss_decider')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
-                  </div>
-                </div>
-              </fieldset>
             @else
-              {{-- Grup 1 Sepak bola / Futsal: Skema Poin --}}
-              <fieldset class="rounded-[22px] border border-line-subtle bg-page/60 p-4 sm:p-5">
-                <legend class="label float-left mb-3 w-full">Skema poin klasemen</legend>
-
-                <div class="clear-both grid gap-4 sm:grid-cols-3">
-                  <div>
-                    <label for="points_for_win" class="{{ $labelClass }}">Poin menang <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
-                    <input
-                      id="points_for_win"
-                      name="points_for_win"
-                      type="number"
-                      min="0"
-                      max="20"
-                      required
-                      value="{{ old('points_for_win', $activeRuleSet?->points_for_win ?? 3) }}"
-                      aria-invalid="{{ $errors->has('points_for_win') ? 'true' : 'false' }}"
-                      class="{{ $fieldClass }}"
-                    >
-                    @error('points_for_win')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
-                  </div>
-                  <div>
-                    <label for="points_for_draw" class="{{ $labelClass }}">Poin seri <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
-                    <input
-                      id="points_for_draw"
-                      name="points_for_draw"
-                      type="number"
-                      min="0"
-                      max="20"
-                      required
-                      value="{{ old('points_for_draw', $activeRuleSet?->points_for_draw ?? 1) }}"
-                      aria-invalid="{{ $errors->has('points_for_draw') ? 'true' : 'false' }}"
-                      class="{{ $fieldClass }}"
-                    >
-                    @error('points_for_draw')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
-                  </div>
-                  <div>
-                    <label for="points_for_loss" class="{{ $labelClass }}">Poin kalah <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
-                    <input
-                      id="points_for_loss"
-                      name="points_for_loss"
-                      type="number"
-                      min="0"
-                      max="20"
-                      required
-                      value="{{ old('points_for_loss', $activeRuleSet?->points_for_loss ?? 0) }}"
-                      aria-invalid="{{ $errors->has('points_for_loss') ? 'true' : 'false' }}"
-                      class="{{ $fieldClass }}"
-                    >
-                    @error('points_for_loss')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
-                  </div>
-                </div>
-              </fieldset>
-
-              {{-- Grup 2 Sepak bola / Futsal: Waktu Pertandingan --}}
               <fieldset class="rounded-[22px] border border-line-subtle bg-page/60 p-4 sm:p-5">
                 <legend class="label float-left mb-3 w-full">Format waktu pertandingan</legend>
 
                 <div class="clear-both grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label for="periods" class="{{ $labelClass }}">Jumlah babak <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
+                    <label for="periods" class="{{ $labelClass }}">Jumlah babak normal <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
                     <input
                       id="periods"
                       name="periods"
@@ -461,52 +358,182 @@
                       <span class="mt-0.5 block text-xs text-muted">Aktif secara bawaan untuk futsal; nonaktif untuk sepak bola reguler.</span>
                     </span>
                   </label>
-
-                  <input type="hidden" name="extra_time_enabled" value="0">
-                  <label class="flex min-h-11 items-start gap-3 rounded-xl border border-line bg-white p-3.5 text-sm text-midnight">
-                    <input type="checkbox" name="extra_time_enabled" value="1" @checked($checkedExtraTime) class="dsp-checkbox mt-0.5 size-4 shrink-0">
-                    <span>
-                      <span class="block font-semibold">Sediakan babak tambahan (Extra Time)</span>
-                      <span class="mt-0.5 block text-xs text-muted">Menampilkan kontrol Babak 3/4 di konsol operator dan baris ET pada Match Summary.</span>
-                    </span>
-                  </label>
-
-                  <input type="hidden" name="penalty_shootout_enabled" value="0">
-                  <label class="flex min-h-11 items-start gap-3 rounded-xl border border-line bg-white p-3.5 text-sm text-midnight">
-                    <input type="checkbox" name="penalty_shootout_enabled" value="1" @checked($checkedPenaltyShootout) class="dsp-checkbox mt-0.5 size-4 shrink-0">
-                    <span>
-                      <span class="block font-semibold">Aktifkan adu penalti bila skor seri</span>
-                      <span class="mt-0.5 block text-xs text-muted">Memunculkan input skor adu penalti (PK) dan baris Pen pada Match Summary.</span>
-                    </span>
-                  </label>
                 </div>
               </fieldset>
             @endif
 
-            {{-- Grup 3: Urutan Tiebreaker Klasemen (pilihan radio langsung terlihat) --}}
-            <fieldset class="rounded-[22px] border border-line-subtle bg-page/60 p-4 sm:p-5">
-              <legend class="label float-left mb-3 w-full">Urutan tiebreaker klasemen</legend>
+            @if($hasStandings)
+              <h3 class="text-lg font-semibold text-midnight">{{ $standingsLabel }} · Klasemen</h3>
+              @if($isVolleyball)
+                <fieldset class="rounded-[22px] border border-line-subtle bg-page/60 p-4 sm:p-5">
+                  <legend class="label float-left mb-3 w-full">Skema poin klasemen</legend>
 
-              <div class="clear-both space-y-2.5" role="radiogroup" aria-label="Urutan tiebreaker klasemen">
-                @foreach($tiebreakerOptions as $presetKey => $presetMeta)
-                  <label class="flex min-h-14 items-start gap-3 rounded-xl border border-line bg-white p-3.5 transition-colors hover:border-midnight/40 has-[:checked]:border-midnight has-[:checked]:bg-white">
-                    <input
-                      type="radio"
-                      name="tiebreaker_preset"
-                      value="{{ $presetKey }}"
-                      @checked($selectedPreset === $presetKey)
-                      required
-                      class="dsp-checkbox mt-0.5 size-4 shrink-0"
-                    >
-                    <span class="min-w-0">
-                      <span class="block text-sm font-semibold text-midnight">{{ $presetMeta['title'] }}</span>
-                      <span class="mt-0.5 block text-xs text-muted">{{ $presetMeta['desc'] }}</span>
-                    </span>
-                  </label>
-                @endforeach
-              </div>
-              @error('tiebreaker_preset')<p class="mt-2 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
-            </fieldset>
+                  <div class="clear-both grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label for="points_for_win_straight" class="{{ $labelClass }}">Menang 3-0 / 3-1 (atau 2-0) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
+                      <input
+                        id="points_for_win_straight"
+                        name="points_for_win_straight"
+                        type="number"
+                        min="0"
+                        max="20"
+                        required
+                        value="{{ old('points_for_win_straight', $activeWinStraight) }}"
+                        aria-invalid="{{ $errors->has('points_for_win_straight') ? 'true' : 'false' }}"
+                        class="{{ $fieldClass }}"
+                      >
+                      @error('points_for_win_straight')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                      <label for="points_for_loss_straight" class="{{ $labelClass }}">Kalah 0-3 / 1-3 (atau 0-2) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
+                      <input
+                        id="points_for_loss_straight"
+                        name="points_for_loss_straight"
+                        type="number"
+                        min="0"
+                        max="20"
+                        required
+                        value="{{ old('points_for_loss_straight', $activeLossStraight) }}"
+                        aria-invalid="{{ $errors->has('points_for_loss_straight') ? 'true' : 'false' }}"
+                        class="{{ $fieldClass }}"
+                      >
+                      @error('points_for_loss_straight')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                      <label for="points_for_win_decider" class="{{ $labelClass }}">Menang set penentuan (3-2 / 2-1) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
+                      <input
+                        id="points_for_win_decider"
+                        name="points_for_win_decider"
+                        type="number"
+                        min="0"
+                        max="20"
+                        required
+                        value="{{ old('points_for_win_decider', $activeWinDecider) }}"
+                        aria-invalid="{{ $errors->has('points_for_win_decider') ? 'true' : 'false' }}"
+                        class="{{ $fieldClass }}"
+                      >
+                      @error('points_for_win_decider')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                      <label for="points_for_loss_decider" class="{{ $labelClass }}">Kalah set penentuan (2-3 / 1-2) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
+                      <input
+                        id="points_for_loss_decider"
+                        name="points_for_loss_decider"
+                        type="number"
+                        min="0"
+                        max="20"
+                        required
+                        value="{{ old('points_for_loss_decider', $activeLossDecider) }}"
+                        aria-invalid="{{ $errors->has('points_for_loss_decider') ? 'true' : 'false' }}"
+                        class="{{ $fieldClass }}"
+                      >
+                      @error('points_for_loss_decider')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
+                    </div>
+                  </div>
+                </fieldset>
+              @else
+                <fieldset class="rounded-[22px] border border-line-subtle bg-page/60 p-4 sm:p-5">
+                  <legend class="label float-left mb-3 w-full">Skema poin klasemen</legend>
+
+                  <div class="clear-both grid gap-4 sm:grid-cols-3">
+                    <div>
+                      <label for="points_for_win" class="{{ $labelClass }}">Poin menang <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
+                      <input
+                        id="points_for_win"
+                        name="points_for_win"
+                        type="number"
+                        min="0"
+                        max="20"
+                        required
+                        value="{{ old('points_for_win', $activeRuleSet?->points_for_win ?? 3) }}"
+                        aria-invalid="{{ $errors->has('points_for_win') ? 'true' : 'false' }}"
+                        class="{{ $fieldClass }}"
+                      >
+                      @error('points_for_win')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                      <label for="points_for_draw" class="{{ $labelClass }}">Poin seri <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
+                      <input
+                        id="points_for_draw"
+                        name="points_for_draw"
+                        type="number"
+                        min="0"
+                        max="20"
+                        required
+                        value="{{ old('points_for_draw', $activeRuleSet?->points_for_draw ?? 1) }}"
+                        aria-invalid="{{ $errors->has('points_for_draw') ? 'true' : 'false' }}"
+                        class="{{ $fieldClass }}"
+                      >
+                      @error('points_for_draw')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                      <label for="points_for_loss" class="{{ $labelClass }}">Poin kalah <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span></label>
+                      <input
+                        id="points_for_loss"
+                        name="points_for_loss"
+                        type="number"
+                        min="0"
+                        max="20"
+                        required
+                        value="{{ old('points_for_loss', $activeRuleSet?->points_for_loss ?? 0) }}"
+                        aria-invalid="{{ $errors->has('points_for_loss') ? 'true' : 'false' }}"
+                        class="{{ $fieldClass }}"
+                      >
+                      @error('points_for_loss')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
+                    </div>
+                  </div>
+                </fieldset>
+              @endif
+
+              <fieldset class="rounded-[22px] border border-line-subtle bg-page/60 p-4 sm:p-5">
+                <legend class="label float-left mb-3 w-full">Urutan penentu peringkat</legend>
+
+                <div class="clear-both space-y-2.5" role="radiogroup" aria-label="Urutan penentu peringkat">
+                  @foreach($tiebreakerOptions as $presetKey => $presetMeta)
+                    <label class="flex min-h-14 items-start gap-3 rounded-xl border border-line bg-white p-3.5 transition-colors hover:border-midnight/40 has-[:checked]:border-midnight has-[:checked]:bg-white">
+                      <input
+                        type="radio"
+                        name="tiebreaker_preset"
+                        value="{{ $presetKey }}"
+                        @checked($selectedPreset === $presetKey)
+                        required
+                        class="dsp-checkbox mt-0.5 size-4 shrink-0"
+                      >
+                      <span class="min-w-0">
+                        <span class="block text-sm font-semibold text-midnight">{{ $presetMeta['title'] }}</span>
+                        <span class="mt-0.5 block text-xs text-muted">{{ $presetMeta['desc'] }}</span>
+                      </span>
+                    </label>
+                  @endforeach
+                </div>
+                @error('tiebreaker_preset')<p class="mt-2 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
+              </fieldset>
+            @endif
+
+            @if($hasKnockout)
+              <h3 class="text-lg font-semibold text-midnight">Babak gugur · Penentuan pemenang</h3>
+              @if($isVolleyball)
+                <p class="text-sm text-muted">Tim yang lebih dulu menang 2 set (Best of 3) atau 3 set (Best of 5) memenangkan pertandingan. Jika kedudukan set seimbang menjelang set terakhir, gunakan target set penentuan.</p>
+              @else
+                <fieldset class="rounded-[22px] border border-line-subtle bg-page/60 p-4 sm:p-5" x-data="{ extraTime: '{{ $checkedExtraTime ? 1 : 0 }}' }">
+                  <legend class="label float-left mb-3 w-full">Jika skor seri setelah waktu normal</legend>
+                  <div class="clear-both space-y-3">
+                    @foreach([0 => 'Langsung adu penalti', 1 => 'Perpanjangan waktu, lalu adu penalti jika masih seri'] as $value => $label)
+                      <label class="flex min-h-12 items-center gap-3 rounded-xl border border-line bg-white p-3.5 text-sm font-semibold text-midnight has-[:checked]:border-midnight">
+                        <input type="radio" name="extra_time_enabled" value="{{ $value }}" x-model="extraTime" @checked($checkedExtraTime === (bool) $value) required class="dsp-checkbox size-4 shrink-0">
+                        {{ $label }}
+                      </label>
+                    @endforeach
+                    @error('extra_time_enabled')<p class="text-sm text-danger">{{ $message }}</p>@enderror
+                    <div x-show="extraTime === '1'" x-cloak>
+                      <x-form.field id="extra_time_minutes" name="extra_time_minutes" label="Durasi per babak tambahan (menit)" hint="Dua babak tambahan, masing-masing 1–30 menit. Maksimal 4 babak normal." required>
+                        <x-form.input id="extra_time_minutes" name="extra_time_minutes" type="number" min="1" max="30" class="num" :has-hint="true" :value="old('extra_time_minutes', $extraTimeMinutes)" ::disabled="extraTime !== '1'" required />
+                      </x-form.field>
+                    </div>
+                  </div>
+                </fieldset>
+              @endif
+            @endif
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle bg-page/50 px-5 py-4 sm:px-6">
@@ -572,13 +599,20 @@
                 @if($isVolleyball)
                   Best of {{ $cfg['best_of'] ?? 5 }}
                   · Set {{ $cfg['points_per_set'] ?? 25 }}/{{ $cfg['deciding_set_points'] ?? 15 }}
-                  · Poin {{ $cfg['points_for_win_straight'] ?? $ruleSet->points_for_win }}/{{ $cfg['points_for_win_decider'] ?? 2 }}/{{ $cfg['points_for_loss_decider'] ?? 1 }}/{{ $cfg['points_for_loss_straight'] ?? $ruleSet->points_for_loss }}
+                  @if($hasStandings)
+                    · Poin {{ $cfg['points_for_win_straight'] ?? $ruleSet->points_for_win }}/{{ $cfg['points_for_win_decider'] ?? 2 }}/{{ $cfg['points_for_loss_decider'] ?? 1 }}/{{ $cfg['points_for_loss_straight'] ?? $ruleSet->points_for_loss }}
+                  @endif
                 @else
-                  Poin {{ $ruleSet->points_for_win }}/{{ $ruleSet->points_for_draw }}/{{ $ruleSet->points_for_loss }}
-                  · {{ $cfg['periods'] ?? 2 }}×{{ $cfg['period_minutes'] ?? $defaultPeriodMinutes }} menit
+                  @if($hasStandings) Poin {{ $ruleSet->points_for_win }}/{{ $ruleSet->points_for_draw }}/{{ $ruleSet->points_for_loss }} · @endif
+                  {{ $cfg['periods'] ?? 2 }}×{{ $cfg['period_minutes'] ?? $defaultPeriodMinutes }} menit
                   · {{ ($cfg['allow_reentry'] ?? ($competition->sport->code === 'futsal')) ? 'Pergantian bebas' : 'Tanpa masuk ulang' }}
-                  @if(! empty($cfg['extra_time_enabled'])) · Extra Time @endif
-                  @if(! empty($cfg['penalty_shootout_enabled'])) · Penalti @endif
+                  @if($hasKnockout)
+                    @if(! empty($cfg['extra_time_enabled']))
+                      · Perpanjangan waktu 2×{{ $cfg['extra_time_minutes'] ?? ($competition->sport->code === 'futsal' ? 5 : 15) }} menit, lalu penalti jika masih seri
+                    @else
+                      · Langsung adu penalti jika seri
+                    @endif
+                  @endif
                 @endif
               </p>
 

@@ -205,9 +205,11 @@ export function createMatchOperatorConsole(config) {
 
         get nextPeriodNumber() {
             const recorded = this.recordedPeriodNumbers;
-            const maxPeriods = this.match.extra_time_enabled
-                ? Math.min(6, Number(this.match.periods_configured || 2) + 2)
-                : Number(this.match.periods_configured || 2);
+            const normalPeriods = Number(this.match.periods_configured || 2);
+            const playExtraTime = this.match.extra_time_enabled && (
+                this.displayedHomeScore === this.displayedAwayScore || recorded.includes(normalPeriods + 1)
+            );
+            const maxPeriods = playExtraTime ? Math.min(6, normalPeriods + 2) : normalPeriods;
 
             for (let p = 1; p <= maxPeriods; p += 1) {
                 if (!recorded.includes(p)) {
@@ -253,8 +255,7 @@ export function createMatchOperatorConsole(config) {
             if (!['live', 'break'].includes(this.match.status)) {
                 return false;
             }
-            const next = this.nextPeriodNumber;
-            return next === null || next === Number(this.match.periods_configured || 2) + 1;
+            return this.nextPeriodNumber === null;
         },
 
         get canRecord() {
@@ -342,7 +343,7 @@ export function createMatchOperatorConsole(config) {
         get needPenaltyForFinalize() {
             return (
                 this.displayedHomeScore === this.displayedAwayScore &&
-                (Boolean(this.match.requires_winner) || Boolean(this.match.penalty_shootout_enabled))
+                Boolean(this.match.penalty_shootout_enabled)
             );
         },
 
@@ -500,11 +501,14 @@ export function createMatchOperatorConsole(config) {
             const startedMs = Date.parse(active.started_at);
             const nowServerMs = Date.now() + this.clockOffsetMs;
             const elapsedSeconds = Math.max(0, Math.floor((nowServerMs - startedMs) / 1000));
-            const periodMinutes = Math.max(1, Number(this.match.period_minutes || 45));
+            const normalMinutes = Math.max(1, Number(this.match.period_minutes || 45));
+            const normalPeriods = Number(this.match.periods_configured || 2);
             const periodNumber = Number(active.period_number);
             const elapsedMinutes = Math.floor(elapsedSeconds / 60) + 1;
-            const baseOffset = (periodNumber - 1) * periodMinutes;
-            const periodCap = periodNumber * periodMinutes;
+            const periodMinutes = periodNumber > normalPeriods ? Number(this.match.extra_time_minutes || normalMinutes) : normalMinutes;
+            const baseOffset = Math.min(periodNumber - 1, normalPeriods) * normalMinutes
+                + Math.max(0, periodNumber - 1 - normalPeriods) * periodMinutes;
+            const periodCap = baseOffset + periodMinutes;
 
             if (elapsedMinutes <= periodMinutes) {
                 return {

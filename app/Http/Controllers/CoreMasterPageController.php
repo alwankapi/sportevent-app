@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CoreMasterRequest;
 use App\Models\Event;
+use App\Support\AdminEventContext;
 use App\Support\CoreAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -45,7 +46,21 @@ class CoreMasterPageController extends Controller
 
     public function store(CoreMasterRequest $request, string $resource, CoreMasterController $controller): RedirectResponse
     {
-        $controller->store($request, $resource);
+        $addCompetition = $resource === 'events' && $request->boolean('add_competition');
+        if ($addCompetition) {
+            abort_unless($request->user()->hasPermission('competitions.create'), 403);
+        }
+
+        $model = $controller->store($request, $resource)->getOriginalContent();
+        if ($addCompetition) {
+            if ($request->user()->hasPermission('events.view')) {
+                $request->session()->put(AdminEventContext::SESSION_KEY, $model->id);
+            }
+
+            return to_route('internal.competitions.create')
+                ->withInput(['event_id' => $model->id])
+                ->with('status', 'Event berhasil ditambahkan.');
+        }
 
         return to_route('internal.masters.index', $resource)->with('status', 'Data berhasil ditambahkan.');
     }

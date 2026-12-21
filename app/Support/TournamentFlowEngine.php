@@ -81,7 +81,7 @@ class TournamentFlowEngine
         $knockoutPlans = [];
 
         if ($activeRuleSet === null) {
-            $blockingReason = 'Aktifkan minimal satu versi aturan pada halaman Aturan & Poin terlebih dahulu.';
+            $blockingReason = 'Aktifkan satu versi aturan di halaman Regulasi Pertandingan terlebih dahulu.';
         } elseif ($stages->isEmpty()) {
             $blockingReason = 'Tambahkan minimal satu tahap pada halaman Struktur & Venue terlebih dahulu.';
         } elseif ($preliminaryStage !== null) {

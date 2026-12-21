@@ -794,8 +794,12 @@ class MatchSummaryApiTest extends TestCase
         $this->assertSame(1, DB::table('activity_logs')->where('action', 'match.summary.revised')->count());
     }
 
-    public function test_goal_based_rule_set_persists_reentry_extra_time_and_penalty_options(): void
+    public function test_mixed_competition_applies_extra_time_and_penalties_only_in_the_final(): void
     {
+        $final = $this->competition->stages()->create(['name' => 'Final', 'stage_type' => 'final']);
+        $this->actingAs($this->eventAdmin)->get(route('internal.competitions.rules.index', $this->competition))
+            ->assertOk()->assertSeeInOrder(['Fase grup · Klasemen', 'Babak gugur · Penentuan pemenang', 'extra_time_minutes']);
+
         $this->actingAs($this->eventAdmin)
             ->post(route('internal.competitions.rules.store', $this->competition), [
                 'points_for_win' => 3,
@@ -805,8 +809,8 @@ class MatchSummaryApiTest extends TestCase
                 'period_minutes' => 25,
                 'tiebreaker_preset' => 'points_gd_gf',
                 'allow_reentry' => true,
-                'extra_time_enabled' => true,
-                'penalty_shootout_enabled' => true,
+                'extra_time_enabled' => '1',
+                'extra_time_minutes' => '7',
             ])
             ->assertRedirect(route('internal.competitions.rules.index', $this->competition));
 
@@ -824,8 +828,32 @@ class MatchSummaryApiTest extends TestCase
             ->getJson(route('internal.scores.summary.state', $this->match))
             ->assertOk()
             ->assertJsonPath('match.allow_reentry', true)
+            ->assertJsonPath('match.extra_time_enabled', false)
+            ->assertJsonPath('match.penalty_shootout_enabled', false);
+        $start = route('internal.scores.summary.periods.start', $this->match);
+        $end = route('internal.scores.summary.periods.end', $this->match);
+        $result = route('internal.scores.finalize', $this->match);
+        $draw = ['home_score' => 0, 'away_score' => 0, 'home_penalty_score' => 4, 'away_penalty_score' => 3];
+        $this->postJson($result, $draw)->assertJsonValidationErrors('penalty');
+        $this->postJson($start, ['period_number' => 3])->assertJsonValidationErrors('period_number');
+
+        $this->match->update(['stage_id' => $final->id]);
+        $this->getJson(route('internal.scores.summary.state', $this->match))
             ->assertJsonPath('match.extra_time_enabled', true)
+            ->assertJsonPath('match.extra_time_minutes', 7)
             ->assertJsonPath('match.penalty_shootout_enabled', true);
+        foreach ([1, 2] as $period) {
+            $this->postJson($start, ['period_number' => $period])->assertCreated();
+            $this->postJson($end, ['period_number' => $period])->assertOk();
+        }
+        $this->postJson($result, $draw)->assertJsonValidationErrors('result');
+        $this->postJson($start, ['period_number' => 4])->assertJsonValidationErrors('period_number');
+        $this->postJson($start, ['period_number' => 3])->assertCreated()->assertJsonPath('clock.clock_minute', 51);
+        $this->postJson($end, ['period_number' => 3])->assertOk();
+        $this->postJson($start, ['period_number' => 4])->assertCreated()->assertJsonPath('clock.clock_minute', 58);
+        $this->postJson($end, ['period_number' => 4])->assertOk();
+        $this->postJson($result, $draw)->assertOk();
+        $this->assertSame('64', $this->match->summaries()->sole()->snapshot['duration']);
     }
 
     public function test_operator_console_page_enforces_scope_renders_offline_markers_and_hides_private_pii(): void
@@ -885,13 +913,13 @@ class MatchSummaryApiTest extends TestCase
             ->assertOk()
             ->assertSee(route('internal.scores.summary.show', $this->match), false);
 
-        // Rule set page exposes re-entry, extra time, and penalty shootout options
         $this->actingAs($this->eventAdmin)
             ->get(route('internal.competitions.rules.index', $this->competition))
             ->assertOk()
             ->assertSee('allow_reentry')
-            ->assertSee('extra_time_enabled')
-            ->assertSee('penalty_shootout_enabled');
+            ->assertSee('tiebreaker_preset')
+            ->assertDontSee('extra_time_enabled')
+            ->assertDontSee('penalty_shootout_enabled');
 
         // DSP lineup page exposes captain checkbox (for operator / super admin)
         $this->actingAs($this->operator)

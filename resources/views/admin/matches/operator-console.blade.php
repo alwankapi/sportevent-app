@@ -201,7 +201,7 @@
               <p x-show="atHalftime">Catat pergantian saat istirahat, jika ada. Mulai babak 2 saat permainan dilanjutkan.</p>
               <p x-show="readyForReview">Periksa skor dan riwayat kejadian sebelum mengunci hasil.</p>
               <p x-show="!preparing && !activePeriod && !atHalftime && !readyForReview && canStartPeriod">Mulai babak saat permainan dilanjutkan. Untuk kejadian sebelumnya, isi waktunya secara manual.</p>
-              <p x-show="readyForReview && canStartPeriod">Mulai babak berikutnya hanya jika pertandingan dilanjutkan.</p>
+              <p x-show="canStartPeriod && nextPeriodNumber > match.periods_configured">Perpanjangan waktu: 2 × <span class="num" x-text="match.extra_time_minutes"></span> menit.</p>
               <p x-show="['suspended', 'postponed', 'cancelled'].includes(match.status)">Periksa status pertandingan di Konsol Skor sebelum melanjutkan.</p>
             </div>
             <x-ui.button x-show="activePeriod" variant="ghost" @click="endActivePeriod()" ::disabled="periodBusy || !isOnline">

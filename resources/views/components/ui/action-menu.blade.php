@@ -9,9 +9,10 @@
     </svg>
   </button>
   <div id="{{ $id }}" popover="auto" aria-label="{{ $label }}"
-    x-on:toggle="
-      $refs.trigger.setAttribute('aria-expanded', $event.newState === 'open' ? 'true' : 'false');
-      if ($event.newState === 'open') {
+    x-on:toggle.capture="
+      const isOpen = $el.matches(':popover-open');
+      $refs.trigger.setAttribute('aria-expanded', String(isOpen));
+      if (isOpen) {
         const rect = $refs.trigger.getBoundingClientRect();
         const vw = document.documentElement.clientWidth || window.innerWidth;
         const vh = document.documentElement.clientHeight || window.innerHeight;

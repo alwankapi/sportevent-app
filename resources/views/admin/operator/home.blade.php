@@ -19,10 +19,13 @@
         <a href="{{ route('internal.operator.home', $params) }}"
            @if($selected) aria-current="page" @endif
            @class([
-             'inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold',
+             'inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold',
              'on-dark bg-midnight text-white' => $selected,
              'text-midnight hover:bg-page' => ! $selected,
            ])>
+          @if(($params['tampilan'] ?? null) === 'riwayat')
+            <x-ui.icon name="clock" />
+          @endif
           {{ $label }}
         </a>
       @endforeach

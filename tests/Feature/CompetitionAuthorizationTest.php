@@ -312,7 +312,8 @@ class CompetitionAuthorizationTest extends TestCase
         ]);
 
         $this->actingAs($admin)->get(route('internal.competitions.create'))
-            ->assertOk()->assertDontSee('Kompetisi mandiri');
+            ->assertOk()->assertDontSee('Kompetisi mandiri')
+            ->assertDontSee(route('internal.masters.create', 'events'), false);
         $this->post(route('internal.competitions.store'), [
             'event_id' => 'standalone',
             'sport_id' => $sport->id,
@@ -320,10 +321,26 @@ class CompetitionAuthorizationTest extends TestCase
             'starts_on' => '2027-05-10',
             'format' => 'league',
             'status' => 'draft',
-        ])->assertForbidden();
+        ])->assertSessionHasErrors('event_id');
 
         $this->assertDatabaseCount('events', 1);
         $this->assertDatabaseCount('competitions', 0);
+    }
+
+    public function test_event_creator_without_competition_permission_cannot_use_shortcut(): void
+    {
+        $creator = User::factory()->create(['status' => 'active']);
+        $role = Role::where('code', 'super_admin')->firstOrFail();
+        $role->permissions()->detach(Permission::where('code', 'competitions.create')->firstOrFail());
+        $creator->roles()->attach($role);
+
+        $this->actingAs($creator)->get(route('internal.masters.create', 'events'))
+            ->assertOk()->assertDontSee('Simpan & Tambah Kompetisi');
+        $this->post(route('internal.masters.store', 'events'), [
+            'name' => 'Piala Kampus', 'timezone' => 'Asia/Jakarta', 'status' => 'draft',
+            'starts_on' => '2027-05-10', 'ends_on' => '2027-05-10', 'add_competition' => '1',
+        ])->assertForbidden();
+        $this->assertDatabaseCount('events', 0);
     }
 
     public function test_cannot_create_competition_in_archived_event(): void
@@ -346,6 +363,13 @@ class CompetitionAuthorizationTest extends TestCase
             ->assertSessionHasErrors('event_id');
 
         $this->assertDatabaseMissing('competitions', ['slug' => 'kompetisi-arsip']);
+
+        $competition = Competition::factory()->for($archivedEvent)->for($sport)->create();
+        $this->put(route('internal.competitions.update', $competition), [
+            'event_id' => $archivedEvent->id, 'sport_id' => $sport->id,
+            'name' => 'Perubahan', 'format' => 'league', 'status' => 'ongoing',
+        ])->assertSessionHasErrors(['event_id' => 'Pilih event yang tersedia.']);
+        $this->assertSame('draft', $competition->refresh()->status);
     }
 
     public function test_competition_name_in_index_links_directly_to_structure(): void

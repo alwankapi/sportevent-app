@@ -18,7 +18,7 @@ class CompetitionRuleSetController extends Controller
     {
         $this->authorizeView($request, $competition);
 
-        $competition->load(['event', 'sport', 'activeRuleSet']);
+        $competition->load(['event', 'sport', 'activeRuleSet', 'stages', 'groups']);
         $ruleSets = $competition->ruleSets()
             ->withCount('matches')
             ->orderByDesc('version')
@@ -30,7 +30,9 @@ class CompetitionRuleSetController extends Controller
             ?? $ruleSets->first();
 
         return view('admin.competitions.rules', [
-            'title' => 'Aturan & Poin · '.$competition->name,
+            'title' => 'Regulasi Pertandingan · '.$competition->name,
+            'hasStandings' => $competition->hasStandingsPhase(),
+            'hasKnockout' => $competition->hasKnockoutPhase(),
             'competition' => $competition,
             'isVolleyball' => $isVolleyball,
             'activeRuleSet' => $activeRuleSet,
@@ -42,11 +44,10 @@ class CompetitionRuleSetController extends Controller
     public function store(Request $request, Competition $competition): RedirectResponse
     {
         $this->authorizeUpdate($request, $competition);
-        $competition->loadMissing('sport');
+        $competition->loadMissing(['sport', 'stages', 'groups']);
 
-        $isVolleyball = $this->isVolleyball($competition);
-        $payload = $isVolleyball
-            ? $this->validateVolleyballRuleSet($request)
+        $payload = $this->isVolleyball($competition)
+            ? $this->validateVolleyballRuleSet($request, $competition)
             : $this->validateGoalBasedRuleSet($request, $competition);
 
         DB::transaction(function () use ($request, $competition, $payload): void {
@@ -113,57 +114,86 @@ class CompetitionRuleSetController extends Controller
      */
     private function validateGoalBasedRuleSet(Request $request, Competition $competition): array
     {
-        $data = $request->validate([
-            'points_for_win' => ['required', 'integer', 'between:0,20'],
-            'points_for_draw' => ['required', 'integer', 'between:0,20'],
-            'points_for_loss' => ['required', 'integer', 'between:0,20'],
-            'periods' => ['required', 'integer', 'between:1,6'],
+        $hasKnockout = $competition->hasKnockoutPhase();
+        $extraTime = $hasKnockout && $request->boolean('extra_time_enabled');
+        $rules = [
+            'periods' => ['required', 'integer', $extraTime ? 'between:1,4' : 'between:1,6'],
             'period_minutes' => ['required', 'integer', 'between:5,90'],
-            'tiebreaker_preset' => ['required', Rule::in(['points_gd_gf', 'points_gf_gd', 'points_won_gd_gf'])],
             'allow_reentry' => ['nullable', 'boolean'],
-            'extra_time_enabled' => ['nullable', 'boolean'],
-            'penalty_shootout_enabled' => ['nullable', 'boolean'],
+        ];
+        if ($hasKnockout) {
+            $rules['extra_time_enabled'] = ['sometimes', 'boolean'];
+            if ($extraTime) {
+                $rules['extra_time_minutes'] = ['required', 'integer', 'between:1,30'];
+            }
+        }
+        if ($competition->hasStandingsPhase()) {
+            $rules += [
+                'points_for_win' => ['required', 'integer', 'between:0,20'],
+                'points_for_draw' => ['required', 'integer', 'between:0,20'],
+                'points_for_loss' => ['required', 'integer', 'between:0,20'],
+                'tiebreaker_preset' => ['required', Rule::in(['points_gd_gf', 'points_gf_gd', 'points_won_gd_gf'])],
+            ];
+        }
+
+        $data = $request->validate($rules, [
+            'periods.between' => 'Jumlah babak normal harus antara 1 dan :max.',
+            'extra_time_enabled.boolean' => 'Pilih cara menentukan pemenang.',
+            'extra_time_minutes.required' => 'Isi durasi setiap babak tambahan.',
+            'extra_time_minutes.integer' => 'Durasi babak tambahan harus berupa bilangan bulat.',
+            'extra_time_minutes.between' => 'Durasi babak tambahan harus antara 1 dan 30 menit.',
         ]);
-
-        $tiebreakers = match ($data['tiebreaker_preset']) {
-            'points_gf_gd' => ['points', 'goals_for', 'goal_difference'],
-            'points_won_gd_gf' => ['points', 'won', 'goal_difference', 'goals_for'],
-            default => ['points', 'goal_difference', 'goals_for'],
-        };
-
-        $defaultReentry = $competition->sport?->code === 'futsal';
+        $config = [
+            'periods' => (int) $data['periods'],
+            'period_minutes' => (int) $data['period_minutes'],
+            'allow_reentry' => (bool) ($data['allow_reentry'] ?? ($competition->sport->code === 'futsal')),
+            'extra_time_enabled' => $extraTime,
+            'penalty_shootout_enabled' => $hasKnockout,
+        ];
+        if ($extraTime) {
+            $config['extra_time_minutes'] = (int) $data['extra_time_minutes'];
+        }
+        if (! isset($data['tiebreaker_preset'])) {
+            return ['sport_config' => $config];
+        }
 
         return [
+            'sport_config' => $config,
             'points_for_win' => (int) $data['points_for_win'],
             'points_for_draw' => (int) $data['points_for_draw'],
             'points_for_loss' => (int) $data['points_for_loss'],
-            'tiebreaker_order' => $tiebreakers,
-            'sport_config' => [
-                'periods' => (int) $data['periods'],
-                'period_minutes' => (int) $data['period_minutes'],
-                'allow_reentry' => array_key_exists('allow_reentry', $data) ? (bool) $data['allow_reentry'] : $defaultReentry,
-                'extra_time_enabled' => (bool) ($data['extra_time_enabled'] ?? false),
-                'penalty_shootout_enabled' => (bool) ($data['penalty_shootout_enabled'] ?? false),
-            ],
+            'tiebreaker_order' => match ($data['tiebreaker_preset']) {
+                'points_gf_gd' => ['points', 'goals_for', 'goal_difference'],
+                'points_won_gd_gf' => ['points', 'won', 'goal_difference', 'goals_for'],
+                default => ['points', 'goal_difference', 'goals_for'],
+            },
         ];
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function validateVolleyballRuleSet(Request $request): array
+    private function validateVolleyballRuleSet(Request $request, Competition $competition): array
     {
-        $data = $request->validate([
+        $rules = [
             'best_of' => ['required', 'integer', Rule::in([3, 5])],
             'points_per_set' => ['required', 'integer', 'between:1,99'],
             'deciding_set_points' => ['required', 'integer', 'between:1,99'],
             'minimum_point_difference' => ['required', 'integer', 'between:1,10'],
-            'points_for_win_straight' => ['required', 'integer', 'between:0,20'],
-            'points_for_loss_straight' => ['required', 'integer', 'between:0,20'],
-            'points_for_win_decider' => ['required', 'integer', 'between:0,20'],
-            'points_for_loss_decider' => ['required', 'integer', 'between:0,20'],
-            'tiebreaker_preset' => ['required', Rule::in(['points_won_set_point', 'points_set_point_won', 'won_points_set_point'])],
-        ]);
+        ];
+        if ($competition->hasStandingsPhase()) {
+            $rules += [
+                'points_for_win_straight' => ['required', 'integer', 'between:0,20'],
+                'points_for_loss_straight' => ['required', 'integer', 'between:0,20'],
+                'points_for_win_decider' => ['required', 'integer', 'between:0,20'],
+                'points_for_loss_decider' => ['required', 'integer', 'between:0,20'],
+                'tiebreaker_preset' => ['required', Rule::in(['points_won_set_point', 'points_set_point_won', 'won_points_set_point'])],
+            ];
+        }
+        $data = $request->validate($rules);
+        if (! isset($data['tiebreaker_preset'])) {
+            return ['sport_config' => array_map('intval', $data), 'points_for_draw' => 0];
+        }
 
         $tiebreakers = match ($data['tiebreaker_preset']) {
             'points_set_point_won' => ['points', 'set_ratio', 'point_ratio', 'won'],
@@ -176,16 +206,7 @@ class CompetitionRuleSetController extends Controller
             'points_for_draw' => 0,
             'points_for_loss' => (int) $data['points_for_loss_straight'],
             'tiebreaker_order' => $tiebreakers,
-            'sport_config' => [
-                'best_of' => (int) $data['best_of'],
-                'points_per_set' => (int) $data['points_per_set'],
-                'deciding_set_points' => (int) $data['deciding_set_points'],
-                'minimum_point_difference' => (int) $data['minimum_point_difference'],
-                'points_for_win_straight' => (int) $data['points_for_win_straight'],
-                'points_for_loss_straight' => (int) $data['points_for_loss_straight'],
-                'points_for_win_decider' => (int) $data['points_for_win_decider'],
-                'points_for_loss_decider' => (int) $data['points_for_loss_decider'],
-            ],
+            'sport_config' => array_map('intval', array_diff_key($data, ['tiebreaker_preset' => true])),
         ];
     }
 

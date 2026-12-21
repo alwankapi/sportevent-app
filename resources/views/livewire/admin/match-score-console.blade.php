@@ -199,25 +199,25 @@
           <input type="number" min="0" wire:model.live="awayScore" required class="num mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
         </label>
 
-        @if((int) $homeScore === (int) $awayScore)
+        @if($requiresWinner && (int) $homeScore === (int) $awayScore)
           <div class="grid gap-4 rounded-xl border border-line-subtle bg-page p-4 sm:col-span-2 sm:grid-cols-2">
             <div class="sm:col-span-2">
               <p class="text-xs font-semibold uppercase tracking-[.06em] text-midnight">Skor Adu Penalti (PK)</p>
               <p class="mt-0.5 text-xs text-muted">
-                @if($requiresWinner)
-                  Wajib diisi karena skor utama seri pada babak gugur/final.
+                @if($match->extraTimeMinutes())
+                  Masukkan skor utama setelah perpanjangan waktu 2 × {{ $match->extraTimeMinutes() }} menit. Jika masih seri, isi skor adu penalti.
                 @else
-                  Opsional. Isi hanya jika pertandingan dilanjutkan ke adu penalti.
+                  Skor utama seri. Isi skor adu penalti untuk menentukan pemenang.
                 @endif
               </p>
             </div>
             <label class="block text-sm font-medium text-midnight">
-              PK {{ $match->homeTeam?->team?->name ?? 'Home' }}@if($requiresWinner) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>@endif
-              <input type="number" min="0" wire:model="homePenaltyScore" @if($requiresWinner) required @endif placeholder="0" class="num mt-1.5 min-h-11 w-full rounded-xl border border-line bg-white px-4">
+              PK {{ $match->homeTeam?->team?->name ?? 'Home' }} <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>
+              <input type="number" min="0" wire:model="homePenaltyScore" required placeholder="0" class="num mt-1.5 min-h-11 w-full rounded-xl border border-line bg-white px-4">
             </label>
             <label class="block text-sm font-medium text-midnight">
-              PK {{ $match->awayTeam?->team?->name ?? 'Away' }}@if($requiresWinner) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>@endif
-              <input type="number" min="0" wire:model="awayPenaltyScore" @if($requiresWinner) required @endif placeholder="0" class="num mt-1.5 min-h-11 w-full rounded-xl border border-line bg-white px-4">
+              PK {{ $match->awayTeam?->team?->name ?? 'Away' }} <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>
+              <input type="number" min="0" wire:model="awayPenaltyScore" required placeholder="0" class="num mt-1.5 min-h-11 w-full rounded-xl border border-line bg-white px-4">
             </label>
           </div>
         @endif
@@ -344,18 +344,18 @@
             <input type="number" min="0" wire:model.live="correctionAwayScore" required class="num mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
           </label>
 
-          @if((int) $correctionHomeScore === (int) $correctionAwayScore)
+          @if($requiresWinner && (int) $correctionHomeScore === (int) $correctionAwayScore)
             <div class="grid gap-4 rounded-xl border border-line-subtle bg-page p-4 sm:col-span-2 sm:grid-cols-2">
               <p class="text-xs font-semibold uppercase tracking-[.06em] text-midnight sm:col-span-2">
-                Skor Adu Penalti (PK) {{ $requiresWinner ? '(wajib jika seri)' : '(opsional)' }}
+                Skor Adu Penalti (PK) (wajib jika seri)
               </p>
               <label class="block text-sm font-medium text-midnight">
                 PK home
-                <input type="number" min="0" wire:model="correctionHomePenaltyScore" @if($requiresWinner) required @endif placeholder="0" class="num mt-1.5 min-h-11 w-full rounded-xl border border-line bg-white px-4">
+                <input type="number" min="0" wire:model="correctionHomePenaltyScore" required placeholder="0" class="num mt-1.5 min-h-11 w-full rounded-xl border border-line bg-white px-4">
               </label>
               <label class="block text-sm font-medium text-midnight">
                 PK away
-                <input type="number" min="0" wire:model="correctionAwayPenaltyScore" @if($requiresWinner) required @endif placeholder="0" class="num mt-1.5 min-h-11 w-full rounded-xl border border-line bg-white px-4">
+                <input type="number" min="0" wire:model="correctionAwayPenaltyScore" required placeholder="0" class="num mt-1.5 min-h-11 w-full rounded-xl border border-line bg-white px-4">
               </label>
             </div>
           @endif

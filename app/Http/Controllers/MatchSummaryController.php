@@ -177,6 +177,7 @@ class MatchSummaryController extends Controller
         $config = $match->ruleSet?->sport_config ?? [];
         $allowReentry = (bool) ($config['allow_reentry'] ?? ($match->competition->sport->code === 'futsal'));
         $clock = $periodService->currentClock($match);
+        $extraTimeMinutes = $match->extraTimeMinutes();
 
         $latestSummary = $match->summaries->first();
         $latestFinal = $match->summaries->firstWhere('status', 'final');
@@ -207,8 +208,9 @@ class MatchSummaryController extends Controller
                 'sport_code' => $match->competition->sport->code,
                 'sport_name' => $match->competition->sport->name,
                 'allow_reentry' => $allowReentry,
-                'extra_time_enabled' => (bool) ($config['extra_time_enabled'] ?? false),
-                'penalty_shootout_enabled' => (bool) ($config['penalty_shootout_enabled'] ?? false),
+                'extra_time_enabled' => $extraTimeMinutes !== null,
+                'extra_time_minutes' => $extraTimeMinutes,
+                'penalty_shootout_enabled' => $match->requiresWinner() && in_array($match->competition->sport->code, ['football', 'futsal'], true),
                 'periods_configured' => (int) ($config['periods'] ?? 2),
                 'period_minutes' => (int) ($config['period_minutes'] ?? 45),
                 'home_team_competition_id' => $match->home_team_competition_id,

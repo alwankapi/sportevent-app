@@ -65,10 +65,17 @@ test('operator prepares both lineups, records events, then reviews only after re
     assert.deepEqual(vm.buildTimePayload(), { period_number: 2, clock_minute: null, stoppage_minute: null, is_halftime: true });
 
     state.periods.push({ period_number: 2, started_at: '2026-01-01T11:00:00Z', ended_at: '2026-01-01T11:45:00Z' });
+    state.match.home_score = 1;
     assert.equal(vm.step, 3);
-    assert.equal(vm.canStartPeriod, true);
+    assert.equal(vm.canStartPeriod, false);
     assert.equal(vm.readyForReview, true);
+    state.match.away_score = 1;
+    assert.equal(vm.step, 2);
+    assert.equal(vm.canStartPeriod, true);
+    assert.equal(vm.readyForReview, false);
     state.periods.push({ period_number: 3, started_at: '2026-01-01T12:00:00Z', ended_at: '2026-01-01T12:15:00Z' });
+    state.match.home_score = 2;
+    assert.equal(vm.nextPeriodNumber, 4);
     assert.equal(vm.readyForReview, false);
     state.periods.push({ period_number: 4, started_at: '2026-01-01T12:20:00Z', ended_at: '2026-01-01T12:35:00Z' });
     assert.equal(vm.readyForReview, true);
@@ -76,6 +83,16 @@ test('operator prepares both lineups, records events, then reviews only after re
     assert.equal(vm.readyForReview, false);
     assert.equal(vm.canRecord, false);
     assert.equal(vm.canStartPeriod, false);
+});
+
+test('futsal clock uses five-minute extra periods after normal time', () => {
+    const vm = createMatchOperatorConsole({ initialState: {
+        match: { periods_configured: 2, period_minutes: 20, extra_time_minutes: 5 },
+        periods: [{ period_number: 4, started_at: new Date(Date.now() - 300000).toISOString() }],
+    } });
+    const clock = vm.computeCurrentServerClock();
+    assert.equal(clock.clock_minute, 50);
+    assert.equal(clock.stoppage_minute, 1);
 });
 
 test('late event requires a valid minute and a manual correction applies only once', () => {
