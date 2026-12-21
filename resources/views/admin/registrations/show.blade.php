@@ -3,7 +3,7 @@
 <div class="space-y-6">
   @php($event = $submission->competition->event)
   @php($timezone = $event->timezone ?: 'Asia/Jakarta')
-  <x-ui.button variant="secondary" :href="route('internal.registration-submissions.index', request()->only(['q', 'competition_id', 'status', 'page']))">
+  <x-ui.button variant="secondary" :href="route('internal.registration-submissions.index', request()->only(['q', 'competition_id', 'status', 'page']))" wire:navigate>
     <x-ui.icon name="arrow-left" /> Pendaftaran Tim
   </x-ui.button>
 

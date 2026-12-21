@@ -38,7 +38,7 @@
     ];
 @endphp
 <div class="mx-auto max-w-3xl space-y-6">
-  <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar {{ \App\Http\Controllers\CoreMasterPageController::LABELS[$resource] }}" :href="route('internal.masters.index', $resource)" />
+  <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar {{ \App\Http\Controllers\CoreMasterPageController::LABELS[$resource] }}" :href="route('internal.masters.index', $resource)" wire:navigate />
 
   <div>
     <p class="label">{{ \App\Http\Controllers\CoreMasterPageController::LABELS[$resource] }}</p>
@@ -137,7 +137,7 @@
       @if($resource === 'events' && ! $model->exists && auth()->user()->hasPermission('competitions.create'))
         <x-ui.button type="submit" variant="secondary" name="add_competition" value="1">Simpan &amp; Tambah Kompetisi</x-ui.button>
       @endif
-      <x-ui.button variant="secondary" href="{{ route('internal.masters.index', $resource) }}">Batal</x-ui.button>
+      <x-ui.button variant="secondary" href="{{ route('internal.masters.index', $resource) }}" wire:navigate>Batal</x-ui.button>
     </div>
   </form>
 </div>

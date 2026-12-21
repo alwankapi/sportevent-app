@@ -20,13 +20,7 @@
     <div class="space-y-3">
         <!-- Home Team -->
         <div class="flex items-center gap-3">
-            @if($match->home_logo ?? false)
-            <img src="{{ $match->home_logo }}" alt="" class="w-10 h-10 rounded object-contain">
-            @else
-            <div class="w-10 h-10 rounded bg-page flex items-center justify-center">
-                <svg class="w-5 h-5 text-muted" fill="currentColor" viewBox="0 0 20 20"><path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/></svg>
-            </div>
-            @endif
+            <x-match.team-logo :team="['name' => $match->home_team, 'logo' => $match->home_logo ?? null]" :size="48" :centered="false" />
             
             <div class="flex-1 min-w-0">
                 <p class="font-semibold text-midnight truncate">{{ $match->home_team }}</p>
@@ -39,13 +33,7 @@
         
         <!-- Away Team -->
         <div class="flex items-center gap-3">
-            @if($match->away_logo ?? false)
-            <img src="{{ $match->away_logo }}" alt="" class="w-10 h-10 rounded object-contain">
-            @else
-            <div class="w-10 h-10 rounded bg-page flex items-center justify-center">
-                <svg class="w-5 h-5 text-muted" fill="currentColor" viewBox="0 0 20 20"><path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/></svg>
-            </div>
-            @endif
+            <x-match.team-logo :team="['name' => $match->away_team, 'logo' => $match->away_logo ?? null]" :size="48" :centered="false" />
             
             <div class="flex-1 min-w-0">
                 <p class="font-semibold text-midnight truncate">{{ $match->away_team }}</p>

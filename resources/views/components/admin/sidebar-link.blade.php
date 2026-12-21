@@ -13,7 +13,7 @@
         'assignments' => 'M8 2v4 M16 2v4 M3 10h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z m4 12 2 2 4-4',
     ];
 @endphp
-<a href="{{ $href }}" @if($active) aria-current="page" @endif
+<a href="{{ $href }}" wire:navigate @if($active) aria-current="page" @endif
    {{ $attributes->class(['flex min-h-11 items-center gap-3 rounded-full px-4 py-2.5', 'bg-lime font-semibold text-midnight' => $active, 'hover:text-white' => ! $active]) }}>
     @if(isset($icons[$icon]))
         <svg class="size-5 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">

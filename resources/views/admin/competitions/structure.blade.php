@@ -115,12 +115,12 @@
   @keydown.escape.window="if (!$event.defaultPrevented && activePanel) { activePanel = ''; }"
 >
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar kompetisi" :href="route('internal.competitions.index')" />
+    <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar kompetisi" :href="route('internal.competitions.index')" wire:navigate />
     <div class="flex flex-wrap gap-2">
       @if(\App\Support\CompetitionAccess::allowsEvent(auth()->user(), $competition->event_id, 'update'))
-        <x-ui.button variant="secondary" href="{{ route('internal.competitions.edit', $competition) }}" class="min-h-11 px-4 text-sm">Edit Kompetisi</x-ui.button>
+        <x-ui.button variant="secondary" href="{{ route('internal.competitions.edit', $competition) }}" wire:navigate class="min-h-11 px-4 text-sm">Edit Kompetisi</x-ui.button>
       @endif
-      <x-ui.button variant="secondary" href="{{ route('internal.competitions.matches.index', $competition) }}" class="min-h-11 px-4 text-sm">Jadwal &amp; Bracket →</x-ui.button>
+      <x-ui.button variant="secondary" href="{{ route('internal.competitions.matches.index', $competition) }}" wire:navigate class="min-h-11 px-4 text-sm">Jadwal &amp; Bracket →</x-ui.button>
     </div>
   </div>
 
@@ -139,7 +139,7 @@
     <p class="rounded-card border border-line bg-white p-4 text-sm text-midnight">
       <strong>Event masih draft.</strong> Publikasikan event agar kompetisi bisa tampil dan menerima pendaftaran sesuai jadwal.
       @can('update', $competition->event)
-        <a class="font-semibold underline" href="{{ route('internal.masters.edit', ['events', $competition->event_id]) }}">Ubah Event</a>
+        <a class="font-semibold underline" href="{{ route('internal.masters.edit', ['events', $competition->event_id]) }}" wire:navigate>Ubah Event</a>
       @endcan
     </p>
   @endif
@@ -151,7 +151,7 @@
         <h2 id="event-assignment-heading" class="mt-1 text-lg font-semibold text-midnight">Penugasan event dikelola terpisah</h2>
         <p class="mt-1 text-sm text-muted">Atur akses pengelola pada halaman Penugasan Event. Penugasan berlaku untuk event, bukan per kompetisi.</p>
       </div>
-      <x-ui.button variant="secondary" href="{{ route('internal.event-assignments.index') }}" class="shrink-0">
+      <x-ui.button variant="secondary" href="{{ route('internal.event-assignments.index') }}" wire:navigate class="shrink-0">
         Kelola Penugasan Event
       </x-ui.button>
     </section>
@@ -455,7 +455,7 @@
         @elseif($competition->teamCompetitions->isEmpty())
           <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-subtle bg-page p-4">
             <p class="text-sm text-muted">Belum ada tim peserta terdaftar pada kompetisi ini.</p>
-            <x-ui.button variant="secondary" href="{{ route('internal.competitions.roster.index', $competition) }}" class="min-h-11 px-4 text-xs">
+            <x-ui.button variant="secondary" href="{{ route('internal.competitions.roster.index', $competition) }}" wire:navigate class="min-h-11 px-4 text-xs">
               Buka Tim &amp; Daftar Pemain
             </x-ui.button>
           </div>

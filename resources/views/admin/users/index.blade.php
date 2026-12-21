@@ -8,7 +8,7 @@
       <p class="mt-2 text-sm text-muted">Akun internal untuk pengelola platform, admin event, dan operator pertandingan.</p>
     </div>
     @if(auth()->user()->hasPermission('users.create'))
-      <x-ui.button href="{{ route('internal.users.create') }}" class="min-h-11 px-5 text-sm">+ Tambah Akun</x-ui.button>
+      <x-ui.button href="{{ route('internal.users.create') }}" wire:navigate class="min-h-11 px-5 text-sm">+ Tambah Akun</x-ui.button>
     @endif
   </div>
 
@@ -61,7 +61,7 @@
                 @if(auth()->user()->hasPermission('users.update') || (auth()->user()->hasPermission('users.deactivate') && $managed->id !== auth()->id()))
                   <x-ui.action-menu :id="'user-actions-'.$managed->id" :label="'Aksi '.$managed->name">
                     @if(auth()->user()->hasPermission('users.update'))
-                      <a href="{{ route('internal.users.edit', $managed) }}">
+                      <a href="{{ route('internal.users.edit', $managed) }}" wire:navigate>
                         <x-ui.icon name="edit" class="text-muted" />
                         <span>Ubah</span>
                       </a>
@@ -89,7 +89,7 @@
         </tbody>
       </table>
     </div>
-    <div>{{ $users->links() }}</div>
+    <div>{{ $users->links('admin.pagination') }}</div>
   @endif
 </div>
 @endsection

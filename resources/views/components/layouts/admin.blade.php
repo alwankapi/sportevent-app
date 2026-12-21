@@ -16,7 +16,7 @@
   {{-- Sidebar: tampilkan item sesuai permission (@can); backend tetap memvalidasi tiap aksi --}}
   <aside :class="open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
          class="on-dark fixed inset-y-0 left-0 z-30 w-64 overflow-y-auto bg-midnight px-4 py-7 text-sm text-on-dark-muted transition-transform duration-200 ease-out lg:static">
-    <a href="{{ url('/admin') }}" class="flex items-center gap-2 px-3 text-base font-bold text-white transition hover:text-lime">
+    <a href="{{ url('/admin') }}" wire:navigate class="flex items-center gap-2 px-3 text-base font-bold text-white transition hover:text-lime">
       <img src="{{ asset('media/logo-bananusportevent.svg') }}" alt="" class="h-8 w-auto">
       <span>BANANU<span class="text-lime">SPORT</span>EVENT</span>
     </a>

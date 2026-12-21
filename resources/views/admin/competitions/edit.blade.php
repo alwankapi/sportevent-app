@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 @section('content')
 <div class="mx-auto max-w-3xl space-y-6">
-  <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar kompetisi" :href="route('internal.competitions.index')" />
+  <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar kompetisi" :href="route('internal.competitions.index')" wire:navigate />
 
   <div>
     <p class="label">{{ $competition->name }}</p>
@@ -18,7 +18,7 @@
 
     <div class="flex flex-wrap gap-3 pt-2">
       <x-ui.button type="submit">Simpan Perubahan</x-ui.button>
-      <x-ui.button variant="secondary" href="{{ route('internal.competitions.index') }}">Batal</x-ui.button>
+      <x-ui.button variant="secondary" href="{{ route('internal.competitions.index') }}" wire:navigate>Batal</x-ui.button>
     </div>
   </form>
 </div>

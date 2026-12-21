@@ -72,12 +72,12 @@
   @keydown.escape.window="if (!$event.defaultPrevented && creatorOpen) { creatorOpen = false; }"
 >
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar kompetisi" :href="route('internal.competitions.index')" />
+    <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar kompetisi" :href="route('internal.competitions.index')" wire:navigate />
     <div class="flex flex-wrap gap-2">
       @if(\App\Support\CompetitionAccess::allowsEvent(auth()->user(), $competition->event_id, 'update'))
-        <x-ui.button variant="secondary" href="{{ route('internal.competitions.edit', $competition) }}" class="min-h-11 px-4 text-sm">Edit Kompetisi</x-ui.button>
+        <x-ui.button variant="secondary" href="{{ route('internal.competitions.edit', $competition) }}" wire:navigate class="min-h-11 px-4 text-sm">Edit Kompetisi</x-ui.button>
       @endif
-      <x-ui.button variant="secondary" href="{{ route('internal.competitions.structure', $competition) }}" class="min-h-11 px-4 text-sm">Struktur &amp; Venue</x-ui.button>
+      <x-ui.button variant="secondary" href="{{ route('internal.competitions.structure', $competition) }}" wire:navigate class="min-h-11 px-4 text-sm">Struktur &amp; Venue</x-ui.button>
     </div>
   </div>
 
@@ -114,7 +114,7 @@
         <dd class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
           <span class="display num text-3xl leading-none text-midnight sm:text-4xl">{{ $summary['needs_attention'] }}</span>
           @if($summary['needs_attention'] > 0)
-            <x-ui.icon-button icon="eye" label="Lihat pertandingan yang perlu dilengkapi" href="{{ $baseUrl }}?perlu_dilengkapi=1#daftar-pertandingan" />
+            <x-ui.icon-button icon="eye" label="Lihat pertandingan yang perlu dilengkapi" href="{{ $baseUrl }}?perlu_dilengkapi=1#daftar-pertandingan" wire:navigate />
           @endif
         </dd>
       </div>
@@ -123,7 +123,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle bg-page/50 px-5 py-3.5">
       <nav aria-label="Tampilan jadwal" class="inline-flex rounded-full border border-line bg-white p-1">
         @foreach(['jadwal' => ['Daftar jadwal', $summary['total']], 'bracket' => ['Bracket knockout', $brackets->count()]] as $viewKey => [$viewLabel, $viewCount])
-          <a href="{{ $viewKey === 'jadwal' ? $baseUrl : $baseUrl.'?tampilan=bracket' }}"
+          <a href="{{ $viewKey === 'jadwal' ? $baseUrl : $baseUrl.'?tampilan=bracket' }}" wire:navigate
              @if($activeView === $viewKey) aria-current="page" @endif
              @class([
                'inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors',
@@ -194,7 +194,7 @@
           @endphp
           <li class="min-w-0">
             <a
-              href="{{ $item['url'] }}"
+              href="{{ $item['url'] }}" wire:navigate
               @class([
                 'flex h-full flex-col justify-between gap-3 rounded-[22px] border p-4 transition-colors',
                 'border-success/30 bg-page/60 hover:border-midnight' => $isCompleted && ! $isFilteredThis,
@@ -320,7 +320,7 @@
               </div>
             </div>
           @elseif($item['action_url'])
-            <a href="{{ $item['action_url'] }}" class="flex h-full flex-col items-start gap-2.5 rounded-[22px] border border-midnight/30 bg-white p-4 text-sm transition-colors hover:border-midnight hover:bg-page">
+            <a href="{{ $item['action_url'] }}" wire:navigate class="flex h-full flex-col items-start gap-2.5 rounded-[22px] border border-midnight/30 bg-white p-4 text-sm transition-colors hover:border-midnight hover:bg-page">
               <span class="inline-flex items-center gap-1 rounded-full bg-line-subtle px-2.5 py-0.5 text-xs font-semibold text-midnight"><span aria-hidden="true">!</span> Perlu dilengkapi</span>
               <span class="space-y-0.5">
                 <span class="block font-semibold text-midnight">{{ $item['label'] }}</span>
@@ -437,7 +437,7 @@
         @if(! $hasActiveRuleSet)
           <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-midnight/30 bg-page p-3.5 text-sm text-midnight">
             <p>Belum ada versi aturan aktif. Aktifkan aturan sebelum menjadwalkan pertandingan.</p>
-            <x-ui.button variant="secondary" href="{{ route('internal.competitions.rules.index', $competition) }}#ruleset-form-heading">
+            <x-ui.button variant="secondary" href="{{ route('internal.competitions.rules.index', $competition) }}#ruleset-form-heading" wire:navigate>
               <x-ui.icon name="sliders" /> Buat atau aktifkan aturan
             </x-ui.button>
           </div>
@@ -466,8 +466,8 @@
               <p class="font-semibold text-midnight">Belum siap membuat alur otomatis</p>
               <p class="mt-1 text-muted">{{ $flowPlan['blocking_reason'] }}</p>
               <div class="mt-4 flex flex-wrap gap-2">
-                <x-ui.button variant="secondary" href="{{ route('internal.competitions.structure', $competition) }}" class="min-h-11 px-4 text-xs">Buka Struktur &amp; Venue</x-ui.button>
-                <x-ui.button variant="secondary" href="{{ route('internal.competitions.roster.index', $competition) }}" class="min-h-11 px-4 text-xs">Buka Tim &amp; Daftar Pemain</x-ui.button>
+                <x-ui.button variant="secondary" href="{{ route('internal.competitions.structure', $competition) }}" wire:navigate class="min-h-11 px-4 text-xs">Buka Struktur &amp; Venue</x-ui.button>
+                <x-ui.button variant="secondary" href="{{ route('internal.competitions.roster.index', $competition) }}" wire:navigate class="min-h-11 px-4 text-xs">Buka Tim &amp; Daftar Pemain</x-ui.button>
               </div>
             </div>
           @else
@@ -853,7 +853,7 @@
           @if($knockoutStages->isEmpty())
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-midnight/30 bg-page p-3.5 text-sm text-midnight">
               <p>Belum ada tahap knockout di struktur kompetisi.</p>
-              <x-ui.button variant="secondary" href="{{ route('internal.competitions.structure', $competition) }}#stages-heading">
+              <x-ui.button variant="secondary" href="{{ route('internal.competitions.structure', $competition) }}#stages-heading" wire:navigate>
                 <x-ui.icon name="plus" /> Tambah tahap bertipe knockout
               </x-ui.button>
             </div>
@@ -1086,7 +1086,7 @@
                 @endif
               </div>
             </div>
-            <x-match.bracket
+            <x-match.bracket navigate
               :rounds="$bracket['rounds']"
               :published="$competition->event->status === 'published'"
               :source-labels="$bracket['source_labels']"
@@ -1144,7 +1144,7 @@
         <div class="flex gap-2">
           <x-ui.button variant="secondary" type="submit" class="min-h-12 px-5 text-sm">Terapkan</x-ui.button>
           @if($hasActiveFilter)
-            <x-ui.icon-button icon="rotate-ccw" label="Reset filter pertandingan" href="{{ $baseUrl }}#daftar-pertandingan" class="self-center" />
+            <x-ui.icon-button icon="rotate-ccw" label="Reset filter pertandingan" href="{{ $baseUrl }}#daftar-pertandingan" wire:navigate class="self-center" />
           @endif
         </div>
       </form>
@@ -1152,7 +1152,7 @@
       @if($matches->isEmpty())
         @if($hasActiveFilter)
           <x-ui.empty-state title="Tidak ada pertandingan yang cocok" text="Ubah atau reset filter untuk melihat pertandingan lain.">
-            <x-ui.button variant="secondary" :href="$baseUrl">Reset filter</x-ui.button>
+            <x-ui.button variant="secondary" :href="$baseUrl" wire:navigate>Reset filter</x-ui.button>
           </x-ui.empty-state>
         @else
           <x-ui.empty-state title="Belum ada jadwal pertandingan" text="Buat seluruh jadwal dari tahap awal sampai Final & Juara cukup satu kali klik.">
@@ -1260,11 +1260,11 @@
                     </div>
 
                     <div class="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-1 lg:justify-end">
-                      <a href="{{ route('internal.competitions.matches.lineup', $match) }}" class="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 text-xs font-semibold text-midnight hover:bg-line-subtle">DSP</a>
+                      <a href="{{ route('internal.competitions.matches.lineup', $match) }}" wire:navigate class="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 text-xs font-semibold text-midnight hover:bg-line-subtle">DSP</a>
                       @if($competition->sport->code !== 'volleyball')
-                        <a href="{{ route('internal.scores.summary.show', $match) }}" class="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 text-xs font-semibold text-midnight hover:bg-line-subtle">Match Summary</a>
+                        <a href="{{ route('internal.scores.summary.show', $match) }}" wire:navigate class="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 text-xs font-semibold text-midnight hover:bg-line-subtle">Match Summary</a>
                       @endif
-                      <a href="{{ route('internal.scores.show', $match) }}" class="inline-flex min-h-11 items-center rounded-full bg-lime px-4 text-xs font-semibold text-midnight hover:bg-lime-hover">Konsol Skor</a>
+                      <a href="{{ route('internal.scores.show', $match) }}" wire:navigate class="inline-flex min-h-11 items-center rounded-full bg-lime px-4 text-xs font-semibold text-midnight hover:bg-lime-hover">Konsol Skor</a>
                     </div>
                   </div>
 
@@ -1370,7 +1370,7 @@
             </section>
           @endforeach
         </div>
-        <div>{{ $matches->fragment('daftar-pertandingan')->links() }}</div>
+        <div>{{ $matches->fragment('daftar-pertandingan')->links('admin.pagination') }}</div>
       @endif
     </section>
   @endif

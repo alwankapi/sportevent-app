@@ -120,7 +120,7 @@
         </tbody>
       </table>
     </div>
-    <div>{{ $assignments->links() }}</div>
+    <div>{{ $assignments->links('admin.pagination') }}</div>
   @endif
 </div>
 @endsection

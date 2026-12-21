@@ -5,9 +5,11 @@
     </nav>
     <section data-reveal class="rounded-card border border-line bg-white p-5 sm:p-8">
         <p class="text-sm text-muted">{{ $match->competition->event->name }} · {{ $match->competition->name }}</p>
-        <h1 class="mt-3 text-3xl font-bold">{{ $match->homeTeam?->team?->name ?: 'TBD' }} <span
-                class="tabular-nums">{{ $match->is_result_confirmed ? $match->home_score . ' – ' . $match->away_score : 'vs' }}</span>
-            {{ $match->awayTeam?->team?->name ?: 'TBD' }}</h1>
+        <h1 class="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center text-lg font-bold sm:text-3xl">
+            <span class="min-w-0 wrap-anywhere"><x-match.team-logo :participant="$match->homeTeam" :size="72" class="mb-2" />{{ $match->homeTeam?->team?->name ?: 'TBD' }}</span>
+            <span class="num">{{ $match->is_result_confirmed ? $match->home_score . ' – ' . $match->away_score : 'vs' }}</span>
+            <span class="min-w-0 wrap-anywhere"><x-match.team-logo :participant="$match->awayTeam" :size="72" class="mb-2" />{{ $match->awayTeam?->team?->name ?: 'TBD' }}</span>
+        </h1>
         @if ($match->hasPenaltyShootout())
             <p class="num mt-1.5 text-sm font-semibold text-muted">
                 Adu penalti (PK): <strong class="text-midnight">{{ $match->home_penalty_score }} – {{ $match->away_penalty_score }}</strong>

@@ -16,7 +16,7 @@
 
     <nav aria-label="Tampilan pertandingan" class="inline-flex rounded-full border border-line bg-white p-1">
       @foreach([['Aktif', [], ! $showHistory], ['Riwayat', ['tampilan' => 'riwayat'], $showHistory]] as [$label, $params, $selected])
-        <a href="{{ route('internal.operator.home', $params) }}"
+        <a href="{{ route('internal.operator.home', $params) }}" wire:navigate
            @if($selected) aria-current="page" @endif
            @class([
              'inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold',
@@ -90,17 +90,17 @@
 
                   <div class="flex flex-wrap gap-2 text-center">
                     @if($canScore && ! $isVolleyball)
-                      <x-ui.button :href="route('internal.scores.operator', $match)" class="min-h-12 w-full sm:w-auto">
+                      <x-ui.button :href="route('internal.scores.operator', $match)" wire:navigate class="min-h-12 w-full sm:w-auto">
                         Input Match Summary
                       </x-ui.button>
                     @endif
                     @if($canScore)
-                      <x-ui.button :variant="$isVolleyball ? 'primary' : 'secondary'" :href="route('internal.scores.show', $match)" class="min-h-12 flex-1 sm:flex-none">
+                      <x-ui.button :variant="$isVolleyball ? 'primary' : 'secondary'" :href="route('internal.scores.show', $match)" wire:navigate class="min-h-12 flex-1 sm:flex-none">
                         Konsol Skor
                       </x-ui.button>
                     @endif
                     @if($canDsp)
-                      <x-ui.button variant="secondary" :href="route('internal.competitions.matches.lineup', $match)" class="min-h-12 flex-1 sm:flex-none">
+                      <x-ui.button variant="secondary" :href="route('internal.competitions.matches.lineup', $match)" wire:navigate class="min-h-12 flex-1 sm:flex-none">
                         Atur DSP
                       </x-ui.button>
                     @endif

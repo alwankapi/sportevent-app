@@ -22,7 +22,7 @@
                                 <p class="mb-4 text-sm text-muted">{{ $match['event'] }} · {{ $match['competition'] }}</p>
                                 <div class="flex items-center justify-between gap-4">
                                     <div class="flex-1 text-center">
-                                        <x-match.team-logo :team="$match['home']" :size="56" />
+                                        <x-match.team-logo :team="$match['home']" :size="48" />
                                         <p class="mt-2 text-sm font-semibold text-midnight line-clamp-2">{{ $match['home']['name'] }}</p>
                                     </div>
                                     
@@ -42,7 +42,7 @@
                                     </div>
                                     
                                     <div class="flex-1 text-center">
-                                        <x-match.team-logo :team="$match['away']" :size="56" />
+                                        <x-match.team-logo :team="$match['away']" :size="48" />
                                         <p class="mt-2 text-sm font-semibold text-midnight line-clamp-2">{{ $match['away']['name'] }}</p>
                                     </div>
                                 </div>

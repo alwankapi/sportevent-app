@@ -83,13 +83,8 @@
   <section class="mt-6 rounded-2xl border border-line bg-page p-4 sm:p-5" aria-labelledby="print-team-heading">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-4">
-        @if($logoUrl)
-          <img src="{{ $logoUrl }}" alt="Logo {{ $selectedTeam->team->name }}" width="64" height="64" class="size-16 shrink-0 rounded-xl border border-line bg-white object-contain p-1">
-        @else
-          <div class="flex size-14 shrink-0 items-center justify-center rounded-full bg-midnight font-display text-xl text-white" aria-hidden="true">
-            {{ mb_strtoupper(mb_substr($selectedTeam->team->short_name ?: $selectedTeam->team->name, 0, 2)) }}
-          </div>
-        @endif
+        <x-match.team-logo :team="['name' => $selectedTeam->team->short_name ?: $selectedTeam->team->name, 'logo' => $logoUrl]"
+          :centered="false" alt="Logo {{ $selectedTeam->team->name }}" />
         <div>
           <p class="label">Identitas Tim Peserta</p>
           <h2 id="print-team-heading" class="mt-0.5 text-xl font-semibold text-midnight">{{ $selectedTeam->team->name }}</h2>

@@ -189,7 +189,23 @@ class MatchSummaryExportTest extends TestCase
         ]);
     }
 
-    public function test_authorized_event_admin_downloads_private_draft_pdf_with_draft_marker(): void
+    public function test_missing_pdf_browser_returns_private_printable_summary(): void
+    {
+        $this->partialMock(MatchSummaryPdfExporter::class, function ($mock): void {
+            $mock->shouldReceive('render')->once()->andReturnNull();
+        });
+
+        $response = $this->actingAs($this->eventAdminForExport())
+            ->get(route('internal.scores.summary.export', $this->match));
+
+        $response->assertOk()->assertSee('window.print()', false)->assertSee('Cetak atau simpan sebagai PDF')
+            ->assertSee('DRAFT')->assertSee('Garuda Muda FC')->assertDontSee('private-event@example.test')
+            ->assertHeaderMissing('Content-Disposition');
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+        $this->assertTrue($response->headers->hasCacheControlDirective('private'));
+    }
+
+    private function eventAdminForExport(): User
     {
         $eventAdmin = User::factory()->create(['status' => 'active']);
         EventUserAssignment::create([
@@ -199,8 +215,18 @@ class MatchSummaryExportTest extends TestCase
             'status' => 'active',
         ]);
 
-        $response = $this->actingAs($eventAdmin)
+        return $eventAdmin;
+    }
+
+    public function test_authorized_event_admin_downloads_private_draft_pdf_with_draft_marker(): void
+    {
+        $response = $this->actingAs($this->eventAdminForExport())
             ->get(route('internal.scores.summary.export', $this->match));
+
+        if (str_starts_with((string) $response->headers->get('Content-Type'), 'text/html')) {
+            $response->assertOk()->assertSee('window.print()', false);
+            $this->markTestSkipped('Chrome atau Chromium diperlukan untuk menguji unduhan PDF langsung.');
+        }
 
         $response->assertOk();
         $response->assertHeader('Content-Type', 'application/pdf');

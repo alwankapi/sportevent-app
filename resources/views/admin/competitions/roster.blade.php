@@ -118,8 +118,8 @@
   @keydown.escape.window="if (!$event.defaultPrevented && activePanel) { activePanel = ''; }"
 >
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar kompetisi" :href="route('internal.competitions.index')" />
-    <x-ui.button variant="secondary" href="{{ route('internal.competitions.matches.index', $competition) }}" class="min-h-11 px-4 text-sm">Jadwal &amp; Bracket →</x-ui.button>
+    <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar kompetisi" :href="route('internal.competitions.index')" wire:navigate />
+    <x-ui.button variant="secondary" href="{{ route('internal.competitions.matches.index', $competition) }}" wire:navigate class="min-h-11 px-4 text-sm">Jadwal &amp; Bracket →</x-ui.button>
   </div>
 
   <div>
@@ -178,7 +178,7 @@
         @if($canViewRegistrations)
           <x-ui.button
             variant="secondary"
-            href="{{ route('internal.registration-submissions.index') }}"
+            href="{{ route('internal.registration-submissions.index') }}" wire:navigate
             class="min-h-11 whitespace-nowrap px-4 text-sm"
           >
             <x-ui.icon name="clipboard-check" />
@@ -206,7 +206,7 @@
             <p class="mt-1 text-sm text-muted">
               Tim yang disetujui lewat
               @if($canViewRegistrations)
-                <a href="{{ route('internal.registration-submissions.index') }}" class="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 align-middle font-semibold text-midnight hover:bg-line-subtle">
+                <a href="{{ route('internal.registration-submissions.index') }}" wire:navigate class="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 align-middle font-semibold text-midnight hover:bg-line-subtle">
                   <x-ui.icon name="clipboard-check" /> Pendaftaran Tim
                 </a>
               @else
@@ -452,7 +452,7 @@
           </x-ui.button>
         @endif
         @if($canViewRegistrations)
-          <x-ui.button variant="secondary" href="{{ route('internal.registration-submissions.index') }}" class="min-h-11 px-4 text-sm">
+          <x-ui.button variant="secondary" href="{{ route('internal.registration-submissions.index') }}" wire:navigate class="min-h-11 px-4 text-sm">
             <x-ui.icon name="clipboard-check" />
             Pendaftaran Tim
           </x-ui.button>
@@ -523,23 +523,8 @@
                 :class="selectedTeamId === {{ $teamCompetition->id }} ? 'bg-midnight text-white on-dark' : 'bg-white text-midnight hover:bg-page'"
                 class="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors"
               >
-                <span
-                  aria-hidden="true"
-                  :class="selectedTeamId === {{ $teamCompetition->id }} ? 'bg-lime text-midnight' : 'bg-page text-midnight border border-line'"
-                  class="display flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm"
-                >
-                  @if($teamCompetition->team->logo_path)
-                    <img
-                      src="{{ route('internal.competitions.teams.logo', [$competition, $teamCompetition]) }}"
-                      alt=""
-                      width="36"
-                      height="36"
-                      class="size-full object-cover"
-                    >
-                  @else
-                    {{ $initials }}
-                  @endif
-                </span>
+                <x-match.team-logo :size="40" :centered="false" aria-hidden="true"
+                  :team="['initials' => $initials, 'logo' => $teamCompetition->team->logo_path ? route('internal.competitions.teams.logo', [$competition, $teamCompetition]) : null]" />
 
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-sm font-semibold">{{ $teamCompetition->team->name }}</span>
@@ -624,19 +609,8 @@
             {{-- Header tim --}}
             <div class="flex flex-wrap items-start justify-between gap-4 border-b border-line-subtle p-5 sm:p-6">
               <div class="flex min-w-0 items-start gap-3.5">
-                <span aria-hidden="true" class="display flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-midnight text-base text-lime">
-                  @if($teamCompetition->team->logo_path)
-                    <img
-                      src="{{ route('internal.competitions.teams.logo', [$competition, $teamCompetition]) }}"
-                      alt=""
-                      width="44"
-                      height="44"
-                      class="size-full object-cover"
-                    >
-                  @else
-                    {{ $initials }}
-                  @endif
-                </span>
+                <x-match.team-logo :size="96" :centered="false" aria-hidden="true"
+                  :team="['initials' => $initials, 'logo' => $teamCompetition->team->logo_path ? route('internal.competitions.teams.logo', [$competition, $teamCompetition]) : null]" />
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center gap-2">
                     <h3 class="truncate text-lg font-semibold text-midnight sm:text-xl">{{ $teamCompetition->team->name }}</h3>
@@ -926,17 +900,13 @@
                         </label>
                         @if($teamCompetition->team->logo_path)
                           <div class="flex flex-wrap items-center gap-4">
-                            <img
-                              src="{{ route('internal.competitions.teams.logo', [$competition, $teamCompetition]) }}"
-                              alt="Logo {{ $teamCompetition->team->name }}"
-                              width="56"
-                              height="56"
-                              class="size-14 rounded-full border border-line object-cover"
-                            >
+                            <x-match.team-logo :size="56" :centered="false" alt="Logo {{ $teamCompetition->team->name }}"
+                              :team="['initials' => $initials, 'logo' => $teamCompetition->team->logo_path ? route('internal.competitions.teams.logo', [$competition, $teamCompetition]) : null]" />
                             <label class="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-danger">
                               <input
                                 type="checkbox"
                                 name="remove_logo"
+                                @change="if ($el.checked) $el.form.querySelector('[data-logo-editor]').dispatchEvent(new Event('clear-logo'))"
                                 value="1"
                                 @checked($isEditingThisTeam && ! $isDeletingThisTeam && old('remove_logo'))
                                 class="size-4"
@@ -947,15 +917,10 @@
                         @else
                           <p class="text-xs text-muted">Belum ada logo tim. Anda dapat mengunggah logo susulan dari manajer di sini.</p>
                         @endif
-                        <input
-                          id="edit-team-logo-{{ $teamCompetition->id }}"
-                          name="team_logo"
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          aria-describedby="edit-team-logo-hint-{{ $teamCompetition->id }}{{ $isEditingThisTeam && $errors->has('team_logo') ? ' edit-team-logo-error-'.$teamCompetition->id : '' }}"
-                          @if($isEditingThisTeam && $errors->has('team_logo')) aria-invalid="true" @endif
-                          class="block min-h-11 w-full min-w-0 rounded-xl border border-line bg-page px-2.5 py-2 text-xs text-midnight file:mr-3 file:rounded-full file:border-0 file:bg-midnight file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-graphite"
-                        >
+                        <x-form.logo-editor id="edit-team-logo-{{ $teamCompetition->id }}"
+                          hint="edit-team-logo-hint-{{ $teamCompetition->id }}"
+                          :invalid="$isEditingThisTeam && $errors->has('team_logo')"
+                          :current="$teamCompetition->team->logo_path ? route('internal.competitions.teams.logo', [$competition, $teamCompetition]) : null" />
                         <p id="edit-team-logo-hint-{{ $teamCompetition->id }}" class="text-xs text-muted">JPG, PNG, atau WebP · maks. 2 MB · maks. 4096 × 4096 px.</p>
                         @if($isEditingThisTeam)
                           @error('team_logo')<p id="edit-team-logo-error-{{ $teamCompetition->id }}" class="text-xs font-semibold text-danger">{{ $message }}</p>@enderror

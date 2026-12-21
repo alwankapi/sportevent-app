@@ -199,11 +199,15 @@ class StandingEngine
             $calculated = $calculated->take($limit);
         }
 
+        $eligibleTeams = $competition->teamCompetitions->whereIn('status', ['approved', 'active'])->keyBy('id');
+
         return $calculated
             ->values()
             ->map(fn (array $row, int $index): array => [
                 'position' => $index + 1,
                 'team' => $row['team']?->name ?? 'Tim',
+                'logo' => $row['team']?->logo_path && $eligibleTeams->has($row['team_competition_id'])
+                    ? route('public.teams.logo', $row['team_competition_id']) : null,
                 'played' => (int) $row['played'],
                 'won' => (int) $row['won'],
                 'drawn' => (int) $row['drawn'],

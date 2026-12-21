@@ -90,6 +90,7 @@
 
         <div class="p-4 sm:p-6">
           <x-match.bracket
+            data-fit-round
             :rounds="$bracket['rounds']"
             :published="true"
             :source-labels="$bracket['source_labels']"

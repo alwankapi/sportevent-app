@@ -39,19 +39,19 @@
   <div class="flex flex-wrap items-center justify-between gap-3">
     <nav aria-label="Navigasi kembali" class="flex items-center gap-2">
       @if($hasOperatorAccess ?? false)
-        <x-ui.icon-button icon="arrow-left" label="Kembali ke Konsol Operator" :href="route('internal.operator.home')" />
+        <x-ui.icon-button icon="arrow-left" label="Kembali ke Konsol Operator" :href="route('internal.operator.home')" wire:navigate />
       @endif
       @if($canViewCompetition ?? false)
-        <x-ui.icon-button :icon="($hasOperatorAccess ?? false) ? 'calendar' : 'arrow-left'" label="Kembali ke jadwal" :href="route('internal.competitions.matches.index', $match->competition)" />
+        <x-ui.icon-button :icon="($hasOperatorAccess ?? false) ? 'calendar' : 'arrow-left'" label="Kembali ke jadwal" :href="route('internal.competitions.matches.index', $match->competition)" wire:navigate />
       @endif
     </nav>
 
     @if($canScoreConsole ?? false)
       <div class="flex flex-wrap gap-2">
         @if($match->competition->sport->code !== 'volleyball' && $match->competition->sport->scoring_model !== 'set_based')
-          <x-ui.button href="{{ route('internal.scores.operator', $match) }}">Lanjut ke Match Summary</x-ui.button>
+          <x-ui.button href="{{ route('internal.scores.operator', $match) }}" wire:navigate>Lanjut ke Match Summary</x-ui.button>
         @endif
-        <x-ui.button variant="secondary" href="{{ route('internal.scores.show', $match) }}" class="min-h-11 px-4 text-sm">
+        <x-ui.button variant="secondary" href="{{ route('internal.scores.show', $match) }}" wire:navigate class="min-h-11 px-4 text-sm">
           <x-ui.icon name="clipboard-check" />
           <span>Konsol Skor</span>
         </x-ui.button>
@@ -425,7 +425,7 @@
                     text="Tambahkan atau setujui daftar pemain tim pada kompetisi ini terlebih dahulu sebelum mengatur DSP."
                   >
                     @if($canViewCompetition ?? false)
-                      <x-ui.button variant="secondary" href="{{ route('internal.competitions.roster.index', $match->competition) }}" class="min-h-11 px-5 text-sm">
+                      <x-ui.button variant="secondary" href="{{ route('internal.competitions.roster.index', $match->competition) }}" wire:navigate class="min-h-11 px-5 text-sm">
                         Kelola Tim &amp; Daftar Pemain
                       </x-ui.button>
                     @endif

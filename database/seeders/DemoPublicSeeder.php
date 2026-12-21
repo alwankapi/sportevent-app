@@ -19,6 +19,7 @@ use App\Models\TeamCompetition;
 use App\Models\TeamRegistrationSubmission;
 use App\Models\Venue;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class DemoPublicSeeder extends Seeder
 {
@@ -26,6 +27,13 @@ class DemoPublicSeeder extends Seeder
      * Run the database seeds.
      */
     public function run(): void
+    {
+        DB::transaction($this->seedCompetition(...));
+
+        $this->command?->info('Demo Liga Bananu 2026: 32 tim sepak bola, 11 pemain inti dan 11 cadangan per tim.');
+    }
+
+    private function seedCompetition(): void
     {
         $football = Sport::where('code', 'football')->firstOrFail();
 
@@ -51,7 +59,7 @@ class DemoPublicSeeder extends Seeder
                 'name' => 'Liga Sepak Bola Demo',
                 'description' => 'Kompetisi contoh untuk meninjau tampilan publik.',
                 'format' => 'group_stage',
-                'status' => 'competition_active',
+                'status' => 'ongoing',
                 'registration_opens_at' => now()->subDays(30),
                 'registration_closes_at' => now()->subDays(7),
             ],
@@ -68,16 +76,24 @@ class DemoPublicSeeder extends Seeder
                 'sport_config' => ['periods' => 2, 'period_minutes' => 45],
             ],
         );
-        $competition->update(['active_rule_set_id' => $ruleSet->id]);
+        $competition->active_rule_set_id ??= $ruleSet->id;
+        if ($competition->status === 'competition_active') {
+            $competition->status = 'ongoing';
+        }
+        $competition->save();
 
-        $stage = CompetitionStage::firstOrCreate(
-            ['competition_id' => $competition->id, 'stage_type' => 'group_stage'],
-            ['name' => 'Babak Grup', 'sort_order' => 1, 'status' => 'active'],
+        $stage = CompetitionStage::updateOrCreate(
+            ['competition_id' => $competition->id, 'name' => 'Babak Grup'],
+            ['stage_type' => 'group', 'sort_order' => 1, 'status' => 'active'],
         );
-        $group = CompetitionGroup::firstOrCreate(
-            ['competition_id' => $competition->id, 'stage_id' => $stage->id, 'name' => 'Grup A'],
-            ['sort_order' => 1],
-        );
+        $groups = [];
+        foreach (range('A', 'H') as $index => $letter) {
+            $groups[] = CompetitionGroup::firstOrCreate(
+                ['competition_id' => $competition->id, 'stage_id' => $stage->id, 'name' => 'Grup '.$letter],
+                ['sort_order' => $index + 1],
+            );
+        }
+        $group = $groups[0];
 
         $venue = Venue::firstOrCreate(
             ['event_id' => $event->id, 'name' => 'Stadion Demo Siliwangi'],
@@ -93,6 +109,13 @@ class DemoPublicSeeder extends Seeder
             'Bintang Timur FC',
             'Satria Bandung FC',
             'Persada Utama FC',
+            'Maung Selatan FC', 'Cakra Bandung FC', 'Rajawali Barat FC', 'Pusaka Dago FC',
+            'Elang Priangan FC', 'Laskar Cibiru FC', 'Mandala Utara FC', 'Bara Asia FC',
+            'Pelita Braga FC', 'Benteng Sunda FC', 'Taruna Antapani FC', 'Mekar Jaya FC',
+            'Cendana Putra FC', 'Samudra Biru FC', 'Lintas Buahbatu FC', 'Kencana Mas FC',
+            'Pilar Pasundan FC', 'Sinar Cikapundung FC', 'Garda Timur FC', 'Guntur Raya FC',
+            'Perkasa Bandung FC', 'Kujang Muda FC', 'Tunas Gedebage FC', 'Surya Kembar FC',
+            'Citra Pakuan FC', 'Rimba Hijau FC', 'Angkasa Utama FC', 'Nusantara Jaya FC',
         ];
 
         $teamCompetitions = [];
@@ -109,9 +132,10 @@ class DemoPublicSeeder extends Seeder
             $teamCompetitions[] = $teamCompetition;
 
             GroupTeam::firstOrCreate(
-                ['competition_group_id' => $group->id, 'team_competition_id' => $teamCompetition->id],
-                ['competition_id' => $competition->id, 'seed_number' => $index + 1],
+                ['competition_group_id' => $groups[intdiv($index, 4)]->id, 'team_competition_id' => $teamCompetition->id],
+                ['competition_id' => $competition->id, 'seed_number' => $index % 4 + 1],
             );
+            $this->seedRoster($teamCompetition, $index);
         }
 
         MatchGame::firstOrCreate(
@@ -178,36 +202,48 @@ class DemoPublicSeeder extends Seeder
                 ['team_registration_submission_id' => $submission->id, 'jersey_number' => '10'],
                 ['full_name' => 'Bima Demo', 'position' => 'Midfielder'],
             );
-
-            foreach ($teamCompetitions as $teamIndex => $teamCompetition) {
-                foreach ([
-                    ['fullname' => 'Pemain '.($teamIndex + 1).'A', 'jersey' => '1', 'position' => 'Penjaga gawang'],
-                    ['fullname' => 'Pemain '.($teamIndex + 1).'B', 'jersey' => '10', 'position' => 'Gelandang'],
-                ] as $playerData) {
-                    $player = Player::firstOrCreate(
-                        ['external_reference' => 'demo-roster-'.$teamIndex.'-'.$playerData['jersey']],
-                        ['full_name' => $playerData['fullname'], 'status' => 'active'],
-                    );
-
-                    CompetitionRoster::firstOrCreate(
-                        [
-                            'competition_id' => $competition->id,
-                            'team_competition_id' => $teamCompetition->id,
-                            'jersey_number' => $playerData['jersey'],
-                        ],
-                        [
-                            'player_id' => $player->id,
-                            'position' => $playerData['position'],
-                            'is_captain' => $playerData['jersey'] === '10',
-                            'status' => 'active',
-                            'registered_on' => now()->toDateString(),
-                            'approved_at' => now(),
-                        ],
-                    );
-                }
-            }
         }
+    }
 
-        $this->command?->info('Demo public data seeded: Demo Liga Bananu 2026');
+    private function seedRoster(TeamCompetition $team, int $teamIndex): void
+    {
+        $firstNames = [
+            'Arif', 'Bagas', 'Candra', 'Dimas', 'Eka', 'Fajar', 'Galih', 'Hafiz', 'Ilham', 'Jaka', 'Kevin',
+            'Lukman', 'Miko', 'Naufal', 'Oki', 'Putra', 'Rafi', 'Surya', 'Tegar', 'Umar', 'Vino', 'Wahyu',
+        ];
+        $lastNames = [
+            'Saputra', 'Pratama', 'Santoso', 'Kusuma', 'Hidayat', 'Ramadhan', 'Wijaya', 'Permana',
+            'Setiawan', 'Maulana', 'Firmansyah', 'Nugraha', 'Kurniawan', 'Gunawan', 'Siregar', 'Wibowo',
+            'Fauzan', 'Hakim', 'Iskandar', 'Prasetyo', 'Suryana', 'Haryanto', 'Mahendra', 'Utama',
+            'Pranata', 'Budiman', 'Hermawan', 'Aditya', 'Syahputra', 'Wicaksono', 'Purnama', 'Darmawan',
+        ];
+        $positions = ['Kiper', 'Bek', 'Bek', 'Bek', 'Bek', 'Gelandang', 'Gelandang', 'Penyerang', 'Penyerang', 'Gelandang', 'Penyerang'];
+        $existing = $team->rosters()->get()->keyBy('jersey_number');
+
+        foreach ($firstNames as $index => $firstName) {
+            $jersey = $index + 1;
+            $roster = $existing->get($jersey);
+            if (! $roster) {
+                $player = Player::firstOrCreate(
+                    ['external_reference' => "demo-roster-{$teamIndex}-{$jersey}"],
+                    ['full_name' => $firstName.' '.$lastNames[($teamIndex + $index) % 32], 'nationality' => 'Indonesia', 'status' => 'active'],
+                );
+                $roster = new CompetitionRoster([
+                    'competition_id' => $team->competition_id,
+                    'team_competition_id' => $team->id,
+                    'player_id' => $player->id,
+                    'jersey_number' => (string) $jersey,
+                    'registered_on' => now()->toDateString(),
+                    'approved_at' => now(),
+                    'status' => 'active',
+                ]);
+            }
+
+            $roster->fill([
+                'position' => $positions[$index % 11],
+                'is_starter' => $jersey <= 11,
+                'is_captain' => $jersey === 10,
+            ])->save();
+        }
     }
 }

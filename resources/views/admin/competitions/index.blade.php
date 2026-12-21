@@ -6,13 +6,13 @@
       <p class="label">Manajemen Turnamen</p>
       <h1 class="display mt-1 text-4xl sm:text-5xl text-midnight">{{ request()->boolean('archived') ? 'Arsip Kompetisi' : $title }}</h1>
       <p class="mt-2 text-sm text-muted">{{ request()->boolean('archived') ? 'Kompetisi yang diarsipkan tidak tampil di halaman publik.' : 'Kelola struktur grup/tahap, jadwal pertandingan, bracket, dan status setiap kompetisi.' }}</p>
-      <x-ui.button variant="secondary" class="mt-3" :href="route('internal.competitions.index', request()->boolean('archived') ? [] : ['archived' => 1])">
+      <x-ui.button variant="secondary" class="mt-3" :href="route('internal.competitions.index', request()->boolean('archived') ? [] : ['archived' => 1])" wire:navigate>
         <x-ui.icon :name="request()->boolean('archived') ? 'arrow-left' : 'archive'" />
         {{ request()->boolean('archived') ? 'Kembali ke daftar kompetisi' : 'Lihat arsip kompetisi' }}
       </x-ui.button>
     </div>
     @if(\App\Support\CompetitionAccess::allowsAny(auth()->user(), 'create'))
-      <x-ui.button href="{{ route('internal.competitions.create') }}" class="min-h-11 px-5 text-sm">+ Tambah Kompetisi</x-ui.button>
+      <x-ui.button href="{{ route('internal.competitions.create') }}" wire:navigate class="min-h-11 px-5 text-sm">+ Tambah Kompetisi</x-ui.button>
     @endif
   </div>
 
@@ -55,7 +55,7 @@
             @endphp
             <tr class="align-top transition-colors hover:bg-page">
               <th scope="row" class="p-4 font-semibold text-midnight">
-                <a href="{{ route('internal.competitions.structure', $competition) }}"
+                <a href="{{ route('internal.competitions.structure', $competition) }}" wire:navigate
                    class="-mx-2.5 -my-2 flex w-fit max-w-full min-h-11 items-center rounded-xl px-2.5 py-2 text-midnight no-underline transition-colors hover:bg-line-subtle focus-visible:bg-line-subtle active:bg-line">
                   {{ $competition->name }}
                 </a>
@@ -85,24 +85,24 @@
               </td>
               <td class="p-4">
                 <x-ui.action-menu :id="'competition-actions-'.$competition->id" :label="'Aksi '.$competition->name">
-                  <a href="{{ route('internal.competitions.structure', $competition) }}">
+                  <a href="{{ route('internal.competitions.structure', $competition) }}" wire:navigate>
                     <x-ui.icon name="layers" class="text-muted" />
                     <span>Struktur <span class="visually-hidden">{{ $competition->name }}</span></span>
                   </a>
-                  <a href="{{ route('internal.competitions.rules.index', $competition) }}">
+                  <a href="{{ route('internal.competitions.rules.index', $competition) }}" wire:navigate>
                     <x-ui.icon name="sliders" class="text-muted" />
                     <span>Regulasi Pertandingan <span class="visually-hidden">{{ $competition->name }}</span></span>
                   </a>
-                  <a href="{{ route('internal.competitions.roster.index', $competition) }}">
+                  <a href="{{ route('internal.competitions.roster.index', $competition) }}" wire:navigate>
                     <x-ui.icon name="users" class="text-muted" />
                     <span>Tim &amp; Daftar Pemain <span class="visually-hidden">{{ $competition->name }}</span></span>
                   </a>
-                  <a href="{{ route('internal.competitions.matches.index', $competition) }}">
+                  <a href="{{ route('internal.competitions.matches.index', $competition) }}" wire:navigate>
                     <x-ui.icon name="calendar" class="text-muted" />
                     <span>Jadwal <span class="visually-hidden">{{ $competition->name }}</span></span>
                   </a>
                   @if($competition->status !== 'archived' && \App\Support\CompetitionAccess::allowsEvent(auth()->user(), $competition->event_id, 'update'))
-                    <a href="{{ route('internal.competitions.edit', $competition) }}">
+                    <a href="{{ route('internal.competitions.edit', $competition) }}" wire:navigate>
                       <x-ui.icon name="edit" class="text-muted" />
                       <span>Edit <span class="visually-hidden">{{ $competition->name }}</span></span>
                     </a>
@@ -134,7 +134,7 @@
         </tbody>
       </table>
     </div>
-    <div>{{ $competitions->links() }}</div>
+    <div>{{ $competitions->links('admin.pagination') }}</div>
   @endif
 </div>
 @endsection
