@@ -2,13 +2,17 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'@if($printNonce); script-src 'nonce-{{ $printNonce }}'@endif">
 <title>Match Summary{{ ($isDraft ?? true) ? ' (DRAFT)' : '' }}</title>
+@if($font)
 {{-- Ubuntu copyright and license retained with embedded font. --}}
 <script type="text/plain" id="font-license">{!! str_replace('</', '<\/', e($fontLicense)) !!}</script>
+@endif
 <style>
 /* Approved print-only reference exception: Ubuntu and original English column labels. */
+@if($font)
 @font-face { font-family: Ubuntu; src: url(data:font/ttf;base64,{{ $font }}) format('truetype'); font-weight: 100 900; }
+@endif
 @page { size: 612pt 792pt; margin: 0; }
 * { box-sizing: border-box; }
 body { margin: 0; color: black; background: white; font-family: Ubuntu, sans-serif; font-size: 9pt; line-height: 13.5pt; print-color-adjust: exact; }
@@ -56,9 +60,18 @@ th { font-weight:700; }
 .officials tr:nth-child(2) { height:34.5pt; }
 .officials tr:nth-child(3) { height:12.75pt; }
 .officials tr:nth-child(4) { height:23.25pt; }
+#print-summary { margin: 1rem; min-height: 44px; padding: 0 1rem; cursor: pointer; }
+@media print { #print-summary { display: none; } }
 </style>
 </head>
 <body>
+@if($printNonce)
+  <button type="button" id="print-summary">Cetak atau simpan sebagai PDF</button>
+  <script nonce="{{ $printNonce }}">
+    document.getElementById('print-summary').addEventListener('click', () => window.print());
+    window.addEventListener('load', () => window.print(), { once: true });
+  </script>
+@endif
 @php
 $teams = $data['teams'];
 $positions = [21, 21.75, 111.75, 48, 21.75, 21, 23.25];

@@ -29,6 +29,19 @@ class PhaseDIamAndSettingsTest extends TestCase
         return $user;
     }
 
+    public function test_admin_user_list_uses_livewire_navigation_for_sidebar_actions_and_pagination(): void
+    {
+        $admin = $this->createSuperAdmin();
+        User::factory()->count(25)->create();
+
+        $response = $this->actingAs($admin)->get(route('internal.users.index'));
+
+        $response->assertOk();
+        foreach ([route('internal.dashboard'), route('internal.users.create'), route('internal.users.index', ['page' => 2])] as $url) {
+            $this->assertMatchesRegularExpression('~<a\b[^>]*href="'.preg_quote($url, '~').'"[^>]*\bwire:navigate\b~', $response->getContent());
+        }
+    }
+
     public function test_super_admin_can_manage_internal_users_with_audit_and_safety_guards(): void
     {
         $admin = $this->createSuperAdmin();

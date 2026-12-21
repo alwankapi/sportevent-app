@@ -12,7 +12,7 @@
       <x-ui.stat-card :label="$status === 'pending' ? 'Menunggu' : $label"
         :value="$status === '' ? $counts->sum() : $counts->get($status, 0)"
         :highlight="$active" :aria-current="$active ? 'page' : null"
-        :href="route('internal.registration-submissions.index', array_merge(Arr::only($filters, ['q', 'competition_id']), ['status' => $status ?: null]))" />
+        :href="route('internal.registration-submissions.index', array_merge(Arr::only($filters, ['q', 'competition_id']), ['status' => $status ?: null]))" wire:navigate />
     @endforeach
   </nav>
 
@@ -21,7 +21,7 @@
     <x-ui.button variant="secondary" class="grow" aria-controls="registration-filters" x-bind:aria-expanded="filtersOpen"
                  @click="filtersOpen = !filtersOpen" x-text="filtersOpen ? 'Tutup filter' : 'Cari dan filter'">Cari dan filter</x-ui.button>
     @if(request()->anyFilled(['q', 'competition_id', 'status']))
-      <x-ui.button variant="secondary" :href="route('internal.registration-submissions.index')">Atur ulang</x-ui.button>
+      <x-ui.button variant="secondary" :href="route('internal.registration-submissions.index')" wire:navigate>Atur ulang</x-ui.button>
     @endif
   </div>
   <form id="registration-filters" method="GET" action="{{ route('internal.registration-submissions.index') }}" role="search"
@@ -49,7 +49,7 @@
     </x-form.field>
     <div class="flex min-h-12 items-center gap-2">
       <x-ui.button type="submit" class="flex-1" x-text="loading ? 'Memuat…' : 'Terapkan'">Terapkan</x-ui.button>
-      <x-ui.button variant="secondary" class="max-sm:hidden" :href="route('internal.registration-submissions.index')">Atur ulang</x-ui.button>
+      <x-ui.button variant="secondary" class="max-sm:hidden" :href="route('internal.registration-submissions.index')" wire:navigate>Atur ulang</x-ui.button>
     </div>
   </form>
 
@@ -104,7 +104,7 @@
                 </span>
               </td>
               <td role="cell" class="text-right md:p-4">
-                <x-ui.button variant="secondary" :href="route('internal.registration-submissions.show', [$submission] + $filters)" :aria-label="'Detail '.$submission->team_name">
+                <x-ui.button variant="secondary" :href="route('internal.registration-submissions.show', [$submission] + $filters)" wire:navigate :aria-label="'Detail '.$submission->team_name">
                   <x-ui.icon name="eye" /> Detail
                 </x-ui.button>
               </td>
@@ -113,7 +113,7 @@
         </tbody>
       </table>
     </div>
-    <div>{{ $submissions->links() }}</div>
+    <div>{{ $submissions->links('admin.pagination') }}</div>
   @endif
 </div>
 @endsection

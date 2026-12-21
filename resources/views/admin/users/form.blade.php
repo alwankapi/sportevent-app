@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 @section('content')
 <div class="mx-auto max-w-2xl space-y-6">
-  <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar akun" :href="route('internal.users.index')" />
+  <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar akun" :href="route('internal.users.index')" wire:navigate />
 
   <div>
     <p class="label">Manajemen Akun Internal</p>
@@ -79,7 +79,7 @@
 
     <div class="flex flex-wrap gap-3 pt-2">
       <x-ui.button type="submit">Simpan akun</x-ui.button>
-      <x-ui.button variant="secondary" href="{{ route('internal.users.index') }}">Batal</x-ui.button>
+      <x-ui.button variant="secondary" href="{{ route('internal.users.index') }}" wire:navigate>Batal</x-ui.button>
     </div>
   </form>
 </div>

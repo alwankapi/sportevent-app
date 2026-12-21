@@ -3,17 +3,17 @@
 @section('content')
 <div class="mx-auto max-w-5xl space-y-4">
   <nav aria-label="Pertandingan" class="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
-    <x-ui.icon-button icon="arrow-left" label="Kembali ke penugasan" :href="$endpoints['operatorHome']" />
+    <x-ui.icon-button icon="arrow-left" label="Kembali ke penugasan" :href="$endpoints['operatorHome']" wire:navigate />
     <div class="flex items-center gap-3">
       @if(! $isVolleyball)
-        <x-ui.button variant="secondary" :href="route('internal.scores.summary.show', $match)">
+        <x-ui.button variant="secondary" :href="route('internal.scores.summary.show', $match)" wire:navigate>
           <x-ui.icon name="file-text" /> Data &amp; laporan
         </x-ui.button>
       @endif
       <x-ui.action-menu id="match-tools" label="Menu pertandingan">
-        <a href="{{ $endpoints['scoreConsole'] }}">Konsol Skor &amp; Status</a>
+        <a href="{{ $endpoints['scoreConsole'] }}" wire:navigate>Konsol Skor &amp; Status</a>
         @if(! $isVolleyball && $canViewDsp)
-          <a href="{{ $endpoints['dsp'] }}">Susunan Pemain (DSP)</a>
+          <a href="{{ $endpoints['dsp'] }}" wire:navigate>Susunan Pemain (DSP)</a>
         @endif
         @if($initialState['capabilities']['can_export_pdf'] ?? false)
           <a href="{{ $endpoints['exportPdf'] }}">Unduh PDF Match Summary</a>
@@ -34,7 +34,7 @@
         Cabang olahraga {{ $match->competition->sport->name }} menggunakan pencatatan skor per set. Gunakan Konsol Skor standar untuk mencatat skor set dan finalisasi.
       </p>
       <div class="mt-5">
-        <x-ui.button href="{{ $endpoints['scoreConsole'] }}">Buka Konsol Skor Volleyball</x-ui.button>
+        <x-ui.button href="{{ $endpoints['scoreConsole'] }}" wire:navigate>Buka Konsol Skor Volleyball</x-ui.button>
       </div>
     </section>
   @else
@@ -173,7 +173,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <p class="font-semibold">Periksa Susunan Pemain (DSP)</p>
               @if($canViewDsp)
-                <x-ui.button variant="ghost" x-show="lineupsReady && preparing" :href="$endpoints['dsp']">
+                <x-ui.button variant="ghost" x-show="lineupsReady && preparing" :href="$endpoints['dsp']" wire:navigate>
                   <x-ui.icon name="users" /> Lihat DSP
                 </x-ui.button>
               @endif
@@ -188,7 +188,7 @@
             <div x-show="!lineupsReady && !match.is_dsp_locked">
               <p class="mb-3">Simpan DSP kedua tim sebelum memulai babak pertama.</p>
               @if($canViewDsp)
-                <x-ui.button href="{{ $endpoints['dsp'] }}">Lengkapi DSP</x-ui.button>
+                <x-ui.button href="{{ $endpoints['dsp'] }}" wire:navigate>Lengkapi DSP</x-ui.button>
               @else
                 <p>Minta petugas DSP melengkapi susunan pemain, lalu muat ulang.</p>
               @endif
@@ -514,14 +514,14 @@
           </template>
         </p>
         <div class="mt-4 flex flex-wrap gap-3">
-          <x-ui.button href="{{ route('internal.scores.summary.show', $match) }}">Periksa Match Summary</x-ui.button>
+          <x-ui.button href="{{ route('internal.scores.summary.show', $match) }}" wire:navigate>Periksa Match Summary</x-ui.button>
           <template x-if="capabilities.can_export_pdf">
             <x-ui.button variant="secondary" href="{{ $endpoints['exportPdf'] }}" class="min-h-11 px-4 text-sm">
               <x-ui.icon name="file-text" />
               <span>Unduh PDF Match Summary</span>
             </x-ui.button>
           </template>
-          <a href="{{ $endpoints['scoreConsole'] }}" class="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 text-sm font-semibold text-midnight hover:bg-line-subtle">
+          <a href="{{ $endpoints['scoreConsole'] }}" wire:navigate class="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 text-sm font-semibold text-midnight hover:bg-line-subtle">
             Lihat di Konsol Skor
           </a>
         </div>

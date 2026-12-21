@@ -13,7 +13,12 @@
     @forelse ($rows as $row)
       <tr class="border-t border-line-subtle transition-colors duration-150 hover:bg-page">
         <td class="py-3.5"><span @class(['inline-flex size-7 items-center justify-center rounded-full', 'bg-lime font-bold text-midnight' => $row['position'] === 1])>{{ $row['position'] }}</span></td>
-        <th scope="row" class="py-3.5 text-left font-semibold text-midnight">{{ $row['team'] }}</th>
+        <th scope="row" class="py-3.5 text-left font-semibold text-midnight">
+          <span class="flex items-center gap-2">
+            <x-match.team-logo :team="['name' => $row['team'], 'logo' => $row['logo'] ?? null]" :size="32" :centered="false" />
+            {{ $row['team'] }}
+          </span>
+        </th>
         @foreach ($columns as [$key])<td @class(['px-2 py-3.5 text-right', 'font-bold text-midnight' => $key === 'points'])>{{ $row[$key] ?? '–' }}</td>@endforeach
       </tr>
     @empty

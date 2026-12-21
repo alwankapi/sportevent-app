@@ -8,7 +8,7 @@
 
   <div class="flex items-center justify-between gap-4">
     <div class="flex-1 text-center">
-      <x-match.team-logo :team="$match['home']" :size="72" />
+      <x-match.team-logo :team="$match['home']" :size="64" />
       <b class="mt-3 block text-sm line-clamp-2">{{ $match['home']['name'] }}</b>
     </div>
     
@@ -30,7 +30,7 @@
     </div>
     
     <div class="flex-1 text-center">
-      <x-match.team-logo :team="$match['away']" :size="72" />
+      <x-match.team-logo :team="$match['away']" :size="64" />
       <b class="mt-3 block text-sm line-clamp-2">{{ $match['away']['name'] }}</b>
     </div>
   </div>

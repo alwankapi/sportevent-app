@@ -1,3 +1,4 @@
+import { logoEditor } from './logo-editor';
 import { initSelectDropdowns } from './select-dropdown';
 import { createMatchOperatorConsole } from './match-operator-console';
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
@@ -6,6 +7,7 @@ window.Livewire = Livewire;
 window.Alpine = Alpine;
 window.matchOperatorConsole = createMatchOperatorConsole;
 
+const initialized = new WeakSet();
 let cleanupCallbacks = [];
 
 const runCleanups = () => {
@@ -17,11 +19,11 @@ const runCleanups = () => {
 
 const initPasswordToggle = () => {
     const toggle = document.querySelector('[data-password-toggle]');
-    if (!toggle || toggle.dataset.initialized === 'true') {
+    if (!toggle || initialized.has(toggle)) {
         return;
     }
 
-    toggle.dataset.initialized = 'true';
+    initialized.add(toggle);
     toggle.hidden = false;
     toggle.addEventListener('click', () => {
         const password = document.getElementById('password');
@@ -38,11 +40,11 @@ const initAdminNav = () => {
     const adminNav = document.querySelector('[data-admin-nav]');
     const adminMenuBtn = adminNav?.querySelector('[data-admin-menu-btn]');
     const adminMenu = adminNav?.querySelector('[data-admin-menu]');
-    if (!adminNav || !adminMenuBtn || !adminMenu || adminNav.dataset.initialized === 'true') {
+    if (!adminNav || !adminMenuBtn || !adminMenu || initialized.has(adminNav)) {
         return;
     }
 
-    adminNav.dataset.initialized = 'true';
+    initialized.add(adminNav);
     const supportsPopover = Object.hasOwn(HTMLElement.prototype, 'popover');
     const wideMedia = window.matchMedia('(min-width: 64rem)');
 
@@ -103,11 +105,11 @@ const initAdminNav = () => {
 
 const initLivePoll = () => {
     const liveContainer = document.querySelector('[data-live-poll]');
-    if (!liveContainer || liveContainer.dataset.initialized === 'true') {
+    if (!liveContainer || initialized.has(liveContainer)) {
         return;
     }
 
-    liveContainer.dataset.initialized = 'true';
+    initialized.add(liveContainer);
     const pollUrl = liveContainer.dataset.livePoll;
     const status = liveContainer.querySelector('[data-live-status]');
     const matchesContainer = liveContainer.querySelector('[data-live-matches]');
@@ -219,11 +221,11 @@ const initLivePoll = () => {
 
 const initCarousel = () => {
     const carousel = document.querySelector('#bananu-carousel');
-    if (!carousel || carousel.dataset.initialized === 'true') {
+    if (!carousel || initialized.has(carousel)) {
         return;
     }
 
-    carousel.dataset.initialized = 'true';
+    initialized.add(carousel);
     const items = Array.from(carousel.querySelectorAll('[data-carousel-item]'));
     const indicators = Array.from(carousel.querySelectorAll('[data-carousel-slide-to]'));
     const previous = carousel.querySelector('[data-carousel-prev]');
@@ -441,10 +443,10 @@ const initDspLineup = () => {
     const supportsHas = CSS.supports('selector(:has(*))');
 
     for (const panel of panels) {
-        if (panel.dataset.initialized === 'true') {
+        if (initialized.has(panel)) {
             continue;
         }
-        panel.dataset.initialized = 'true';
+        initialized.add(panel);
 
         const teamId = panel.dataset.dspPanel;
         const form = panel.querySelector('[data-dsp-form]');
@@ -633,13 +635,15 @@ const initDspLineup = () => {
 
 const initBrackets = () => {
     for (const bracket of document.querySelectorAll('[data-bracket]')) {
-        if (bracket.dataset.initialized === 'true') continue;
-        bracket.dataset.initialized = 'true';
+        if (initialized.has(bracket)) continue;
+        initialized.add(bracket);
         const scroller = bracket.querySelector('[data-bracket-scroll]');
         const rounds = [...bracket.querySelectorAll('[data-bracket-round]')];
         const buttons = [...bracket.querySelectorAll('[data-bracket-go]')];
         const svg = bracket.querySelector('[data-bracket-connectors]');
         const canvas = svg.parentElement;
+        const fitRound = bracket.hasAttribute('data-fit-round');
+        let firstRound = 0;
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         bracket.querySelector('[data-bracket-navigation]').hidden = false;
         const layout = () => {
@@ -648,7 +652,8 @@ const initBrackets = () => {
             const positions = new Map();
             const gap = 16;
             let height = 0;
-            for (const round of rounds) {
+            for (const [index, round] of rounds.entries()) {
+                if (index < firstRound) continue;
                 let bottom = 0;
                 for (const match of round.querySelectorAll('[data-bracket-match]')) {
                     const sources = [match.dataset.sourceHome, match.dataset.sourceAway]
@@ -664,9 +669,11 @@ const initBrackets = () => {
                 }
                 height = Math.max(height, bottom - gap);
             }
-            for (const list of bracket.querySelectorAll('[data-bracket-matches]')) {
+            rounds.forEach((round, index) => {
+                const list = round.querySelector('[data-bracket-matches]');
                 list.style.height = `${height}px`;
-            }
+                list.style.overflow = index < firstRound ? 'clip' : '';
+            });
             bracket.classList.add('is-laid-out');
             const origin = canvas.getBoundingClientRect();
             svg.replaceChildren();
@@ -705,6 +712,10 @@ const initBrackets = () => {
             const left = scroller.getBoundingClientRect().left;
             const distances = rounds.map(round => Math.abs(round.getBoundingClientRect().left - left));
             const active = distances.indexOf(Math.min(...distances));
+            if (fitRound && active !== firstRound) {
+                firstRound = active;
+                layout();
+            }
             buttons.forEach((button, index) => {
                 if (index === active) button.setAttribute('aria-current', 'step');
                 else button.removeAttribute('aria-current');
@@ -741,5 +752,5 @@ document.addEventListener('livewire:navigating', runCleanups);
 document.addEventListener('livewire:navigated', bootstrapPage);
 
 initSelectDropdowns();
+Alpine.data('logoEditor', logoEditor);
 Livewire.start();
-bootstrapPage();

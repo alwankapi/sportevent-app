@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 @section('content')
 <div class="mx-auto max-w-2xl space-y-6">
-  <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar event" :href="route('internal.masters.index', 'events')" />
+  <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar event" :href="route('internal.masters.index', 'events')" wire:navigate />
 
   <div>
     <p class="label">Konfigurasi Event</p>

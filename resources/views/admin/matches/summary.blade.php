@@ -48,13 +48,13 @@
 <div class="space-y-6">
   <div class="flex flex-wrap items-center gap-3 text-sm font-semibold">
     @if($canViewCompetition)
-      <x-ui.icon-button icon="arrow-left" label="Kembali ke jadwal" :href="route('internal.competitions.matches.index', $match->competition)" />
+      <x-ui.icon-button icon="arrow-left" label="Kembali ke jadwal" :href="route('internal.competitions.matches.index', $match->competition)" wire:navigate />
     @elseif($hasOperatorAccess)
-      <x-ui.icon-button icon="arrow-left" label="Kembali ke Konsol Operator" :href="route('internal.operator.home')" />
+      <x-ui.icon-button icon="arrow-left" label="Kembali ke Konsol Operator" :href="route('internal.operator.home')" wire:navigate />
     @endif
 
     @if($canOperate)
-      <x-ui.button variant="secondary" :href="route('internal.scores.show', $match)">
+      <x-ui.button variant="secondary" :href="route('internal.scores.show', $match)" wire:navigate>
         <x-ui.icon name="whistle" /> Konsol Skor
       </x-ui.button>
     @endif
@@ -179,10 +179,10 @@
       </p>
     @endif
     @if($canViewDsp)
-      <x-ui.button variant="{{ $needsDsp ? 'primary' : 'secondary' }}" href="{{ route('internal.competitions.matches.lineup', $match) }}">Susunan Pemain (DSP)</x-ui.button>
+      <x-ui.button variant="{{ $needsDsp ? 'primary' : 'secondary' }}" href="{{ route('internal.competitions.matches.lineup', $match) }}" wire:navigate>Susunan Pemain (DSP)</x-ui.button>
     @endif
     @if($canOperate && ! $match->is_result_confirmed)
-      <x-ui.button variant="{{ $needsDsp || $isFinished ? 'secondary' : 'primary' }}" href="{{ route('internal.scores.operator', $match) }}">Input Match Summary</x-ui.button>
+      <x-ui.button variant="{{ $needsDsp || $isFinished ? 'secondary' : 'primary' }}" href="{{ route('internal.scores.operator', $match) }}" wire:navigate>Input Match Summary</x-ui.button>
     @endif
   </nav>
 
@@ -195,7 +195,7 @@
       </div>
 
       @can('update', $match->competition->event)
-        <x-ui.button variant="secondary" href="{{ route('internal.events.settings.index', $match->competition->event) }}#logo-match-summary">
+        <x-ui.button variant="secondary" href="{{ route('internal.events.settings.index', $match->competition->event) }}#logo-match-summary" wire:navigate>
           <x-ui.icon name="settings" />
           Atur logo PDF event
         </x-ui.button>
@@ -556,7 +556,7 @@
           </p>
           @if($canOperate)
             <div class="mt-3 flex flex-wrap gap-2">
-              <x-ui.button variant="secondary" href="{{ route('internal.scores.operator', $match) }}" class="min-h-11 px-4 text-xs">
+              <x-ui.button variant="secondary" href="{{ route('internal.scores.operator', $match) }}" wire:navigate class="min-h-11 px-4 text-xs">
                 Buka Input Match Summary (Live)
               </x-ui.button>
               <form method="POST" action="{{ route('internal.scores.summary.draft', $match) }}">

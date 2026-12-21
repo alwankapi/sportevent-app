@@ -12,13 +12,13 @@
     <div class="flex items-center gap-2">
       @if($resource === 'events')
         @if(request()->boolean('archived'))
-          <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar event" :href="route('internal.masters.index', 'events')" />
+          <x-ui.icon-button icon="arrow-left" label="Kembali ke daftar event" :href="route('internal.masters.index', 'events')" wire:navigate />
         @else
-          <x-ui.icon-button icon="archive" label="Lihat arsip event" :href="route('internal.masters.index', ['events', 'archived' => 1])" />
+          <x-ui.icon-button icon="archive" label="Lihat arsip event" :href="route('internal.masters.index', ['events', 'archived' => 1])" wire:navigate />
         @endif
       @endif
       @if(\App\Support\CoreAccess::allows(auth()->user(), $resource, 'create'))
-        <x-ui.button href="{{ route('internal.masters.create', $resource) }}" class="min-h-11 px-5 text-sm">
+        <x-ui.button href="{{ route('internal.masters.create', $resource) }}" wire:navigate class="min-h-11 px-5 text-sm">
           + Tambah {{ $title }}
         </x-ui.button>
       @endif
@@ -91,12 +91,12 @@
                 @if(auth()->user()->can('update', $item) || (auth()->user()->can('archive', $item) && ($resource === 'sports' ? $item->is_active : $resource === 'events' || $item->status !== 'archived')))
                   <x-ui.action-menu :id="'master-actions-'.$resource.'-'.$item->id" :label="'Aksi '.($item->name ?? $item->full_name)">
                     @can('update', $item)
-                      <a href="{{ route('internal.masters.edit', [$resource, $item->id]) }}">
+                      <a href="{{ route('internal.masters.edit', [$resource, $item->id]) }}" wire:navigate>
                         <x-ui.icon name="edit" class="text-muted" />
                         <span>Ubah <span class="visually-hidden">{{ $item->name ?? $item->full_name }}</span></span>
                       </a>
                       @if($resource === 'events')
-                        <a href="{{ route('internal.events.settings.index', $item->id) }}">
+                        <a href="{{ route('internal.events.settings.index', $item->id) }}" wire:navigate>
                           <x-ui.icon name="settings" class="text-muted" />
                           <span>Pengaturan <span class="visually-hidden">{{ $item->name }}</span></span>
                         </a>
@@ -135,7 +135,7 @@
         </tbody>
       </table>
     </div>
-    <div>{{ $records->links() }}</div>
+    <div>{{ $records->links('admin.pagination') }}</div>
   @endif
 </div>
 @endsection

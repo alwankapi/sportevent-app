@@ -4,10 +4,7 @@
         <a href="{{ route('public.event') }}" class="underline">Event</a> / {{ $title }}
     </nav>
     <h1 class="text-3xl font-bold">{{ $title }}</h1>
-    @if ($team->team->logo_path && in_array($team->status, ['approved', 'active'], true))
-        <img src="{{ route('public.teams.logo', $team) }}" alt="Logo {{ $title }}" width="128" height="128"
-            class="mt-4 size-32 object-contain">
-    @endif
+    <x-match.team-logo :participant="$team" :size="112" :centered="false" alt="Logo {{ $title }}" class="mt-4" />
     <p class="mt-3 text-muted">{{ $team->competition->event->name }} · {{ $team->competition->name }}</p>
     <section class="mt-8" aria-labelledby="roster-heading">
         <h2 id="roster-heading" class="text-xl font-bold">Daftar pemain publik</h2>

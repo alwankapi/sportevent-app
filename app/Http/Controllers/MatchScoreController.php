@@ -289,11 +289,17 @@ class MatchScoreController extends Controller
 
         $pdf = $exporter->render($summary, sys_get_temp_dir());
 
-        return response($pdf, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="match-summary-'.$match->id.'.pdf"',
+        $headers = [
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
+        ];
+        if ($pdf === null) {
+            return response($exporter->html($summary, printPreview: true), 200, $headers);
+        }
+
+        return response($pdf, 200, $headers + [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="match-summary-'.$match->id.'.pdf"',
         ]);
     }
 

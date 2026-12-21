@@ -10,7 +10,7 @@
 <nav aria-label="Navigasi kompetisi" class="flex flex-wrap gap-2 border-b border-line pb-4">
   @foreach($tabs as $tab)
     @php($isCurrent = $active === $tab['key'])
-    <a href="{{ $tab['route'] }}"
+    <a href="{{ $tab['route'] }}" wire:navigate
        @if($isCurrent) aria-current="page" @endif
        @class([
            'inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors',

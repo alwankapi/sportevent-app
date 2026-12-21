@@ -21,6 +21,7 @@
   'thirdPlaceMatch' => null,
   'timezone' => 'Asia/Jakarta',
   'timezoneSuffix' => 'WIB',
+  'navigate' => false,
   'matchUrl' => null,
   'matchUrlLabel' => 'Buka pertandingan',
   'matchUrlIcon' => null,
@@ -148,7 +149,7 @@
                             'on-dark bg-midnight text-white' => $side['won'],
                             'bg-white text-midnight' => ! $side['won'],
                           ])>
-                            <x-match.team-logo :team="['name' => $side['name'] ?? $side['placeholder'], 'initials' => $team ? mb_strtoupper(mb_substr($team->short_name ?: $team->name, 0, 2)) : '?', 'logo' => $logo]" :size="30" :centered="false" />
+                            <x-match.team-logo :team="['name' => $side['name'] ?? $side['placeholder'], 'initials' => $team ? mb_strtoupper(mb_substr($team->short_name ?: $team->name, 0, 2)) : '?', 'logo' => $logo]" :size="36" :centered="false" />
                             @if($side['name'])
                               <span @class([
                                 'min-w-0 flex-1 truncate',
@@ -197,10 +198,10 @@
                         @if($actionUrl || $extraUrl)
                           <div class="flex shrink-0 items-center gap-2">
                             @if($extraUrl)
-                              <a href="{{ $extraUrl }}" class="inline-flex min-h-11 items-center rounded-full px-2 text-xs font-semibold text-muted transition-colors hover:text-midnight">{{ $secondaryUrlLabel }}<span class="visually-hidden"> {{ $match->match_number }}</span></a>
+                              <a href="{{ $extraUrl }}" @if($navigate) wire:navigate @endif class="inline-flex min-h-11 items-center rounded-full px-2 text-xs font-semibold text-muted transition-colors hover:text-midnight">{{ $secondaryUrlLabel }}<span class="visually-hidden"> {{ $match->match_number }}</span></a>
                             @endif
                             @if($actionUrl)
-                              <a href="{{ $actionUrl }}" class="{{ $matchLinkClass }}">
+                              <a href="{{ $actionUrl }}" @if($navigate) wire:navigate @endif class="{{ $matchLinkClass }}">
                                 @if($matchUrlIcon)<x-ui.icon :name="$matchUrlIcon" />@endif
                                 {{ $matchUrlLabel }}<span class="visually-hidden"> {{ $match->match_number }}</span>
                               </a>
@@ -277,7 +278,7 @@
                             'on-dark bg-midnight text-white' => $side['won'],
                             'bg-white text-midnight' => ! $side['won'],
                           ])>
-                            <x-match.team-logo :team="['name' => $side['name'] ?? $side['placeholder'], 'initials' => $team ? mb_strtoupper(mb_substr($team->short_name ?: $team->name, 0, 2)) : '?', 'logo' => $logo]" :size="30" :centered="false" />
+                            <x-match.team-logo :team="['name' => $side['name'] ?? $side['placeholder'], 'initials' => $team ? mb_strtoupper(mb_substr($team->short_name ?: $team->name, 0, 2)) : '?', 'logo' => $logo]" :size="36" :centered="false" />
                             @if($side['name'])
                               <span @class([
                                 'min-w-0 flex-1 truncate',
@@ -326,10 +327,10 @@
                         @if($tpActionUrl || $tpExtraUrl)
                           <div class="flex shrink-0 items-center gap-2">
                             @if($tpExtraUrl)
-                              <a href="{{ $tpExtraUrl }}" class="inline-flex min-h-11 items-center rounded-full px-2 text-xs font-semibold text-muted transition-colors hover:text-midnight">{{ $secondaryUrlLabel }}<span class="visually-hidden"> {{ $tp->match_number }}</span></a>
+                              <a href="{{ $tpExtraUrl }}" @if($navigate) wire:navigate @endif class="inline-flex min-h-11 items-center rounded-full px-2 text-xs font-semibold text-muted transition-colors hover:text-midnight">{{ $secondaryUrlLabel }}<span class="visually-hidden"> {{ $tp->match_number }}</span></a>
                             @endif
                             @if($tpActionUrl)
-                              <a href="{{ $tpActionUrl }}" class="{{ $matchLinkClass }}">
+                              <a href="{{ $tpActionUrl }}" @if($navigate) wire:navigate @endif class="{{ $matchLinkClass }}">
                                 @if($matchUrlIcon)<x-ui.icon :name="$matchUrlIcon" />@endif
                                 {{ $matchUrlLabel }}<span class="visually-hidden"> {{ $tp->match_number }}</span>
                               </a>

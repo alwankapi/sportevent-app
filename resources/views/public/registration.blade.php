@@ -34,7 +34,7 @@
             <div>
                 <label for="team_logo" class="block text-sm font-medium">Logo tim (opsional)</label>
                 <p id="team_logo-help" class="mt-2 text-sm text-muted">JPG, PNG, atau WebP. Maksimal 2 MB dan 4096 × 4096 piksel. Pilih ulang file jika validasi gagal.</p>
-                <input type="file" id="team_logo" name="team_logo" accept="image/jpeg,image/png,image/webp" aria-describedby="team_logo-help{{ $errors->has('team_logo') ? ' team_logo-error' : '' }}" @if($errors->has('team_logo')) aria-invalid="true" @endif class="mt-2 block min-h-12 w-full rounded-xl border-2 border-line bg-white px-4 py-3">
+                <x-form.logo-editor id="team_logo" hint="team_logo-help" :invalid="$errors->has('team_logo')" />
                 @error('team_logo')<p id="team_logo-error" class="mt-2 text-sm font-semibold text-danger">{{ $message }}</p>@enderror
             </div>
             <div>

@@ -54,20 +54,16 @@
 
         <x-form.field id="field-team_logo" name="team_logo" label="Logo tim" class="clear-both" hint="Opsional. JPG, PNG, atau WebP maksimal 2 MB (4096 × 4096 px).">
           <div class="space-y-3">
-            <input id="field-team_logo" name="team_logo" type="file" wire:model="team_logo"
-                   accept="image/jpeg,image/png,image/webp"
-                   aria-invalid="{{ $errors->has('team_logo') ? 'true' : 'false' }}"
-                   aria-describedby="field-team_logo-hint{{ $errors->has('team_logo') ? ' field-team_logo-error' : '' }}"
-                   class="block min-h-12 w-full rounded-xl border border-line bg-white px-4 py-2.5 text-sm text-midnight file:mr-4 file:rounded-full file:border-0 file:bg-line-subtle file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-midnight hover:file:bg-lime aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5">
+            <x-form.logo-editor id="field-team_logo" :live="true" :invalid="$errors->has('team_logo')" />
             <div wire:loading wire:target="team_logo" class="text-xs font-medium text-muted" role="status">Mengunggah pratinjau logo…</div>
             @if ($team_logo)
               <div class="flex items-center gap-4 rounded-xl border border-line-subtle bg-page p-3">
                 @if (method_exists($team_logo, 'isPreviewable') && $team_logo->isPreviewable())
-                  <img src="{{ $team_logo->temporaryUrl() }}" alt="Pratinjau logo tim" width="56" height="56" class="size-14 rounded-lg object-contain bg-white p-1 border border-line-subtle">
+                  <x-match.team-logo :team="['logo' => $team_logo->temporaryUrl()]" :size="56" :centered="false" alt="Pratinjau logo tim" />
                 @endif
                 <div class="min-w-0 flex-1">
                   <p class="truncate text-sm font-medium text-midnight">{{ $team_logo->getClientOriginalName() }}</p>
-                  <button type="button" wire:click="removeLogo" class="mt-1 text-xs font-semibold text-danger underline">Hapus pilihan logo</button>
+                  <button type="button" wire:click="removeLogo" @click="$el.form.querySelector('[data-logo-editor]').dispatchEvent(new Event('clear-logo'))" class="mt-1 text-xs font-semibold text-danger underline">Hapus pilihan logo</button>
                 </div>
               </div>
             @endif
