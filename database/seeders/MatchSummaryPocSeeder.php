@@ -12,8 +12,10 @@ class MatchSummaryPocSeeder extends Seeder
 {
     public function run(): void
     {
-        if (! app()->environment('testing') || DB::connection()->getDriverName() !== 'sqlite' || DB::connection()->getDatabaseName() !== ':memory:') {
-            throw new LogicException('POC seeder requires testing SQLite :memory:.');
+        $connection = DB::connection();
+        $database = [$connection->getDriverName(), $connection->getDatabaseName()];
+        if (! app()->environment('testing') || ! in_array($database, [['sqlite', ':memory:'], ['mysql', 'testing']], true)) {
+            throw new LogicException('POC seeder requires the testing environment and SQLite :memory: or MySQL testing.');
         }
 
         $match = MatchGame::factory()->create(['match_number' => '001']);

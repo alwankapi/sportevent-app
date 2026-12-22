@@ -76,7 +76,9 @@ class MatchSummarySchemaTest extends TestCase
         $this->assertTrue($match->summaries->sole()->is($summary));
         $this->assertTrue($summary->match->is($match));
         $this->assertTrue($summary->finalizedBy->is($actor));
-        $this->assertSame(['score' => ['home' => 2, 'away' => 1]], $summary->fresh()->snapshot);
+        $snapshot = $summary->fresh()->snapshot;
+        ksort($snapshot['score']);
+        $this->assertSame(['score' => ['away' => 1, 'home' => 2]], $snapshot);
         $this->assertSame(1, $summary->fresh()->version);
         $this->assertTrue($summary->fresh()->finalized_at->equalTo(now()));
         $this->assertTrue($event->voidedBy->is($actor));
@@ -124,8 +126,12 @@ class MatchSummarySchemaTest extends TestCase
 
     public function test_phase1_migration_round_trip_preserves_legacy_rows_and_columns(): void
     {
-        $this->assertSame('sqlite', DB::connection()->getDriverName());
-        $this->assertSame(':memory:', DB::connection()->getDatabaseName());
+        $this->assertTrue(app()->environment('testing'));
+        $connection = DB::connection();
+        $this->assertContains([$connection->getDriverName(), $connection->getDatabaseName()], [
+            ['sqlite', ':memory:'],
+            ['mysql', 'testing'],
+        ]);
         $migration = require database_path('migrations/2026_12_12_161314_add_match_summary_phase1_tables.php');
         $migration->down();
         $match = MatchGame::factory()->create(['match_number' => 'LEGACY', 'home_score' => 3, 'away_score' => 2]);
