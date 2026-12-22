@@ -28,7 +28,7 @@ class EventCompetitionCascadeTest extends TestCase
     {
         $event = Event::factory()->create(['status' => 'published']);
         $sport = Sport::factory()->create();
-        
+
         $comp1 = Competition::factory()->create(['event_id' => $event->id, 'sport_id' => $sport->id, 'status' => 'draft']);
         $comp2 = Competition::factory()->create(['event_id' => $event->id, 'sport_id' => $sport->id, 'status' => 'completed']);
         $comp3 = Competition::factory()->create(['event_id' => $event->id, 'sport_id' => $sport->id, 'status' => 'archived']);
@@ -46,7 +46,7 @@ class EventCompetitionCascadeTest extends TestCase
     {
         $event = Event::factory()->create(['status' => 'archived', 'status_before_archive' => 'published']);
         $sport = Sport::factory()->create();
-        
+
         $comp1 = Competition::factory()->create(['event_id' => $event->id, 'sport_id' => $sport->id, 'status' => 'archived', 'status_before_archive' => 'draft']);
         $comp2 = Competition::factory()->create(['event_id' => $event->id, 'sport_id' => $sport->id, 'status' => 'archived', 'status_before_archive' => 'completed']);
 
@@ -62,7 +62,7 @@ class EventCompetitionCascadeTest extends TestCase
     {
         $event = Event::factory()->create(['status' => 'archived']);
         $sport = Sport::factory()->create();
-        
+
         $comp = Competition::factory()->create(['event_id' => $event->id, 'sport_id' => $sport->id, 'status' => 'archived']);
 
         $this->delete(route('internal.archives.destroy', ['events', $event]), ['confirm_name' => $event->name])

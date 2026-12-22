@@ -32,6 +32,8 @@ jobs:
           cp .env.example .env
           php artisan key:generate
       - run: vendor/bin/pint --test
+      - name: Install PDF test tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
       - run: php artisan test --compact
 
   mysql:
@@ -81,6 +83,8 @@ jobs:
         run: |
           php artisan migrate --force
           php artisan migrate:rollback --force
+      - name: Install PDF test tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
       - run: php artisan test --compact
 
   docker:
