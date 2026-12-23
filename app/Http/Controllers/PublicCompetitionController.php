@@ -374,9 +374,11 @@ class PublicCompetitionController extends Controller
             'home' => $this->formatTeam($match->homeTeam, 'TBD'),
             'away' => $this->formatTeam($match->awayTeam, 'TBD'),
             'sport' => $match->competition->sport->name,
-            'time' => $match->starts_at ? $match->starts_at->timezone($tz)->format('H:i') : '—',
-            'score' => $match->is_result_confirmed
-                ? [(int) $match->home_score, (int) $match->away_score]
+            'time' => $match->starts_at?->timezone($tz)->format('H:i'),
+            'timezone' => $tz === 'Asia/Jakarta' ? 'WIB' : $tz,
+            'score' => ($match->is_result_confirmed || $match->status === 'live')
+                && $match->home_score !== null && $match->away_score !== null
+                ? [$match->home_score, $match->away_score]
                 : null,
             'penalty_score' => $match->is_result_confirmed && $match->hasPenaltyShootout()
                 ? [(int) $match->home_penalty_score, (int) $match->away_penalty_score]

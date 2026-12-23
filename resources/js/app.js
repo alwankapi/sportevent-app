@@ -17,19 +17,15 @@ const runCleanups = () => {
     cleanupCallbacks = [];
 };
 
-const initPasswordToggle = () => {
-    const toggle = document.querySelector('[data-password-toggle]');
-    if (!toggle || initialized.has(toggle)) {
+const initPasswordToggle = (toggle) => {
+    const password = document.getElementById(toggle.getAttribute('aria-controls'));
+    if (!password || initialized.has(toggle)) {
         return;
     }
 
     initialized.add(toggle);
     toggle.hidden = false;
     toggle.addEventListener('click', () => {
-        const password = document.getElementById('password');
-        if (!password) {
-            return;
-        }
         const visible = password.type === 'password';
         password.type = visible ? 'text' : 'password';
         toggle.setAttribute('aria-pressed', String(visible));
@@ -450,6 +446,7 @@ const initDspLineup = () => {
 
         const teamId = panel.dataset.dspPanel;
         const form = panel.querySelector('[data-dsp-form]');
+        if (!form) continue;
         const rows = Array.from(panel.querySelectorAll('[data-dsp-row]'));
         const searchInput = panel.querySelector('[data-dsp-search]');
         const filterButtons = Array.from(panel.querySelectorAll('[data-dsp-filter]'));
@@ -738,7 +735,7 @@ const initBrackets = () => {
 
 const bootstrapPage = () => {
     document.querySelector('[data-form-errors]')?.focus();
-    initPasswordToggle();
+    document.querySelectorAll('[data-password-toggle]').forEach(initPasswordToggle);
     initAdminNav();
     initLivePoll();
     initCarousel();

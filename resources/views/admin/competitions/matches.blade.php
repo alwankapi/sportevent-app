@@ -508,9 +508,9 @@
                   return this.doubleRr ? this.preliminarySingle * 2 : this.preliminarySingle;
                 },
                 get knockoutMatches() {
-                  if (! this.hasPreliminary) return Math.max(0, this.eligibleCount - 1);
-                  if (! this.includeKnockout || ! this.activeKoPlan || ! this.activeKoPlan.valid) return 0;
-                  return this.activeKoPlan.knockout_matches;
+                  const size = this.hasPreliminary ? (this.includeKnockout && this.activeKoPlan?.valid ? this.activeKoPlan.target_size : 0) : this.eligibleCount;
+                  const thirdPlace = @js($flowPlan['placement_stage'] !== null) && size >= 4;
+                  return Math.max(0, size - 1) + Number(thirdPlace);
                 },
                 get totalMatches() {
                   return this.prelimMatches + this.knockoutMatches;
@@ -952,7 +952,7 @@
                 <div>
                   <label for="ko-standings-quota-select" class="{{ $labelClass }}">Tim lolos per grup / klasemen {!! $requiredMark !!}</label>
                   <select id="ko-standings-quota-select" name="qualifiers_per_group" x-model.number="quota" class="{{ $fieldClass }}">
-                    @foreach([1, 2, 3, 4, 8, 16] as $qOption)
+                    @foreach(\App\Support\BracketEngine::QUALIFIER_CHOICES as $qOption)
                       <option value="{{ $qOption }}" x-show="currentStage && currentStage.quota_choices.includes({{ $qOption }})">{{ $qOption }} teratas</option>
                     @endforeach
                   </select>
@@ -997,7 +997,7 @@
                   selected: @js($isKnockoutManual ? collect(old('team_ids', []))->map(fn ($id) => (string) $id)->values() : []),
                   eligible: @js($eligibleTeamIds),
                   get count() { return this.selected.length },
-                  get valid() { return this.count >= 2 && (this.count & (this.count - 1)) === 0 }
+                  get valid() { return @js(\App\Support\BracketEngine::SUPPORTED_BRACKET_SIZES).includes(this.count) }
                 }"
                 @submit="busy = true">
             @csrf
@@ -1016,7 +1016,7 @@
 
             <div class="space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="{{ $labelClass }}">Tim peserta (2, 4, 8, atau 16 tim) {!! $requiredMark !!}</span>
+                <span class="{{ $labelClass }}">Tim peserta ({{ \App\Support\BracketEngine::sizeLabel() }} tim) {!! $requiredMark !!}</span>
                 <div class="flex gap-2">
                   <button type="button" class="inline-flex min-h-11 items-center rounded-full border border-line px-3.5 text-xs font-semibold text-midnight hover:bg-page" @click="selected = [...eligible]">Pilih semua</button>
                   <button type="button" class="inline-flex min-h-11 items-center rounded-full border border-line px-3.5 text-xs font-semibold text-midnight hover:bg-page" @click="selected = []">Kosongkan</button>
@@ -1036,7 +1036,7 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-page p-4 text-sm">
-              <p class="num font-semibold text-midnight">Terpilih <span x-text="count"></span> tim <span class="font-normal text-muted" x-show="! valid">(pilih 2, 4, 8, atau 16)</span></p>
+              <p class="num font-semibold text-midnight">Terpilih <span x-text="count"></span> tim <span class="font-normal text-muted" x-show="! valid">(pilih {{ \App\Support\BracketEngine::sizeLabel() }})</span></p>
               <x-ui.button variant="secondary" type="submit" class="min-h-11 px-5 text-sm" :disabled="$knockoutStages->isEmpty()" x-bind:disabled="busy || ! valid || {{ $knockoutStages->isEmpty() ? 'true' : 'false' }}">
                 <span x-text="busy ? 'Membangun bracket…' : 'Bangun bracket'">Bangun bracket</span>
               </x-ui.button>

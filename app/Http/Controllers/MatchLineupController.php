@@ -208,7 +208,8 @@ class MatchLineupController extends Controller
             ]);
         });
 
-        return back()->with('status', 'DSP berhasil disimpan sebagai snapshot.');
+        return back()->with('dsp_team_id', (int) $data['team_competition_id'])
+            ->with('status', 'DSP berhasil disimpan sebagai snapshot.');
     }
 
     public function export(Request $request, MatchGame $match, DspPdfExporter $exporter): View|Response

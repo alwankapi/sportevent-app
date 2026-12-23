@@ -31,10 +31,12 @@
           'visual' => $teamVisuals['away'] ?? ['name' => $match->awayTeam?->team?->name ?? 'Tim Tandang', 'initials' => 'TT', 'logo' => null],
       ],
   ];
+  $activeTeam = old('team_competition_id', session('dsp_team_id'));
+  $showAway = $match->awayTeam && (! $match->homeTeam || (string) $activeTeam === (string) $match->away_team_competition_id);
   $hasAnyAssignedTeam = (bool) ($match->homeTeam || $match->awayTeam);
 @endphp
 
-<div class="space-y-6">
+<div class="dsp-workspace space-y-4">
   {{-- Navigasi Kontekstual --}}
   <div class="flex flex-wrap items-center justify-between gap-3">
     <nav aria-label="Navigasi kembali" class="flex items-center gap-2">
@@ -63,9 +65,6 @@
   <div>
     <p class="label">{{ $match->competition->event->name }} · {{ $match->competition->name }} · {{ $match->competition->sport->name }}</p>
     <h1 id="dsp-page-title" class="display mt-1 text-balance text-4xl text-midnight sm:text-5xl">{{ $title }}</h1>
-    <p class="mt-2 max-w-3xl text-[15px] text-muted">
-      Tetapkan daftar susunan pemain (DSP) resmi untuk masing-masing tim. Setiap penyimpanan mencatat versi snapshot tersendiri tanpa mengubah data master maupun kompetisi lain.
-    </p>
   </div>
 
   {{-- Feedback Sukses & Validasi Error --}}
@@ -88,7 +87,7 @@
   @endif
 
   {{-- Panel Konteks Pertandingan & Ringkasan Kesiapan DSP --}}
-  <section class="on-dark rounded-[28px] bg-midnight p-5 text-white sm:p-7" aria-labelledby="match-overview-heading">
+  <section class="on-dark rounded-[28px] bg-midnight p-4 text-white sm:p-5" aria-labelledby="match-overview-heading">
     <h2 id="match-overview-heading" class="visually-hidden">Ringkasan pertandingan dan kesiapan DSP</h2>
 
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -117,7 +116,8 @@
       @endif
     </div>
 
-    <div class="mt-6 grid items-stretch gap-3 md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-5">
+    <fieldset id="dsp-teams" class="mt-4 grid min-w-0 scroll-mt-40 grid-cols-2 gap-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-4">
+      <legend class="visually-hidden">Pilih tim untuk melihat susunan pemain</legend>
       @foreach($teamSlots as $slotKey => $slot)
         @php
           $slotTeam = $slot['teamCompetition'];
@@ -129,44 +129,39 @@
         @endphp
 
         @if($slotKey === 'away')
-          <div class="flex items-center justify-center py-1 md:px-2">
+          <div class="col-span-2 row-start-2 flex items-center justify-center sm:col-span-1 sm:row-auto">
             @if($showLiveOrFinalScore)
               <p class="display num text-4xl text-white sm:text-5xl">{{ $match->home_score }} – {{ $match->away_score }}</p>
             @else
-              <span class="display rounded-full border border-white/15 bg-graphite px-4 py-2 text-2xl text-lime sm:text-3xl">VS</span>
+              <span class="display hidden text-2xl text-on-dark-muted sm:block">VS</span>
             @endif
           </div>
         @endif
 
         @if($slotTeam)
-          <a href="#team-dsp-{{ $slotTeamId }}" class="group flex items-center gap-3.5 rounded-[22px] border border-white/15 bg-graphite p-4 text-left transition-colors hover:border-lime">
-            <x-match.team-logo :team="$slot['visual']" :size="52" :centered="false" />
-            <div class="min-w-0 flex-1">
-              <p class="label">{{ $slot['roleLabel'] }}</p>
-              <p class="mt-0.5 break-words text-base font-semibold text-white group-hover:text-lime sm:text-lg">{{ $slotTeam->team->name }}</p>
-              <p class="num mt-1 text-xs text-on-dark-muted" data-dsp-header-summary="{{ $slotTeamId }}">
+          <label class="flex min-w-0 cursor-pointer items-center gap-2 rounded-2xl border border-white/20 bg-graphite p-3 hover:border-lime has-checked:border-lime has-checked:bg-graphite-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-white sm:gap-3">
+            <input type="radio" name="dsp_team" value="{{ $slotKey }}" aria-controls="team-dsp-{{ $slotTeamId }}"
+                   @checked($slotKey === 'away' ? $showAway : ! $showAway) class="size-4 shrink-0 accent-lime">
+            <x-match.team-logo :team="$slot['visual']" :size="40" :centered="false" class="hidden sm:flex" />
+            <span class="min-w-0">
+              <span class="label block">{{ $slot['roleLabel'] }}</span>
+              <span class="block wrap-anywhere font-semibold text-white">{{ $slotTeam->team->name }}</span>
+              <span class="num block text-xs text-on-dark-muted" data-dsp-header-summary="{{ $slotTeamId }}">
                 @if($slotLineup)
                   Versi {{ $slotLineup->version }} · {{ $slotSavedCount }} pemain ({{ $slotStarterCount }} inti · {{ $slotBenchCount }} cadangan)
                 @else
-                  Belum ada snapshot DSP
+                  Belum ada DSP
                 @endif
-              </p>
-            </div>
-          </a>
+              </span>
+            </span>
+          </label>
         @else
-          <div class="flex items-center gap-3.5 rounded-[22px] border border-white/10 bg-graphite/60 p-4">
-            <x-match.team-logo :team="$slot['visual']" :size="52" :centered="false" />
-            <div class="min-w-0 flex-1">
-              <p class="label">{{ $slot['roleLabel'] }}</p>
-              <p class="mt-0.5 text-base font-semibold text-on-dark-muted">Belum ditetapkan</p>
-              <p class="mt-1 text-xs text-on-dark-muted">Menunggu penentuan peserta slot ini</p>
-            </div>
-          </div>
+          <p class="self-center p-2 text-sm text-on-dark-muted">{{ $slot['roleLabel'] }} belum ditetapkan</p>
         @endif
       @endforeach
-    </div>
+    </fieldset>
 
-    <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4 text-xs text-on-dark-muted">
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-3 text-xs text-on-dark-muted">
       <div class="flex flex-wrap items-center gap-4">
         <span class="num inline-flex items-center gap-1.5">
           <x-ui.icon name="calendar" class="size-4 text-lime" />
@@ -191,25 +186,13 @@
       text="Susunan pemain (DSP) baru dapat diatur setelah tim kandang atau tim tandang masuk ke slot pertandingan ini."
     />
   @else
-    <div class="grid items-start gap-6 xl:grid-cols-2">
-      @foreach($teamSlots as $slot)
+    <div>
+      @foreach($teamSlots as $slotKey => $slot)
         @php
           $teamId = $slot['teamId'];
           $teamCompetition = $slot['teamCompetition'];
         @endphp
-
-        @if(! $teamCompetition)
-          <section class="rounded-card border border-line bg-white p-6" aria-label="{{ $slot['roleLabel'] }} belum ditetapkan">
-            <p class="label">{{ $slot['roleLabel'] }}</p>
-            <div class="mt-4">
-              <x-ui.empty-state
-                class="border border-line-subtle bg-page p-8"
-                title="{{ $slot['roleLabel'] }} belum ditetapkan"
-                text="Slot tim ini masih menunggu hasil babak sebelumnya atau penempatan jadwal."
-              />
-            </div>
-          </section>
-        @else
+        @if($teamCompetition)
           @php
             $lineup = $lineups->firstWhere('team_competition_id', $teamId);
             $restoreInput = (string) old('team_competition_id') === (string) $teamId;
@@ -248,9 +231,10 @@
 
           <section
             id="team-dsp-{{ $teamId }}"
+            data-side="{{ $slotKey }}"
             data-dsp-panel="{{ $teamId }}"
             data-next-version="{{ $nextVersion }}"
-            class="rounded-card border border-line bg-white p-5 sm:p-6"
+            class="rounded-card border border-line bg-white p-3 sm:p-5"
             aria-labelledby="lineup-{{ $teamId }}"
           >
             {{-- Header Kartu Tim --}}
@@ -288,47 +272,49 @@
 
             {{-- Tombol Ekspor Dokumen Resmi --}}
             @if($canExportPdf ?? false)
-              <div class="mt-4 flex flex-wrap gap-2 border-t border-line-subtle pt-4">
-                <x-ui.button
-                  variant="secondary"
-                  href="{{ route('internal.competitions.matches.lineup.export', [$match, 'team_competition_id' => $teamId]) }}"
-                  target="_blank"
-                  rel="noopener"
-                  aria-label="Unduh PDF DSP {{ $teamCompetition->team->name }}"
-                  class="min-h-11 px-4 text-xs sm:text-sm"
-                >
+              @php
+                $pdfUrl = route('internal.competitions.matches.lineup.export', [$match, 'team_competition_id' => $teamId]);
+              @endphp
+              <div x-data="{ preview: false }" class="mt-4 border-t border-line-subtle pt-4">
+                <x-ui.button variant="secondary" :href="$pdfUrl" aria-haspopup="dialog"
+                             aria-label="PDF DSP {{ $teamCompetition->team->name }}"
+                             x-on:click.prevent="$refs.pdfDialog.showModal(); preview = true">
                   <x-ui.icon name="file-text" />
-                  <span>Unduh PDF DSP</span>
+                  <span>PDF DSP</span>
                 </x-ui.button>
-                <x-ui.button
-                  variant="secondary"
-                  href="{{ route('internal.competitions.matches.lineup.export', [$match, 'team_competition_id' => $teamId, 'format' => 'print']) }}"
-                  target="_blank"
-                  rel="noopener"
-                  aria-label="Cetak DSP {{ $teamCompetition->team->name }}"
-                  class="min-h-11 px-4 text-xs sm:text-sm"
-                >
-                  <x-ui.icon name="printer" />
-                  <span>Versi Cetak</span>
-                </x-ui.button>
+                <dialog x-ref="pdfDialog" aria-labelledby="pdf-title-{{ $teamId }}" closedby="any"
+                        x-on:close="preview = false"
+                        class="m-auto max-h-[95dvh] w-full max-w-5xl overscroll-contain rounded-card border border-line bg-white p-0 text-midnight backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-midnight/70">
+                  <div class="flex flex-wrap items-center gap-3 border-b border-line p-4">
+                    <h2 id="pdf-title-{{ $teamId }}" class="mr-auto text-lg font-semibold wrap-anywhere">PDF DSP · {{ $teamCompetition->team->name }}</h2>
+                    <x-ui.button :href="$pdfUrl" download>Unduh PDF</x-ui.button>
+                    <x-ui.button variant="secondary" autofocus x-on:click="$refs.pdfDialog.close()">Tutup</x-ui.button>
+                  </div>
+                  <template x-if="preview">
+                    <object data="{{ $pdfUrl }}" type="application/pdf" aria-label="Pratinjau DSP {{ $teamCompetition->team->name }}"
+                            class="block h-[75dvh] w-full bg-page">
+                      <p class="p-6 text-center text-sm">Pratinjau tidak tersedia. <a href="{{ $pdfUrl }}" target="_blank" rel="noopener" class="underline">Buka PDF di tab baru</a></p>
+                    </object>
+                  </template>
+                </dialog>
               </div>
             @endif
 
             {{-- Ringkasan Metrik Susunan Pemain --}}
-            <div class="mt-4 grid grid-cols-2 gap-2.5 rounded-[22px] bg-page p-3 sm:grid-cols-4">
-              <div class="rounded-xl bg-white p-2.5">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-muted">Eligible</p>
+            <div class="mt-3 grid grid-cols-2 gap-2 rounded-2xl bg-page p-2 sm:grid-cols-4">
+              <div class="flex flex-wrap items-center justify-between gap-1 px-2">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-muted">Pemain aktif</p>
                 <p class="display num mt-1 text-2xl text-midnight">{{ $rosters->count() }}</p>
               </div>
-              <div class="rounded-xl bg-white p-2.5">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-muted">Masuk DSP</p>
+              <div class="flex flex-wrap items-center justify-between gap-1 px-2">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-muted">Dipilih</p>
                 <p class="display num mt-1 text-2xl text-midnight" data-dsp-count="selected">{{ $initialSelectedCount }}</p>
               </div>
-              <div class="rounded-xl bg-white p-2.5">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-muted">Pemain Inti</p>
+              <div class="flex flex-wrap items-center justify-between gap-1 px-2">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-muted">Inti</p>
                 <p class="display num mt-1 text-2xl text-midnight" data-dsp-count="starter">{{ $initialStarterCount }}</p>
               </div>
-              <div class="rounded-xl bg-white p-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-1 px-2">
                 <p class="text-[11px] font-semibold uppercase tracking-wider text-muted">Cadangan</p>
                 <p class="display num mt-1 text-2xl text-midnight" data-dsp-count="bench">{{ $initialBenchCount }}</p>
               </div>
@@ -433,7 +419,7 @@
                 </div>
               @else
                 {{-- Pencarian & Filter Cepat Daftar Pemain --}}
-                <search aria-label="Filter daftar pemain {{ $teamCompetition->team->name }}" class="mt-5 space-y-2.5">
+                <search aria-label="Filter daftar pemain {{ $teamCompetition->team->name }}" class="mt-4 grid items-center gap-2 md:grid-cols-[1fr_auto]">
                   <div class="relative">
                     <label for="dsp-search-{{ $teamId }}" class="visually-hidden">Cari pemain di {{ $teamCompetition->team->name }}</label>
                     <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted">
@@ -545,7 +531,7 @@
                         data-dsp-row
                         data-search-text="{{ mb_strtolower($jerseyDisplay.' '.$nameDisplay.' '.$roster->position) }}"
                         @class([
-                          'dsp-player-row rounded-2xl border p-3.5 sm:p-4',
+                          'dsp-player-row min-w-0 scroll-my-36 rounded-2xl border p-3 xl:grid xl:grid-cols-[1fr_17rem] xl:items-center xl:gap-4',
                           'is-selected' => $isSelectedChecked,
                           'is-starter' => $isSelectedChecked && $isStarterChecked,
                           'is-bench' => $isSelectedChecked && ! $isStarterChecked,
@@ -554,7 +540,7 @@
                         <legend class="visually-hidden">{{ $jerseyDisplay }} · {{ $nameDisplay }}</legend>
                         <input type="hidden" name="players[{{ $loop->index }}][competition_roster_id]" value="{{ $roster->id }}">
 
-                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                           {{-- Identitas Pemain --}}
                           <div class="flex min-w-0 items-center gap-3">
                             <span class="dsp-jersey num flex size-10 shrink-0 items-center justify-center rounded-xl border text-sm font-bold" aria-hidden="true">
@@ -577,29 +563,29 @@
                           </div>
 
                           {{-- Kontrol Pilihan DSP, Pemain Inti, & Kapten --}}
-                          <div class="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center">
-                            <label for="dsp-select-{{ $teamId }}-{{ $loop->index }}" class="dsp-pill-select inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold select-none">
+                          <div class="grid grid-cols-3 gap-1 sm:flex sm:shrink-0 sm:items-center">
+                            <label for="dsp-select-{{ $teamId }}-{{ $loop->index }}" class="dsp-pill-select inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-2 py-2 text-xs font-semibold select-none">
                               <input id="dsp-select-{{ $teamId }}-{{ $loop->index }}" type="checkbox" name="players[{{ $loop->index }}][selected]" value="1" @checked($isSelectedChecked) data-lineup-select class="dsp-checkbox size-4">
-                              <span>Masuk DSP</span>
+                              <span>Pilih</span>
                             </label>
 
-                            <label for="dsp-starter-{{ $teamId }}-{{ $loop->index }}" class="dsp-pill-starter inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold select-none">
+                            <label for="dsp-starter-{{ $teamId }}-{{ $loop->index }}" class="dsp-pill-starter inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-2 py-2 text-xs font-semibold select-none">
                               <input id="dsp-starter-{{ $teamId }}-{{ $loop->index }}" type="checkbox" name="players[{{ $loop->index }}][is_starter]" value="1" @checked($isStarterChecked) data-lineup-starter class="dsp-checkbox size-4">
-                              <span>Pemain inti</span>
+                              <span>Inti</span>
                             </label>
 
-                            <label for="dsp-captain-{{ $teamId }}-{{ $loop->index }}" class="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 text-xs font-semibold text-midnight select-none sm:col-span-1">
+                            <label for="dsp-captain-{{ $teamId }}-{{ $loop->index }}" class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-line bg-white px-2 py-2 text-xs font-semibold text-midnight select-none">
                               <input id="dsp-captain-{{ $teamId }}-{{ $loop->index }}" type="checkbox" name="players[{{ $loop->index }}][is_captain]" value="1" @checked($isCaptainChecked) class="dsp-checkbox size-4">
-                              <span>Kapten (C)</span>
+                              <span>Kapten</span>
                             </label>
                           </div>
                         </div>
 
                         {{-- Detail Peran Pertandingan & Nomor Urut --}}
-                        <div class="mt-3 grid gap-2.5 border-t border-line-subtle pt-3 sm:grid-cols-[1fr_8.5rem]">
+                        <div class="mt-2 grid grid-cols-[minmax(0,1fr)_6rem] gap-2 xl:mt-0">
                           <div>
                             <label for="dsp-role-{{ $teamId }}-{{ $loop->index }}" class="block text-xs font-semibold text-muted">
-                              Posisi / peran pertandingan
+                              Posisi pertandingan
                             </label>
                             <input
                               id="dsp-role-{{ $teamId }}-{{ $loop->index }}"
@@ -615,7 +601,7 @@
 
                           <div>
                             <label for="dsp-seq-{{ $teamId }}-{{ $loop->index }}" class="block text-xs font-semibold text-muted">
-                              Urutan tampil
+                              Urutan
                             </label>
                             <input
                               id="dsp-seq-{{ $teamId }}-{{ $loop->index }}"
@@ -636,8 +622,8 @@
                   </div>
 
                   {{-- Footer Simpan DSP Tim --}}
-                  <div class="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-                    <p class="num text-xs {{ $initialSelectedCount === 0 ? 'font-semibold text-danger' : 'text-muted' }}" data-dsp-footer-hint>
+                  <div class="sticky bottom-0 z-10 grid grid-cols-[auto_1fr] items-center sm:flex sm:justify-between gap-2 border-t border-line bg-white py-3">
+                    <p class="num col-span-full min-w-0 flex-1 text-xs {{ $initialSelectedCount === 0 ? 'font-semibold text-danger' : 'text-muted' }}" data-dsp-footer-hint>
                       @if($initialSelectedCount === 0)
                         Pilih minimal 1 pemain sebelum menyimpan DSP.
                       @else
@@ -645,7 +631,10 @@
                       @endif
                     </p>
 
-                    <x-ui.button type="submit" data-dsp-submit class="w-full sm:w-auto">
+                    @if($match->homeTeam && $match->awayTeam)
+                      <x-ui.button variant="secondary" href="#dsp-teams">Pilih tim</x-ui.button>
+                    @endif
+                    <x-ui.button type="submit" data-dsp-submit>
                       <span data-dsp-submit-label>Simpan DSP tim</span>
                     </x-ui.button>
                   </div>

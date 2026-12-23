@@ -191,8 +191,10 @@ class DspPdfAndScheduleTest extends TestCase
         $this->actingAs($operator)
             ->get(route('internal.competitions.matches.lineup', $match))
             ->assertOk()
-            ->assertSee('Unduh PDF DSP')
-            ->assertSee('team_competition_id', false);
+            ->assertSee('aria-haspopup="dialog"', false)
+            ->assertSee('data="'.e($exportUrl).'" type="application/pdf"', false)
+            ->assertSee('Unduh PDF')
+            ->assertDontSee('Versi Cetak');
 
         $pdfResponse = $this->get($exportUrl);
         $pdfResponse->assertOk()

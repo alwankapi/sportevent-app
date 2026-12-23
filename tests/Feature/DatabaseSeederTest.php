@@ -5,10 +5,13 @@ namespace Tests\Feature;
 use App\Models\Competition;
 use App\Models\Event;
 use App\Models\MatchGame;
+use App\Models\Player;
 use App\Models\Sport;
+use App\Models\Team;
 use App\Models\User;
 use Database\Seeders\CoreMasterSeeder;
 use Database\Seeders\DemoPublicSeeder;
+use Database\Seeders\PurwabaktiCupIIRosterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -41,6 +44,38 @@ class DatabaseSeederTest extends TestCase
             $this->assertCount(22, $team->rosters);
             $this->assertCount(11, $team->rosters->where('is_starter', true));
             $this->assertCount(11, $team->rosters->where('is_starter', false));
+            $this->assertTrue($team->rosters->where('is_captain', true)->sole()->is_starter);
+        }
+    }
+
+    public function test_cup_reuses_demo_squads_and_preserves_manual_captain_on_reseed(): void
+    {
+        $this->seed([CoreMasterSeeder::class, DemoPublicSeeder::class]);
+        $demo = Competition::where('slug', 'demo-liga-sepak-bola')->sole();
+        $cup = Competition::factory()->create(['slug' => 'purwabakti-cup-ii-2026']);
+        $sources = $demo->teamCompetitions()->orderBy('team_id')->get();
+        foreach ($sources->take(26) as $source) {
+            $cup->teamCompetitions()->create(['team_id' => $source->team_id]);
+        }
+        foreach (Team::factory()->count(6)->create() as $team) {
+            $cup->teamCompetitions()->create(['team_id' => $team->id]);
+        }
+        $manual = $cup->teamCompetitions()->first()->rosters()->create([
+            'competition_id' => $cup->id, 'player_id' => Player::factory()->create()->id,
+            'jersey_number' => '10', 'position' => 'Penyerang', 'is_captain' => true, 'status' => 'active',
+        ]);
+
+        $this->seed(PurwabaktiCupIIRosterSeeder::class);
+        $this->seed(PurwabaktiCupIIRosterSeeder::class);
+
+        $this->assertDatabaseCount('players', 705);
+        $this->assertSame(704, $cup->rosters()->distinct()->count('player_id'));
+        $this->assertDatabaseHas('competition_rosters', $manual->getAttributes());
+        $this->assertSame($sources->first()->rosters()->where('jersey_number', '1')->value('player_id'),
+            $manual->teamCompetition->rosters()->where('jersey_number', '1')->value('player_id'));
+        foreach ($cup->teamCompetitions()->with('rosters')->get() as $team) {
+            $this->assertCount(22, $team->rosters);
+            $this->assertCount(11, $team->rosters->where('is_starter', true));
             $this->assertTrue($team->rosters->where('is_captain', true)->sole()->is_starter);
         }
     }

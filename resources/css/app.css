@@ -212,6 +212,11 @@
         color: var(--color-white);
     }
 
+    .dsp-workspace:has([name="dsp_team"][value="home"]:checked) [data-side="away"],
+    .dsp-workspace:has([name="dsp_team"][value="away"]:checked) [data-side="home"] {
+        display: none;
+    }
+
     .dsp-player-row {
         --dsp-row-border: var(--color-line);
         --dsp-row-bg: var(--color-white);

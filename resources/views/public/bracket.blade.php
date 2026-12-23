@@ -12,6 +12,11 @@
     <h1 class="display mt-1 text-4xl sm:text-5xl text-midnight">Bracket</h1>
     <p class="mt-2 max-w-2xl text-[15px] text-muted">Ikuti jalur eliminasi dari babak gugur hingga Final dan Perebutan Juara 3 secara berurutan.</p>
   </div>
+  @if($brackets->isNotEmpty())
+    <x-ui.button onclick="window.print()" class="shrink-0 self-start sm:self-end">
+      <x-ui.icon name="printer" /> Cetak Bracket
+    </x-ui.button>
+  @endif
   @if($brackets->count() > 1)
     <nav aria-label="Daftar babak gugur" class="flex flex-wrap gap-2">
       @foreach($brackets as $bracket)
@@ -34,6 +39,7 @@
 @elseif($brackets->isEmpty())
   <x-ui.empty-state title="Belum ada bracket" text="Bagan akan tampil setelah panitia menyusun babak gugur untuk kompetisi ini." />
 @else
+  @include('public.bracket-print')
   <div class="space-y-8">
     @foreach($brackets as $bracket)
       @php

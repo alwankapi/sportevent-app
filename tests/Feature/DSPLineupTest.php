@@ -111,6 +111,8 @@ class DSPLineupTest extends TestCase
             ->assertSee($data['away']->team->name)
             ->assertSee('10 · Nama Snapshot')
             ->assertSee('7 · Pemain Tamu')
+            ->assertSee('value="home" aria-controls="team-dsp-'.$data['home']->id.'"', false)
+            ->assertSee('value="away" aria-controls="team-dsp-'.$data['away']->id.'"', false)
             ->assertSee('value="Gelandang"', false)
             ->assertSee('value="Penyerang"', false)
             ->assertSee('Pilih semua');
@@ -178,6 +180,7 @@ class DSPLineupTest extends TestCase
                 ]],
             ])
             ->assertRedirect()
+            ->assertSessionHas('dsp_team_id', $data['home']->id)
             ->assertSessionHasNoErrors();
 
         $lineup = MatchLineup::where('match_id', $data['match']->id)

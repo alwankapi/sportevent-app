@@ -17,7 +17,14 @@ class BracketEngine
     /**
      * @var array<int, int>
      */
-    private const SUPPORTED_BRACKET_SIZES = [2, 4, 8, 16];
+    public const SUPPORTED_BRACKET_SIZES = [2, 4, 8, 16, 32, 64, 128];
+
+    public const QUALIFIER_CHOICES = [1, 3, ...self::SUPPORTED_BRACKET_SIZES];
+
+    public static function sizeLabel(): string
+    {
+        return implode(', ', array_slice(self::SUPPORTED_BRACKET_SIZES, 0, -1)).', atau '.max(self::SUPPORTED_BRACKET_SIZES);
+    }
 
     public function __construct(private readonly StandingEngine $standingEngine) {}
 
@@ -30,8 +37,8 @@ class BracketEngine
         $teamIds = array_values(array_unique(array_map('intval', $teamIds)));
         $count = count($teamIds);
 
-        if ($count < 2 || ($count & ($count - 1)) !== 0) {
-            throw ValidationException::withMessages(['teams' => 'Bracket single elimination membutuhkan 2, 4, 8, 16, atau jumlah tim berbasis pangkat dua.']);
+        if (! in_array($count, self::SUPPORTED_BRACKET_SIZES, true)) {
+            throw ValidationException::withMessages(['teams' => 'Bracket single elimination membutuhkan '.self::sizeLabel().' tim.']);
         }
 
         $validTeamIds = TeamCompetition::where('competition_id', $competition->id)
@@ -188,7 +195,7 @@ class BracketEngine
         foreach ($sourceStages as $stage) {
             $context = $this->loadSourceStageContext($competition, $stage, $activeRule);
             $hasMultiGroups = $context['has_multi_groups'];
-            $quotaChoices = $hasMultiGroups ? [1, 2, 3, 4] : [2, 4, 8, 16];
+            $quotaChoices = $hasMultiGroups ? [1, 2, 3, 4] : self::SUPPORTED_BRACKET_SIZES;
             $pairingModes = $hasMultiGroups ? ['cross_group', 'overall_seed'] : ['overall_seed'];
 
             $plans = [];
@@ -964,7 +971,7 @@ class BracketEngine
         if (! $hasMultiGroups) {
             if (! in_array($directCount, self::SUPPORTED_BRACKET_SIZES, true)) {
                 return $this->invalidPlan(
-                    'Untuk tahap satu klasemen, pilih 2, 4, 8, atau 16 tim teratas.',
+                    'Untuk tahap satu klasemen, pilih '.self::sizeLabel().' tim teratas.',
                     $directCount,
                     0,
                     null,
@@ -980,7 +987,7 @@ class BracketEngine
             $nextPower = $this->nextSupportedBracketSize($directCount);
             if ($nextPower === null) {
                 return $this->invalidPlan(
-                    'Total tim lolos ('.$directCount.' tim) melebihi batas maksimal 16 tim bracket.',
+                    'Total tim lolos ('.$directCount.' tim) melebihi batas maksimal '.max(self::SUPPORTED_BRACKET_SIZES).' tim bracket.',
                     $directCount,
                     0,
                     null,
@@ -1372,7 +1379,7 @@ class BracketEngine
      */
     private function pickDefaultQuota(array $quotaChoices, array $plans, bool $hasMultiGroups): array
     {
-        $preferredOrder = $hasMultiGroups ? [2, 1, 4, 3] : [4, 2, 8, 16];
+        $preferredOrder = $hasMultiGroups ? [2, 1, 4, 3] : [4, 2, ...array_slice($quotaChoices, 2)];
         $mode = $hasMultiGroups ? 'cross_group' : 'overall_seed';
 
         foreach ($preferredOrder as $quota) {
@@ -1418,18 +1425,22 @@ class BracketEngine
     /**
      * @return array<int, int>
      */
-    private function standardSeedPositions(int $count): array
+    public function standardSeedPositions(int $count): array
     {
-        return match ($count) {
-            2 => [1, 2],
-            4 => [1, 4, 2, 3],
-            8 => [1, 8, 4, 5, 2, 7, 3, 6],
-            16 => [1, 16, 8, 9, 4, 13, 5, 12, 2, 15, 7, 10, 3, 14, 6, 11],
-            default => range(1, $count),
-        };
+        $positions = [1, 2];
+        for ($size = 4; $size <= $count; $size *= 2) {
+            $expanded = [];
+            foreach ($positions as $seed) {
+                $expanded[] = $seed;
+                $expanded[] = $size + 1 - $seed;
+            }
+            $positions = $expanded;
+        }
+
+        return $positions;
     }
 
-    private function roundName(int $roundCount, int $round): string
+    public function roundName(int $roundCount, int $round): string
     {
         $remaining = $roundCount - $round + 1;
 
@@ -1437,7 +1448,7 @@ class BracketEngine
             1 => 'Final',
             2 => 'Semi Final',
             3 => 'Quarter Final',
-            default => 'Babak '.$remaining,
+            default => (2 ** $remaining).' Besar',
         };
     }
 }

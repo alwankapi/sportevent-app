@@ -708,7 +708,7 @@ class MatchScheduleController extends Controller
                     ->where('competition_id', $competition->id)
                     ->whereNot('stage_type', 'knockout'),
             ],
-            'qualifiers_per_group' => ['required', 'integer', Rule::in([1, 2, 3, 4, 8, 16])],
+            'qualifiers_per_group' => ['required', 'integer', Rule::in(BracketEngine::QUALIFIER_CHOICES)],
             'allow_wildcards' => ['nullable', 'boolean'],
             'pairing_mode' => ['required', 'string', Rule::in(['cross_group', 'overall_seed'])],
             'starts_at' => ['nullable', 'date'],
@@ -866,7 +866,7 @@ class MatchScheduleController extends Controller
             'competition_venue_id' => ['nullable', 'integer', Rule::exists('competition_venues', 'id')->where('competition_id', $competition->id)],
             'double_round_robin' => ['nullable', 'boolean'],
             'include_knockout' => ['nullable', 'boolean'],
-            'qualifiers_per_group' => ['nullable', 'integer', Rule::in([1, 2, 3, 4, 8, 16])],
+            'qualifiers_per_group' => ['nullable', 'integer', Rule::in(BracketEngine::QUALIFIER_CHOICES)],
             'allow_wildcards' => ['nullable', 'boolean'],
             'pairing_mode' => ['nullable', 'string', Rule::in(['cross_group', 'overall_seed'])],
         ]);

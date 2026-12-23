@@ -139,14 +139,19 @@ class PublicHomeController extends Controller
 
         return [
             'url' => route('public.matches.show', $match),
+            'event' => $match->competition->event->name,
+            'competition' => $match->competition->name,
+            'sport' => $match->competition->sport->name,
+            'status' => $match->status,
             'home' => $this->formatTeam($match->homeTeam, 'TBA'),
             'away' => $this->formatTeam($match->awayTeam, 'TBA'),
             'date' => $match->starts_at
                 ? $match->starts_at->timezone($tz)->locale('id')->translatedFormat('d M Y')
                 : 'Jadwal menyusul',
             'time' => $match->starts_at
-                ? $match->starts_at->timezone($tz)->format('H:i').' WIB'
-                : 'Waktu menyusul',
+                ? $match->starts_at->timezone($tz)->format('H:i')
+                : null,
+            'timezone' => $tz === 'Asia/Jakarta' ? 'WIB' : $tz,
         ];
     }
 

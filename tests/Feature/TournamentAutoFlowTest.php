@@ -20,6 +20,7 @@ use App\Models\Venue;
 use App\Support\SportEngine;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class TournamentAutoFlowTest extends TestCase
@@ -30,6 +31,50 @@ class TournamentAutoFlowTest extends TestCase
     {
         parent::setUp();
         $this->seed(RolePermissionSeeder::class);
+    }
+
+    #[TestWith([32])]
+    #[TestWith([64])]
+    #[TestWith([128])]
+    public function test_direct_knockout_builds_seeded_rounds_and_advances_winners(int $size): void
+    {
+        [$competition, $admin, [$groupStage], $ruleSet, $venue] = $this->createMultiStageCompetition();
+        $groupStage->update(['stage_type' => 'knockout']);
+        $teams = $competition->teamCompetitions()->orderBy('id')->get();
+        foreach ($teams as $index => $team) {
+            $team->update(['seed_number' => $index + 1]);
+        }
+        for ($seed = 7; $seed <= $size; $seed++) {
+            $teams->push($competition->teamCompetitions()->create([
+                'team_id' => Team::factory()->create()->id, 'seed_number' => $seed,
+            ]));
+        }
+
+        $this->actingAs($admin)->post(route('internal.competitions.matches.auto-flow.store', $competition), [
+            'starts_at' => '2027-08-01T09:00', 'match_duration_minutes' => 90, 'interval_minutes' => 120,
+            'rule_set_id' => $ruleSet->id, 'competition_venue_id' => $venue->id,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $matches = MatchGame::where('competition_id', $competition->id)->orderBy('id')->get();
+        $this->assertCount($size - 1, $matches);
+        $first = $matches->where('bracket_round', 1);
+        $this->assertCount(intdiv($size, 2), $first);
+        $this->assertSame($size.' Besar', $first->first()->round_name);
+        $this->assertSame('Final', $matches->last()->round_name);
+        $this->assertEqualsCanonicalizing($teams->modelKeys(), $first->pluck('home_team_competition_id')->merge($first->pluck('away_team_competition_id'))->all());
+        $this->assertSame($teams->first()->id, $first->first()->home_team_competition_id);
+        $this->assertSame($teams->last()->id, $first->first()->away_team_competition_id);
+        app(SportEngine::class)->finalize($first->first(), 0, 1, $admin->id);
+        $this->assertSame($teams->last()->id, $matches->firstWhere('bracket_round', 2)->refresh()->home_team_competition_id);
+
+        $competition->update(['status' => 'ongoing']);
+        $html = $this->get(route('public.bracket', ['event' => $competition->event_id, 'competition' => $competition->id]))
+            ->assertOk()->assertSee('onclick="window.print()"', false)->assertSee('Cetak Bracket')->getContent();
+        $this->assertStringContainsString('Zona waktu: WIB', $html);
+        $this->assertStringContainsString('Dicetak <time data-zone="Asia/Jakarta"', $html);
+        $this->assertStringContainsString('1 Agt 2027<br>09.00</time>', $html);
+        $this->assertSame($size - 1, substr_count($html, 'class="print-game"'));
+        $this->assertSame([32 => 1, 64 => 3, 128 => 5][$size], substr_count($html, 'class="print-tree"'));
     }
 
     public function test_one_click_auto_flow_progresses_from_group_stage_through_semifinal_to_final_champion(): void

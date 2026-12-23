@@ -52,7 +52,10 @@ class PublicCompetitionFilterTest extends TestCase
         $this->getJson(route('public.live.poll', $params))->assertOk()
             ->assertJsonCount(1, 'matches')->assertJsonPath('matches.0.id', $first->id);
         $live = Livewire::test(LiveMatches::class, ['eventId' => $event->id, 'competitionId' => $first->competition_id]);
+        $first->update(['home_score' => 3, 'away_score' => 0]);
+        $this->get(route('public.pertandingan', $params))->assertOk()->assertSeeText('3 – 0');
         $first->update(['status' => 'finished']);
+        $this->get(route('public.pertandingan', $params))->assertOk()->assertSeeText('Skor belum tersedia')->assertDontSeeText('3 – 0');
         $live->call('$refresh')->assertSee('Tidak ada pertandingan live')->assertDontSee($sibling)->assertDontSee($outside);
     }
 
@@ -86,6 +89,7 @@ class PublicCompetitionFilterTest extends TestCase
         $draft = Event::factory()->create();
         Competition::factory()->for($draft)->create(['status' => 'ongoing']);
         $this->get(route('public.bracket'))->assertOk()->assertSee(route('public.pertandingan', $params))
+            ->assertDontSee('Cetak Bracket')
             ->assertSee('tanpa fase gugur')->assertDontSee($hidden->name)->assertDontSee($draft->name);
         $only->update(['format' => 'knockout']);
         $this->get(route('public.klasemen'))->assertOk()->assertSee('tanpa fase grup atau liga');

@@ -63,7 +63,7 @@
       <section>
         <h2 data-reveal class="display mb-6 text-5xl">Jadwal mendatang</h2>
         @if (count($upcoming))
-          <div data-stagger class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div data-stagger class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             @foreach ($upcoming as $match)<x-match.fixture-card :match="$match" />@endforeach
           </div>
         @else

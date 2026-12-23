@@ -15,11 +15,6 @@ use Illuminate\Validation\ValidationException;
 
 class TournamentFlowEngine
 {
-    /**
-     * @var array<int, int>
-     */
-    private const SUPPORTED_BRACKET_SIZES = [2, 4, 8, 16];
-
     public function __construct(
         private readonly RoundRobinScheduler $roundRobinScheduler,
         private readonly BracketEngine $bracketEngine,
@@ -112,7 +107,7 @@ class TournamentFlowEngine
                 if ($underfilled !== null) {
                     $blockingReason = $underfilled['name'].' membutuhkan minimal 2 tim sebelum jadwal otomatis bisa dibuat.';
                 } else {
-                    $quotaChoices = $hasMultiGroups ? [1, 2, 3, 4] : [2, 4, 8, 16];
+                    $quotaChoices = $hasMultiGroups ? [1, 2, 3, 4] : BracketEngine::SUPPORTED_BRACKET_SIZES;
                     $knockoutPlans = $this->buildKnockoutPlans($groups->count(), $minGroupTeams, $totalGroupTeams, $hasMultiGroups, $quotaChoices);
                     [$defaultQuota, $defaultWildcards] = $this->pickBestKnockoutPlan($quotaChoices, $knockoutPlans, $hasMultiGroups);
                     $defaultPairingMode = $hasMultiGroups ? 'cross_group' : 'overall_seed';
@@ -125,7 +120,7 @@ class TournamentFlowEngine
                     $blockingReason = 'Minimal 2 tim aktif/disetujui dibutuhkan untuk membuat jadwal otomatis.';
                 } else {
                     $preliminaryMatchCount = intdiv($teamCount * ($teamCount - 1), 2);
-                    $quotaChoices = [2, 4, 8, 16];
+                    $quotaChoices = BracketEngine::SUPPORTED_BRACKET_SIZES;
                     $knockoutPlans = $this->buildKnockoutPlans(1, $teamCount, $teamCount, false, $quotaChoices);
                     [$defaultQuota, $defaultWildcards] = $this->pickBestKnockoutPlan($quotaChoices, $knockoutPlans, false);
                     $defaultPairingMode = 'overall_seed';
@@ -135,8 +130,8 @@ class TournamentFlowEngine
             $flowType = 'knockout_only';
             $teamCount = $eligibleTeams->count();
 
-            if (! in_array($teamCount, self::SUPPORTED_BRACKET_SIZES, true)) {
-                $blockingReason = 'Kompetisi sistem gugur langsung membutuhkan 2, 4, 8, atau 16 tim aktif/disetujui (saat ini '.$teamCount.' tim).';
+            if (! in_array($teamCount, BracketEngine::SUPPORTED_BRACKET_SIZES, true)) {
+                $blockingReason = 'Kompetisi sistem gugur langsung membutuhkan '.BracketEngine::sizeLabel().' tim aktif/disetujui (saat ini '.$teamCount.' tim).';
             }
         } else {
             $blockingReason = 'Tambahkan tahap bertipe grup, liga, atau knockout di halaman Struktur & Venue.';
@@ -420,7 +415,10 @@ class TournamentFlowEngine
                     ->all();
 
                 $bracketSize = count($eligibleTeamIds);
-                $orderedTeams = $this->orderByStandardSeeds($eligibleTeamIds);
+                $orderedTeams = array_map(
+                    fn (int $seed): int => $eligibleTeamIds[$seed - 1],
+                    $this->bracketEngine->standardSeedPositions($bracketSize),
+                );
 
                 $tree = $this->persistMultiStageBracket(
                     $lockedCompetition,
@@ -499,7 +497,7 @@ class TournamentFlowEngine
                 'home_team_competition_id' => $orderedTeamIds !== null ? ($orderedTeamIds[$position * 2] ?? null) : null,
                 'away_team_competition_id' => $orderedTeamIds !== null ? ($orderedTeamIds[$position * 2 + 1] ?? null) : null,
                 'competition_venue_id' => $venueId,
-                'round_name' => $this->roundName($roundCount, 1),
+                'round_name' => $this->bracketEngine->roundName($roundCount, 1),
                 'match_number' => $this->matchCode($roundCount, 1, $position + 1),
                 'bracket_round' => 1,
                 'bracket_position' => $position + 1,
@@ -554,7 +552,7 @@ class TournamentFlowEngine
                     'source_home_match_id' => $previousRound[$position]->id,
                     'source_away_match_id' => $previousRound[$position + 1]->id,
                     'competition_venue_id' => $venueId,
-                    'round_name' => $this->roundName($roundCount, $round),
+                    'round_name' => $this->bracketEngine->roundName($roundCount, $round),
                     'match_number' => $this->matchCode($roundCount, $round, (int) ($position / 2 + 1)),
                     'bracket_round' => $round,
                     'bracket_position' => (int) ($position / 2 + 1),
@@ -633,7 +631,7 @@ class TournamentFlowEngine
                 $direct = $tableCount * $quota;
 
                 if (! $hasMultiGroups) {
-                    if (! in_array($direct, self::SUPPORTED_BRACKET_SIZES, true)) {
+                    if (! in_array($direct, BracketEngine::SUPPORTED_BRACKET_SIZES, true)) {
                         $plans[$key] = [
                             'valid' => false,
                             'needs_wildcards' => false,
@@ -641,7 +639,7 @@ class TournamentFlowEngine
                             'wildcard_count' => 0,
                             'knockout_matches' => 0,
                             'rounds_summary' => null,
-                            'error' => 'Pilih 2, 4, 8, atau 16 tim teratas untuk babak gugur.',
+                            'error' => 'Pilih '.BracketEngine::sizeLabel().' tim teratas untuk babak gugur.',
                         ];
 
                         continue;
@@ -649,11 +647,11 @@ class TournamentFlowEngine
 
                     $targetSize = $direct;
                     $wildcards = 0;
-                } elseif (in_array($direct, self::SUPPORTED_BRACKET_SIZES, true)) {
+                } elseif (in_array($direct, BracketEngine::SUPPORTED_BRACKET_SIZES, true)) {
                     $targetSize = $direct;
                     $wildcards = 0;
                 } else {
-                    $nextPower = collect(self::SUPPORTED_BRACKET_SIZES)->first(fn (int $s): bool => $s >= $direct);
+                    $nextPower = collect(BracketEngine::SUPPORTED_BRACKET_SIZES)->first(fn (int $s): bool => $s >= $direct);
                     if ($nextPower === null) {
                         $plans[$key] = [
                             'valid' => false,
@@ -662,7 +660,7 @@ class TournamentFlowEngine
                             'wildcard_count' => 0,
                             'knockout_matches' => 0,
                             'rounds_summary' => null,
-                            'error' => 'Total tim lolos melebihi batas 16 tim bracket.',
+                            'error' => 'Total tim lolos melebihi batas '.max(BracketEngine::SUPPORTED_BRACKET_SIZES).' tim bracket.',
                         ];
 
                         continue;
@@ -703,7 +701,7 @@ class TournamentFlowEngine
 
                 $roundCount = (int) log($targetSize, 2);
                 $roundsSummary = implode(' → ', array_map(
-                    fn (int $r): string => $this->roundName($roundCount, $r),
+                    fn (int $r): string => $this->bracketEngine->roundName($roundCount, $r),
                     range(1, $roundCount),
                 ));
 
@@ -729,7 +727,7 @@ class TournamentFlowEngine
      */
     private function pickBestKnockoutPlan(array $quotaChoices, array $plans, bool $hasMultiGroups): array
     {
-        $order = $hasMultiGroups ? [2, 1, 4, 3] : [4, 2, 8, 16];
+        $order = $hasMultiGroups ? [2, 1, 4, 3] : [4, 2, ...array_slice($quotaChoices, 2)];
 
         foreach ($order as $q) {
             if (($plans[$q.'_0']['valid'] ?? false) === true) {
@@ -784,35 +782,5 @@ class TournamentFlowEngine
             3 => 'QF-'.$position,
             default => 'R'.$remaining.'-M'.$position,
         };
-    }
-
-    private function roundName(int $roundCount, int $round): string
-    {
-        $remaining = $roundCount - $round + 1;
-
-        return match ($remaining) {
-            1 => 'Final',
-            2 => 'Semi Final',
-            3 => 'Quarter Final',
-            default => 'Babak '.$remaining,
-        };
-    }
-
-    /**
-     * @param  array<int, int>  $teamIds
-     * @return array<int, int>
-     */
-    private function orderByStandardSeeds(array $teamIds): array
-    {
-        $count = count($teamIds);
-        $positions = match ($count) {
-            2 => [1, 2],
-            4 => [1, 4, 2, 3],
-            8 => [1, 8, 4, 5, 2, 7, 3, 6],
-            16 => [1, 16, 8, 9, 4, 13, 5, 12, 2, 15, 7, 10, 3, 14, 6, 11],
-            default => range(1, $count),
-        };
-
-        return array_map(fn (int $pos): int => $teamIds[$pos - 1], $positions);
     }
 }

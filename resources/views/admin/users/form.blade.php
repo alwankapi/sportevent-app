@@ -67,13 +67,19 @@
         <label for="password" class="block text-sm font-semibold text-midnight">
           {{ $isEdit ? 'Password baru (kosongkan jika tetap)' : 'Password (min. 12 karakter)' }}@if(!$isEdit) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>@endif
         </label>
-        <input id="password" name="password" type="password" @if(!$isEdit) required @endif minlength="12" maxlength="72" autocomplete="new-password" class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
+        <div class="relative mt-2">
+          <input id="password" name="password" type="password" @if(!$isEdit) required @endif minlength="12" maxlength="72" autocomplete="new-password" class="min-h-12 w-full rounded-xl border border-line bg-white pl-4 pr-12">
+          <x-form.password-toggle target="password" />
+        </div>
         @error('password')<p class="mt-1 text-xs font-semibold text-danger">{{ $message }}</p>@enderror
       </div>
 
       <div>
-        <label for="password_confirmation" class="block text-sm font-semibold text-midnight">Konfirmasi password@if(!$isEdit) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>@endif</label>
-        <input id="password_confirmation" name="password_confirmation" type="password" @if(!$isEdit) required @endif minlength="12" maxlength="72" autocomplete="new-password" class="mt-2 min-h-12 w-full rounded-xl border border-line bg-white px-4">
+        <label for="password_confirmation" class="block text-sm font-semibold text-midnight">Konfirmasi password @if(!$isEdit) <span aria-hidden="true" class="text-danger">*</span><span class="visually-hidden">(wajib)</span>@endif</label>
+        <div class="relative mt-2">
+          <input id="password_confirmation" name="password_confirmation" type="password" @if(!$isEdit) required @endif minlength="12" maxlength="72" autocomplete="new-password" class="min-h-12 w-full rounded-xl border border-line bg-white pl-4 pr-12">
+          <x-form.password-toggle target="password_confirmation" label="konfirmasi password" />
+        </div>
       </div>
     </div>
 
